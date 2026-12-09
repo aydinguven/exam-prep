@@ -73,23 +73,17 @@ Open http://localhost:5173, pick a course, and follow **Lab setup** in the sideb
 ## How it works
 
 ```mermaid
-flowchart LR
-  subgraph pc["Your PC"]
-    browser["Browser<br/>lessons, tasks, timer, progress"]
-    app["npm start<br/>the app and its lab bridge"]
-    browser --- app
-  end
-  subgraph lab["The lab: three VMs"]
-    cp1["cp1<br/>you work here"]
-    w1["w1"]
-    w2["w2"]
-    cp1 --- w1
-    cp1 --- w2
-  end
-  host["Proxmox, Hyper-V<br/>or VMware"]
-  app -- "ssh: set up, check, reset a task" --> cp1
+flowchart TB
+  app["<b>Your PC</b><br/>the app in your browser<br/>lessons, tasks, timer, progress"]
+  host["<b>Proxmox, Hyper-V or VMware</b><br/>runs the three VMs"]
+  cp1["<b>cp1</b><br/>you work here"]
+  w1["<b>w1</b>"]
+  w2["<b>w2</b>"]
   app -- "create, start, stop, snapshot" --> host
-  host -.- lab
+  app -- "ssh: set up, check and reset a task" --> cp1
+  host -. "hosts" .-> cp1
+  cp1 -- "ssh" --> w1
+  cp1 -- "ssh" --> w2
 ```
 
 Grading happens on the lab, not in the browser. Each task has a `setup.sh`, a `check.sh` and a `reset.sh` that run on the lab itself, so a pass means the system really is in the state the task asked for.
