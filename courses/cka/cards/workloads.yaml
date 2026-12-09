@@ -1,0 +1,222 @@
+- id: work-deploy-c01
+  competency: work-deploy
+  front: Change the image of container nginx in Deployment web to nginx:1.28 and wait until the rollout is finished.
+  back: |
+    ```bash
+    kubectl set image deployment/web nginx=nginx:1.28
+    kubectl rollout status deployment/web
+    ```
+- id: work-deploy-c02
+  competency: work-deploy
+  front: Show the revisions of Deployment web, then roll back to revision 2.
+  back: |
+    ```bash
+    kubectl rollout history deployment/web
+    kubectl rollout undo deployment/web --to-revision=2
+    ```
+    Without `--to-revision` it goes back one revision.
+- id: work-deploy-c03
+  competency: work-deploy
+  front: Write the strategy block of a Deployment that never drops below the wanted replica count and adds at most 1 extra Pod during an update.
+  back: |
+    ```yaml
+    spec:
+      strategy:
+        type: RollingUpdate
+        rollingUpdate:
+          maxSurge: 1
+          maxUnavailable: 0
+    ```
+- id: work-deploy-c04
+  competency: work-deploy
+  front: Make two changes to Deployment web but have them rolled out as a single rollout.
+  back: |
+    ```bash
+    kubectl rollout pause deployment/web
+    kubectl set image deployment/web nginx=nginx:1.28
+    kubectl set resources deployment/web --limits=cpu=200m
+    kubectl rollout resume deployment/web
+    ```
+- id: work-deploy-c05
+  competency: work-deploy
+  front: Generate the YAML of a Deployment web with image nginx:1.27 and 3 replicas into a file, without creating it.
+  back: |
+    ```bash
+    kubectl create deployment web --image=nginx:1.27 --replicas=3 --dry-run=client -o yaml > web.yaml
+    ```
+- id: work-config-c01
+  competency: work-config
+  front: Create ConfigMap app-config with the keys APP_COLOR=blue and APP_MODE=prod in one command.
+  back: |
+    ```bash
+    kubectl create configmap app-config --from-literal=APP_COLOR=blue --from-literal=APP_MODE=prod
+    ```
+- id: work-config-c02
+  competency: work-config
+  front: Create Secret db-creds with key password=s3cr3t, then print the password in plain text.
+  back: |
+    ```bash
+    kubectl create secret generic db-creds --from-literal=password=s3cr3t
+    kubectl get secret db-creds -o jsonpath='{.data.password}' | base64 -d
+    ```
+    base64 is an encoding, not encryption.
+- id: work-config-c03
+  competency: work-config
+  front: Write the container fields that load every key of ConfigMap app-config as environment variables.
+  back: |
+    ```yaml
+    envFrom:
+    - configMapRef:
+        name: app-config
+    ```
+    For a Secret the field is `secretRef`.
+- id: work-config-c04
+  competency: work-config
+  front: Write the container fields that set the variable DB_PASSWORD from key password of Secret db-creds.
+  back: |
+    ```yaml
+    env:
+    - name: DB_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: db-creds
+          key: password
+    ```
+- id: work-config-c05
+  competency: work-config
+  front: Write the volume and the mount that expose Secret db-creds as files under /etc/db.
+  back: |
+    ```yaml
+    # under the container
+    volumeMounts:
+    - name: creds
+      mountPath: /etc/db
+      readOnly: true
+    # under the Pod spec
+    volumes:
+    - name: creds
+      secret:
+        secretName: db-creds
+    ```
+    A ConfigMap volume uses `configMap.name` instead.
+- id: work-selfheal-c01
+  competency: work-selfheal
+  front: Write a readiness probe that sends an HTTP GET to /healthz on port 8080 every 5 seconds, starting after 10 seconds.
+  back: |
+    ```yaml
+    readinessProbe:
+      httpGet:
+        path: /healthz
+        port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 5
+    ```
+    It goes under the container, next to `image`.
+- id: work-selfheal-c02
+  competency: work-selfheal
+  front: Create a CronJob named report that runs busybox:1.36 with "date" every 5 minutes, then start one run of it immediately.
+  back: |
+    ```bash
+    kubectl create cronjob report --image=busybox:1.36 --schedule="*/5 * * * *" -- date
+    kubectl create job report-now --from=cronjob/report
+    ```
+- id: work-selfheal-c03
+  competency: work-selfheal
+  front: Write the toleration that lets a DaemonSet Pod run on a kubeadm control plane node.
+  back: |
+    ```yaml
+    tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+    ```
+    It goes in `spec.template.spec` of the DaemonSet.
+- id: work-selfheal-c04
+  competency: work-selfheal
+  front: Turn an init container into a native sidecar that keeps running next to the main container.
+  back: |
+    ```yaml
+    initContainers:
+    - name: log-shipper
+      image: busybox:1.36
+      restartPolicy: Always
+      command: ["sh", "-c", "tail -F /logs/app.log"]
+    ```
+    `restartPolicy: Always` on the init container is what makes it a sidecar.
+- id: work-scheduling-c01
+  competency: work-scheduling
+  front: Give Deployment web requests of 100m CPU and 64Mi memory and limits of 200m CPU and 128Mi memory without an editor.
+  back: |
+    ```bash
+    kubectl set resources deployment web --requests=cpu=100m,memory=64Mi --limits=cpu=200m,memory=128Mi
+    ```
+- id: work-scheduling-c02
+  competency: work-scheduling
+  front: Taint node w1 so that new Pods without a toleration are not scheduled there, then remove the taint again.
+  back: |
+    ```bash
+    kubectl taint node w1 dedicated=batch:NoSchedule
+    kubectl taint node w1 dedicated=batch:NoSchedule-
+    ```
+- id: work-scheduling-c03
+  competency: work-scheduling
+  front: Write the toleration for the taint dedicated=batch:NoSchedule.
+  back: |
+    ```yaml
+    tolerations:
+    - key: dedicated
+      operator: Equal
+      value: batch
+      effect: NoSchedule
+    ```
+    A toleration allows the node; it does not select it. Add a `nodeSelector` to send the Pod there.
+- id: work-scheduling-c04
+  competency: work-scheduling
+  front: Label node w2 with disktype=ssd and write the Pod spec field that restricts a Pod to such nodes.
+  back: |
+    ```bash
+    kubectl label node w2 disktype=ssd
+    ```
+    ```yaml
+    spec:
+      nodeSelector:
+        disktype: ssd
+    ```
+- id: work-scheduling-c05
+  competency: work-scheduling
+  front: Create a ResourceQuota team-quota in namespace team-a that allows 10 Pods, 2 CPU of requests and 2Gi of memory requests, then show its usage.
+  back: |
+    ```bash
+    kubectl -n team-a create quota team-quota --hard=pods=10,requests.cpu=2,requests.memory=2Gi
+    kubectl -n team-a describe quota team-quota
+    ```
+- id: work-autoscale-c01
+  competency: work-autoscale
+  front: Autoscale Deployment web between 2 and 6 replicas at 60 percent average CPU utilization.
+  back: |
+    ```bash
+    kubectl autoscale deployment web --min=2 --max=6 --cpu=60%
+    ```
+    The containers need a CPU request, and metrics-server must be running.
+- id: work-autoscale-c02
+  competency: work-autoscale
+  front: Write the metrics block of an autoscaling/v2 HPA that targets 60 percent average CPU utilization.
+  back: |
+    ```yaml
+    metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+    ```
+- id: work-autoscale-c03
+  competency: work-autoscale
+  front: An HPA shows cpu <unknown>/60% in TARGETS. Name the two things to check and the commands for them.
+  back: |
+    ```bash
+    kubectl top pods                                   # is metrics-server answering?
+    kubectl get deploy web -o yaml | grep -A4 resources   # is there a CPU request?
+    ```
+    Fix a missing request with `kubectl set resources deployment web --requests=cpu=100m`.

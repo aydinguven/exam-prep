@@ -1,0 +1,122 @@
+- id: fs-local-c01
+  competency: fs-local
+  front: "Create an XFS file system with the label reports on /dev/sdb1."
+  back: |
+    ```bash
+    sudo mkfs.xfs -L reports /dev/sdb1
+    ```
+    An XFS label holds at most 12 characters.
+- id: fs-local-c02
+  competency: fs-local
+  front: "Create a VFAT file system on /dev/sdb3."
+  back: |
+    ```bash
+    sudo mkfs.vfat /dev/sdb3
+    ```
+    The fstab type is `vfat`.
+- id: fs-local-c03
+  competency: fs-local
+  front: "Extend the logical volume lv_app in vg_data to exactly 3 GiB and grow its file system in the same command."
+  back: |
+    ```bash
+    sudo lvextend -r -L 3G /dev/vg_data/lv_app
+    ```
+- id: fs-local-c04
+  competency: fs-local
+  front: "Add 500 MiB to the logical volume lv_app in vg_data, file system included."
+  back: |
+    ```bash
+    sudo lvextend -r -L +500M /dev/vg_data/lv_app
+    ```
+    With `+` the size is added; without it, it is the new total.
+- id: fs-local-c05
+  competency: fs-local
+  front: "Grow the XFS file system mounted at /srv/app after its logical volume was extended without -r."
+  back: |
+    ```bash
+    sudo xfs_growfs /srv/app
+    ```
+    XFS takes the mount point and must be mounted.
+- id: fs-local-c06
+  competency: fs-local
+  front: "Grow the ext4 file system on /dev/vg_data/lv_logs to the full size of its logical volume."
+  back: |
+    ```bash
+    sudo resize2fs /dev/vg_data/lv_logs
+    ```
+- id: fs-local-c07
+  competency: fs-local
+  front: "Show owner, group and mode of every directory on the path to /srv/team/docs/notes.txt."
+  back: |
+    ```bash
+    namei -l /srv/team/docs/notes.txt
+    ```
+    Look for a directory without `x` for the user's class.
+- id: fs-local-c08
+  competency: fs-local
+  front: "Show the source device, type and mount options of whatever is mounted at /srv/app."
+  back: |
+    ```bash
+    findmnt /srv/app
+    ```
+- id: fs-nfs-c01
+  competency: fs-nfs
+  front: "List the directories that the NFS server w2 exports."
+  back: |
+    ```bash
+    showmount -e w2
+    ```
+- id: fs-nfs-c02
+  competency: fs-nfs
+  front: "Mount the NFS share w2:/srv/nfs/data at /mnt/data by hand."
+  back: |
+    ```bash
+    sudo mount -t nfs w2:/srv/nfs/data /mnt/data
+    ```
+- id: fs-nfs-c03
+  competency: fs-nfs
+  front: "Add an /etc/fstab line that mounts w2:/srv/nfs/data at /mnt/data at boot, after the network is up."
+  back: |
+    ```bash
+    echo 'w2:/srv/nfs/data /mnt/data nfs _netdev 0 0' | sudo tee -a /etc/fstab
+    ```
+    Then `sudo systemctl daemon-reload && sudo mount -a`.
+- id: fs-nfs-c04
+  competency: fs-nfs
+  front: "Write the master map drop-in that puts the directory /shares under the control of the map /etc/auto.shares."
+  back: |
+    ```bash
+    echo '/shares /etc/auto.shares' | sudo tee /etc/auto.master.d/shares.autofs
+    ```
+    The file name must end in `.autofs`.
+- id: fs-nfs-c05
+  competency: fs-nfs
+  front: "Write the indirect map line in /etc/auto.shares that mounts w2:/srv/nfs/docs read-write under the key docs."
+  back: |
+    ```bash
+    echo 'docs -rw w2:/srv/nfs/docs' | sudo tee /etc/auto.shares
+    ```
+- id: fs-nfs-c06
+  competency: fs-nfs
+  front: "Write the wildcard map line in /etc/auto.rhome that mounts w2:/srv/nfs/home/NAME for any key NAME."
+  back: |
+    ```bash
+    echo '* -rw w2:/srv/nfs/home/&' | sudo tee /etc/auto.rhome
+    ```
+    `*` matches any key and `&` is replaced by it.
+- id: fs-nfs-c07
+  competency: fs-nfs
+  front: "Write the master map entry and the map line for a direct automount of w2:/srv/nfs/reports at /data/reports."
+  back: |
+    ```bash
+    echo '/- /etc/auto.direct' | sudo tee /etc/auto.master.d/direct.autofs
+    echo '/data/reports -rw w2:/srv/nfs/reports' | sudo tee /etc/auto.direct
+    ```
+- id: fs-nfs-c08
+  competency: fs-nfs
+  front: "Make the automounter run now and at boot, and make it reread a changed master map."
+  back: |
+    ```bash
+    sudo systemctl enable --now autofs
+    sudo systemctl restart autofs
+    ```

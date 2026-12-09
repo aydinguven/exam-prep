@@ -1,0 +1,152 @@
+# Application Environment, Configuration and Security, part 2: RBAC and admission, quotas, resources.
+- id: env-authz-c01
+  competency: env-authz
+  front: In namespace shop, create Role pod-reader that may get, list and watch Pods and read their logs.
+  back: |
+    ```bash
+    kubectl -n shop create role pod-reader --verb=get,list,watch --resource=pods,pods/log
+    ```
+- id: env-authz-c02
+  competency: env-authz
+  front: Give ServiceAccount reporter of namespace shop the built-in read-only ClusterRole view, but only inside shop.
+  back: |
+    ```bash
+    kubectl -n shop create rolebinding reporter-view --clusterrole=view --serviceaccount=shop:reporter
+    ```
+    A RoleBinding limits even a ClusterRole to its own namespace.
+- id: env-authz-c03
+  competency: env-authz
+  front: Check whether ServiceAccount reporter of namespace shop may delete Deployments there.
+  back: |
+    ```bash
+    kubectl auth can-i delete deployments.apps -n shop --as=system:serviceaccount:shop:reporter
+    ```
+- id: env-authz-c04
+  competency: env-authz
+  front: Check whether user jane may read the logs of Pods in namespace shop.
+  back: |
+    ```bash
+    kubectl auth can-i get pods --subresource=log -n shop --as=jane
+    ```
+    `get pods/log` would ask about a Pod named `log`.
+- id: env-authz-c05
+  competency: env-authz
+  front: Write the rule of a Role that allows get, list and update on Deployments.
+  back: |
+    ```yaml
+    rules:
+    - apiGroups: ["apps"]
+      resources: ["deployments"]
+      verbs: ["get", "list", "update"]
+    ```
+    With `apiGroups: [""]` the rule is accepted and grants nothing.
+- id: env-authz-c06
+  competency: env-authz
+  front: Make namespace shop reject new Pods that break the baseline Pod Security Standard.
+  back: |
+    ```bash
+    kubectl label namespace shop pod-security.kubernetes.io/enforce=baseline
+    ```
+    `warn` or `audit` instead of `enforce` only reports. Running Pods are not removed.
+- id: env-quotas-c01
+  competency: env-quotas
+  front: In namespace team-a, create ResourceQuota budget that allows 10 Pods, 2 CPUs of requests and 4Gi of memory limits.
+  back: |
+    ```bash
+    kubectl -n team-a create quota budget --hard=pods=10,requests.cpu=2,limits.memory=4Gi
+    ```
+- id: env-quotas-c02
+  competency: env-quotas
+  front: Show how much of each quota in namespace team-a is used.
+  back: |
+    ```bash
+    kubectl -n team-a describe quota
+    ```
+    `kubectl describe namespace team-a` shows the quotas and LimitRanges together.
+- id: env-quotas-c03
+  competency: env-quotas
+  front: Write the quota entry that allows at most 5 Deployments in the namespace.
+  back: |
+    ```yaml
+    spec:
+      hard:
+        count/deployments.apps: "5"
+    ```
+    The form is `count/<resource>.<group>`. Counts are strings.
+- id: env-quotas-c04
+  competency: env-quotas
+  front: Write a LimitRange entry that gives containers without resources a request of 100m CPU and a limit of 250m CPU.
+  back: |
+    ```yaml
+    spec:
+      limits:
+      - type: Container
+        defaultRequest:
+          cpu: 100m
+        default:
+          cpu: 250m
+    ```
+- id: env-quotas-c05
+  competency: env-quotas
+  front: Deployment web shows 0/3 ready and has no Pods in a namespace with a quota. Find the error message.
+  back: |
+    ```bash
+    kubectl describe rs -l app=web
+    ```
+    Look for `FailedCreate` in the events: `must specify requests.cpu` or `exceeded quota`.
+- id: env-quotas-c06
+  competency: env-quotas
+  front: A LimitRange has defaultRequest cpu 100m. A container sets only a CPU limit of 500m. What is its CPU request?
+  back: |
+    `500m`. A container that sets only a limit gets a request equal to that limit, not the `defaultRequest`.
+- id: env-resources-c01
+  competency: env-resources
+  front: Give every container of Deployment api the requests 100m CPU and 128Mi memory and the limits 500m CPU and 256Mi memory.
+  back: |
+    ```bash
+    kubectl set resources deployment api --requests=cpu=100m,memory=128Mi --limits=cpu=500m,memory=256Mi
+    ```
+- id: env-resources-c02
+  competency: env-resources
+  front: Change only the memory limit of container sidecar in Deployment api to 64Mi.
+  back: |
+    ```bash
+    kubectl set resources deployment api -c sidecar --limits=memory=64Mi
+    ```
+    Without `-c` every container gets the value.
+- id: env-resources-c03
+  competency: env-resources
+  front: Write the resources of a container that requests 250m CPU and 64Mi memory and may use at most 128Mi memory, with no CPU limit.
+  back: |
+    ```yaml
+    resources:
+      requests:
+        cpu: 250m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+    ```
+- id: env-resources-c04
+  competency: env-resources
+  front: Print the QoS class of Pod api.
+  back: |
+    ```bash
+    kubectl get pod api -o jsonpath='{.status.qosClass}{"\n"}'
+    ```
+    `Guaranteed`: every container has CPU and memory limits equal to its requests. `BestEffort`: none has any.
+- id: env-resources-c05
+  competency: env-resources
+  front: Container app of Pod api keeps restarting. Print the reason of its last termination.
+  back: |
+    ```bash
+    kubectl get pod api -o jsonpath='{.status.containerStatuses[?(@.name=="app")].lastState.terminated.reason}{"\n"}'
+    ```
+    `OOMKilled` with exit code 137 means the memory limit is too low.
+- id: env-resources-c06
+  competency: env-resources
+  front: Show the CPU and memory that each container of Pod api uses right now.
+  back: |
+    ```bash
+    kubectl top pod api --containers
+    ```
+    Real usage from metrics-server. Requests and limits are in `kubectl describe pod api`.

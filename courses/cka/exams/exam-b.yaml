@@ -1,0 +1,38 @@
+id: exam-b
+title: Mock exam B
+minutes: 120
+tasks:
+  - id: xb-01 # troubleshooting: Worker w2 dropped out of the cluster
+    points: 7
+  - id: xb-02 # architecture: Cluster-wide read access for a ServiceAccount
+    points: 6
+  - id: xb-03 # networking: Restrict egress but keep DNS working
+    points: 5
+  - id: xb-04 # workloads: Run an agent on every node, control plane included
+    points: 7
+  - id: xb-05 # troubleshooting: One container of three will not start
+    points: 6
+  - id: xb-06 # storage: A new StorageClass and a volume provisioned on demand
+    points: 5
+  - id: xb-07 # architecture: Finish a Kustomize overlay and deploy it
+    points: 7
+  - id: xb-08 # networking: Headless and ClusterIP Services with a named port
+    points: 5
+  - id: xb-09 # troubleshooting: A Service that reaches no Pod
+    points: 5
+  - id: xb-10 # workloads: Pin a Deployment with node affinity and add a log sidecar
+    points: 8
+  - id: xb-11 # architecture: Certificate expiry, cluster facts and a join command
+    points: 6
+  - id: xb-12 # networking: Migrate an Ingress to the Gateway API
+    points: 5
+  - id: xb-13 # troubleshooting: A client is locked out by a NetworkPolicy
+    points: 6
+  - id: xb-14 # storage: A claim that stays Pending
+    points: 5
+  - id: xb-15 # architecture: A PriorityClass and a static Pod on a worker
+    points: 6
+  - id: xb-16 # networking: Prove that cluster DNS resolves a Service
+    points: 5
+  - id: xb-17 # troubleshooting: A Deployment with two faults
+    points: 6

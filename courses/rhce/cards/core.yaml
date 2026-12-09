@@ -1,0 +1,65 @@
+- id: core-concepts-c01
+  competency: core-concepts
+  front: Test with an ad hoc command that every host in the inventory file `inventory` answers.
+  back: |
+    ```bash
+    ansible all -i inventory -m ansible.builtin.ping
+    ```
+    `pong` means SSH and Python work on that host.
+- id: core-concepts-c02
+  competency: core-concepts
+  front: Find the module that manages firewalld and open its documentation.
+  back: |
+    ```bash
+    ansible-doc -l | grep -i firewalld
+    ansible-doc ansible.posix.firewalld
+    ```
+    Type `/EXAMPLES` inside the page.
+- id: core-concepts-c03
+  competency: core-concepts
+  front: Show only the parameter list of the copy module, as a snippet.
+  back: |
+    ```bash
+    ansible-doc -s ansible.builtin.copy
+    ```
+- id: core-concepts-c04
+  competency: core-concepts
+  front: Show the distribution facts of host w1 with an ad hoc command.
+  back: |
+    ```bash
+    ansible w1 -i inventory -m ansible.builtin.setup -a "filter=ansible_distribution*"
+    ```
+- id: core-concepts-c05
+  competency: core-concepts
+  front: Write the smallest complete play that prints the host name fact on every host.
+  back: |
+    ```yaml
+    - name: Show the host name
+      hosts: all
+      tasks:
+        - name: Print it
+          ansible.builtin.debug:
+            msg: "{{ ansible_facts['hostname'] }}"
+    ```
+- id: core-concepts-c06
+  competency: core-concepts
+  front: Show which configuration file Ansible is using right now.
+  back: |
+    ```bash
+    ansible --version | grep 'config file'
+    ```
+- id: core-concepts-c07
+  competency: core-concepts
+  front: Run the command `id` as root on the group web with an ad hoc command.
+  back: |
+    ```bash
+    ansible web -i inventory -b -m ansible.builtin.command -a id
+    ```
+    `-b` means become; the answer should show `uid=0(root)`.
+- id: core-concepts-c08
+  competency: core-concepts
+  front: List the modules of the collection ansible.posix.
+  back: |
+    ```bash
+    ansible-doc -l ansible.posix
+    ```

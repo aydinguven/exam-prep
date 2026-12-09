@@ -1,0 +1,173 @@
+- id: des-multi-c01
+  competency: des-multi
+  front: Get a YAML file to start a multi-container Pod from (Pod web, image nginx:1.27), without creating anything.
+  back: |
+    ```bash
+    kubectl run web --image=nginx:1.27 --dry-run=client -o yaml > web.yaml
+    ```
+    There is no command that adds a second container: edit the file.
+- id: des-multi-c02
+  competency: des-multi
+  front: Write an init container named setup (busybox:1.36) that runs `echo ok > /work/ready` before the application starts.
+  back: |
+    ```yaml
+    spec:
+      initContainers:
+      - name: setup
+        image: busybox:1.36
+        command: ["sh", "-c", "echo ok > /work/ready"]
+    ```
+    `initContainers` sits next to `containers`.
+- id: des-multi-c03
+  competency: des-multi
+  front: Which single field turns an init container into a native sidecar?
+  back: |
+    ```yaml
+    initContainers:
+    - name: log-tail
+      image: busybox:1.36
+      restartPolicy: Always
+    ```
+    On the init container itself, not the Pod's `spec.restartPolicy`.
+- id: des-multi-c04
+  competency: des-multi
+  front: Show the logs of the container log-tail in Pod web.
+  back: |
+    ```bash
+    kubectl logs web -c log-tail
+    ```
+    Works for init containers too. Every container at once: `--all-containers`.
+- id: des-multi-c05
+  competency: des-multi
+  front: Open a shell in the container app of Pod web, which has several containers.
+  back: |
+    ```bash
+    kubectl exec -it web -c app -- sh
+    ```
+- id: des-multi-c06
+  competency: des-multi
+  front: Pod web shows STATUS Init:0/1. Find out why the init container does not finish.
+  back: |
+    ```bash
+    kubectl describe pod web          # Init Containers: State, Reason, Exit Code
+    kubectl logs web -c <init-container-name>
+    ```
+- id: des-multi-c07
+  competency: des-multi
+  front: Print the names of the init containers and of the regular containers of Pod web.
+  back: |
+    ```bash
+    kubectl get pod web -o jsonpath='{.spec.initContainers[*].name} / {.spec.containers[*].name}'
+    ```
+- id: des-multi-c08
+  competency: des-multi
+  front: Let two containers of one Pod share a directory (a at /out, b at /in).
+  back: |
+    ```yaml
+    spec:
+      volumes:
+      - name: shared
+        emptyDir: {}
+      containers:
+      - name: a
+        image: busybox:1.36
+        volumeMounts:
+        - name: shared
+          mountPath: /out
+      - name: b
+        image: busybox:1.36
+        volumeMounts:
+        - name: shared
+          mountPath: /in
+    ```
+- id: des-volumes-c01
+  competency: des-volumes
+  front: Declare an emptyDir volume named cache that lives in RAM and holds at most 64Mi.
+  back: |
+    ```yaml
+    volumes:
+    - name: cache
+      emptyDir:
+        medium: Memory
+        sizeLimit: 64Mi
+    ```
+- id: des-volumes-c02
+  competency: des-volumes
+  front: Write a PersistentVolumeClaim data, 1Gi, ReadWriteOnce, StorageClass local-path.
+  back: |
+    ```yaml
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: data
+    spec:
+      storageClassName: local-path
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 1Gi
+    ```
+    There is no `kubectl create` command for it.
+- id: des-volumes-c03
+  competency: des-volumes
+  front: Use the PVC data in a Pod, mounted at /data.
+  back: |
+    ```yaml
+    spec:
+      volumes:
+      - name: store
+        persistentVolumeClaim:
+          claimName: data
+      containers:
+      - name: app
+        image: busybox:1.36
+        volumeMounts:
+        - name: store
+          mountPath: /data
+    ```
+- id: des-volumes-c04
+  competency: des-volumes
+  front: Mount the volume shared at /in so that this container cannot write to it.
+  back: |
+    ```yaml
+    volumeMounts:
+    - name: shared
+      mountPath: /in
+      readOnly: true
+    ```
+- id: des-volumes-c05
+  competency: des-volumes
+  front: Mount only the file app.conf of the volume conf at /etc/app/app.conf, leaving the rest of /etc/app as it is.
+  back: |
+    ```yaml
+    volumeMounts:
+    - name: conf
+      mountPath: /etc/app/app.conf
+      subPath: app.conf
+    ```
+- id: des-volumes-c06
+  competency: des-volumes
+  front: A PVC named data stays Pending. Where do you read the reason?
+  back: |
+    ```bash
+    kubectl describe pvc data
+    ```
+    The events at the bottom. "waiting for first consumer" is normal with `WaitForFirstConsumer`: the claim binds when a Pod uses it.
+- id: des-volumes-c07
+  competency: des-volumes
+  front: List the StorageClasses with their binding mode and see which one is the default.
+  back: |
+    ```bash
+    kubectl get storageclass
+    ```
+    The default has `(default)` after its name. Short name: `sc`.
+- id: des-volumes-c08
+  competency: des-volumes
+  front: Which access mode lets exactly one Pod in the whole cluster mount a volume read-write?
+  back: |
+    ```yaml
+    accessModes:
+    - ReadWriteOncePod
+    ```
+    `ReadWriteOnce` allows one node, so several Pods on that node.

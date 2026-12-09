@@ -1,0 +1,130 @@
+- id: role-roles-c01
+  competency: role-roles
+  front: Create the skeleton of a role named webserver in the directory roles of the project.
+  back: |
+    ```bash
+    ansible-galaxy role init --init-path roles webserver
+    ```
+- id: role-roles-c02
+  competency: role-roles
+  front: Write a play that applies the role webserver to the group web with webserver_port set to 8080.
+  back: |
+    ```yaml
+    - name: Web servers through a role
+      hosts: web
+      roles:
+        - role: webserver
+          vars:
+            webserver_port: 8080
+    ```
+- id: role-roles-c03
+  competency: role-roles
+  front: Write a requirements file that installs a role from a tarball under the name antimony.
+  back: |
+    ```yaml
+    - src: /opt/rhce/role-roles-02/antimony-1.0.0.tar.gz
+      name: antimony
+    ```
+- id: role-roles-c04
+  competency: role-roles
+  front: Install the roles listed in requirements.yml into the directory roles of the project.
+  back: |
+    ```bash
+    ansible-galaxy role install -r requirements.yml -p roles
+    ```
+    Without `-p` they go to `~/.ansible/roles`.
+- id: role-roles-c05
+  competency: role-roles
+  front: Write a task that applies the role webserver in the middle of a task list.
+  back: |
+    ```yaml
+    - name: Apply the web server role
+      ansible.builtin.include_role:
+        name: webserver
+    ```
+- id: role-roles-c06
+  competency: role-roles
+  front: Find the system roles on the control node and read the variables of the timesync role.
+  back: |
+    ```bash
+    ls /usr/share/ansible/roles
+    less /usr/share/ansible/roles/rhel-system-roles.timesync/README.md
+    ```
+- id: role-roles-c07
+  competency: role-roles
+  front: Name the two role files that hold the tasks and the overridable variables of the role webserver.
+  back: |
+    ```bash
+    ls roles/webserver/tasks/main.yml roles/webserver/defaults/main.yml
+    ```
+    `vars/main.yml` holds variables that are not meant to be overridden.
+- id: role-roles-c08
+  competency: role-roles
+  front: List the roles installed in the project directory roles.
+  back: |
+    ```bash
+    ansible-galaxy role list -p roles
+    ```
+- id: role-collections-c01
+  competency: role-collections
+  front: Install the collection community.general into the directory collections of the project.
+  back: |
+    ```bash
+    ansible-galaxy collection install community.general -p collections
+    ```
+- id: role-collections-c02
+  competency: role-collections
+  front: Write a requirements file that installs ansible.posix and a collection tarball.
+  back: |
+    ```yaml
+    collections:
+      - name: ansible.posix
+      - name: /opt/rhce/role-collections-01/gallium-tools-1.0.0.tar.gz
+        type: file
+    ```
+- id: role-collections-c03
+  competency: role-collections
+  front: Install the collections listed in requirements.yml into the project.
+  back: |
+    ```bash
+    ansible-galaxy collection install -r requirements.yml -p collections
+    ```
+- id: role-collections-c04
+  competency: role-collections
+  front: Show every installed collection with its version and location.
+  back: |
+    ```bash
+    ansible-galaxy collection list
+    ```
+- id: role-collections-c05
+  competency: role-collections
+  front: Make ./collections the place where collections are installed and searched first.
+  back: |
+    ```ini
+    [defaults]
+    collections_path = ./collections:/usr/share/ansible/collections
+    ```
+- id: role-collections-c06
+  competency: role-collections
+  front: Write a play that applies the role stamp from the collection gallium.tools to all hosts.
+  back: |
+    ```yaml
+    - name: Role from a collection
+      hosts: all
+      roles:
+        - role: gallium.tools.stamp
+    ```
+- id: role-collections-c07
+  competency: role-collections
+  front: Find the modules in community.general that deal with logical volumes.
+  back: |
+    ```bash
+    ansible-doc -l community.general | grep -i -e lvg -e lvol
+    ```
+- id: role-collections-c08
+  competency: role-collections
+  front: Find out which packages a module needs on the managed node before you use it.
+  back: |
+    ```bash
+    ansible-doc ansible.posix.firewalld | grep -i -A4 requirements
+    ```

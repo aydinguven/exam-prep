@@ -1,0 +1,148 @@
+# Application Environment, Configuration and Security, part 1: ConfigMaps and Secrets.
+- id: env-config-c01
+  competency: env-config
+  front: Create ConfigMap app-settings with the keys LOG_LEVEL=info and CACHE_TTL=60.
+  back: |
+    ```bash
+    kubectl create configmap app-settings --from-literal=LOG_LEVEL=info --from-literal=CACHE_TTL=60
+    ```
+- id: env-config-c02
+  competency: env-config
+  front: Create ConfigMap proxy-conf from the file nginx.conf, stored under the key site.conf.
+  back: |
+    ```bash
+    kubectl create configmap proxy-conf --from-file=site.conf=nginx.conf
+    ```
+    Without `site.conf=` the key is the file name. `--from-env-file` makes one key per `KEY=value` line instead.
+- id: env-config-c03
+  competency: env-config
+  front: Give Deployment web every key of ConfigMap app-settings as an environment variable, without opening an editor.
+  back: |
+    ```bash
+    kubectl set env deployment/web --from=configmap/app-settings
+    ```
+    Narrow it with `--keys=a,b`, rename with `--prefix=APP_`. Variable names are the keys in upper case.
+- id: env-config-c04
+  competency: env-config
+  front: Write the container fields that set variable APP_MODE from the key mode of ConfigMap app-settings.
+  back: |
+    ```yaml
+    env:
+    - name: APP_MODE
+      valueFrom:
+        configMapKeyRef:
+          name: app-settings
+          key: mode
+    ```
+- id: env-config-c05
+  competency: env-config
+  front: Write the container fields that import all keys of ConfigMap app-settings as variables with the prefix CFG_.
+  back: |
+    ```yaml
+    envFrom:
+    - prefix: CFG_
+      configMapRef:
+        name: app-settings
+    ```
+- id: env-config-c06
+  competency: env-config
+  front: Write the volumeMount that places the key site.conf of volume conf at /etc/nginx/conf.d/site.conf and keeps the other files of that directory.
+  back: |
+    ```yaml
+    volumeMounts:
+    - name: conf
+      mountPath: /etc/nginx/conf.d/site.conf
+      subPath: site.conf
+    ```
+    A `subPath` mount is never updated when the ConfigMap changes.
+- id: env-config-c07
+  competency: env-config
+  front: Write a ConfigMap volume for app-settings that projects only the key app.properties, as the file application.properties.
+  back: |
+    ```yaml
+    volumes:
+    - name: settings
+      configMap:
+        name: app-settings
+        items:
+        - key: app.properties
+          path: application.properties
+    ```
+- id: env-config-c08
+  competency: env-config
+  front: Deployment web reads a ConfigMap through env and the ConfigMap has changed. Make the Pods use the new value.
+  back: |
+    ```bash
+    kubectl rollout restart deployment/web
+    ```
+    Variables are fixed when a container starts. Only volume files follow a change by themselves.
+- id: env-secrets-c01
+  competency: env-secrets
+  front: Create Secret db-login with the keys username=shop and password=S3cr3t-pw.
+  back: |
+    ```bash
+    kubectl create secret generic db-login --from-literal=username=shop --from-literal=password=S3cr3t-pw
+    ```
+- id: env-secrets-c02
+  competency: env-secrets
+  front: Print the plain value of the key password of Secret db-login.
+  back: |
+    ```bash
+    kubectl get secret db-login -o jsonpath='{.data.password}' | base64 -d
+    ```
+    A key with a dot needs a backslash: `{.data.tls\.crt}`.
+- id: env-secrets-c03
+  competency: env-secrets
+  front: Create a TLS Secret named shop-tls from the files shop.crt and shop.key.
+  back: |
+    ```bash
+    kubectl create secret tls shop-tls --cert=shop.crt --key=shop.key
+    ```
+    Type `kubernetes.io/tls`, keys `tls.crt` and `tls.key`.
+- id: env-secrets-c04
+  competency: env-secrets
+  front: Create Secret regcred with the login for registry.example.com (user ci, password t0ken) for pulling images.
+  back: |
+    ```bash
+    kubectl create secret docker-registry regcred --docker-server=registry.example.com --docker-username=ci --docker-password=t0ken
+    ```
+    Use it in the Pod spec: `imagePullSecrets: [{name: regcred}]`.
+- id: env-secrets-c05
+  competency: env-secrets
+  front: Write the container fields that set variable DB_PASSWORD from the key password of Secret db-login.
+  back: |
+    ```yaml
+    env:
+    - name: DB_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: db-login
+          key: password
+    ```
+- id: env-secrets-c06
+  competency: env-secrets
+  front: Write a volume from Secret db-login whose files are readable by their owner only.
+  back: |
+    ```yaml
+    volumes:
+    - name: login
+      secret:
+        secretName: db-login
+        defaultMode: 0400
+    ```
+    `kubectl get -o yaml` shows the mode in decimal: 256.
+- id: env-secrets-c07
+  competency: env-secrets
+  front: Base64-encode the text S3cr3t-pw for the data field of a Secret manifest.
+  back: |
+    ```bash
+    echo -n 'S3cr3t-pw' | base64
+    ```
+    Without `-n` a newline becomes part of the value. `stringData` takes plain text and needs no encoding.
+- id: env-secrets-c08
+  competency: env-secrets
+  front: Make every new Pod that runs as ServiceAccount default pull its images with Secret regcred.
+  back: |
+    ```bash
+    kubectl patch serviceaccount default -p '{"imagePullSecrets":[{"name":"regcred"}]}'
+    ```

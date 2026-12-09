@@ -1,0 +1,167 @@
+{
+  "id": "rhce",
+  "name": "RHCE Trainer",
+  "certification": "Red Hat Certified Engineer in Ansible (EX294)",
+  "curriculumNote": "EX294 objectives as published on redhat.com (checked 2026-12-09), the list Red Hat's own version table calls EX294V26K. Red Hat names no product version on the exam page; RHEL 10 with ansible-core 2.16 is taken from its matching course, AU294. Red Hat publishes no domain weights and no pass mark: the weights and the 70% mark here are this app's own.",
+  "exam": {
+    "basis": "Ansible on RHEL 10",
+    "minutes": 240,
+    "passMark": 70,
+    "tasksRange": "an unpublished number of"
+  },
+  "cli": {
+    "cmd": "rhce",
+    "code": "RHCE",
+    "remoteLabDir": "rhce-lab",
+    "examTaskPrefix": "z",
+    "sshKeys": ["rhce_lab", "rhcsa_lab"]
+  },
+  "kubernetes": false,
+  "lab": {
+    "ipCp1": "192.168.1.231",
+    "ipW1": "192.168.1.232",
+    "ipW2": "192.168.1.233",
+    "idTemplate": "9030",
+    "idCp1": "231",
+    "idW1": "232",
+    "idW2": "233",
+    "extraDisks": [10, 10],
+    "os": {
+      "id": "rhel",
+      "version": "10",
+      "family": "RHEL 10, Rocky Linux 10 or AlmaLinux 10",
+      "user": "student",
+      "ownUser": true,
+      "hostsFamily": "redhat",
+      "variants": [
+        {
+          "key": "almalinux",
+          "name": "AlmaLinux 10",
+          "slug": "almalinux-10",
+          "images": {
+            "qcow2": "https://repo.almalinux.org/almalinux/10/cloud/x86_64/images/AlmaLinux-10-GenericCloud-latest.x86_64.qcow2"
+          }
+        },
+        {
+          "key": "rocky",
+          "name": "Rocky Linux 10",
+          "slug": "rocky-10",
+          "images": {
+            "qcow2": "https://dl.rockylinux.org/pub/rocky/10/images/x86_64/Rocky-10-GenericCloud-Base.latest.x86_64.qcow2"
+          }
+        },
+        { "key": "rhel", "name": "Red Hat Enterprise Linux 10", "slug": "rhel-10", "ownImage": true }
+      ]
+    }
+  },
+  "userBuildsCluster": false,
+  "clusterGuide": "control-node",
+  "sharesLabWith": "rhcsa",
+  "docs": {
+    "offline": true,
+    "hosts": ["docs.ansible.com", "docs.redhat.com"],
+    "allowed": ["^https://docs\\.ansible\\.com/", "^https://docs\\.redhat\\.com/", "^https://www\\.redhat\\.com/en/services/training/"]
+  },
+  "guides": [
+    { "id": "lab-setup", "label": "Lab setup" },
+    { "id": "control-node", "label": "Control node" },
+    { "id": "exam-day", "label": "Exam day" }
+  ],
+  "domains": [
+    {
+      "id": "core",
+      "title": "Understand core components of Ansible",
+      "short": "Core components",
+      "weight": 10,
+      "competencies": [{ "id": "core-concepts", "title": "Inventories, modules, variables, facts, plays and the documentation" }]
+    },
+    {
+      "id": "configure",
+      "title": "Configure Ansible and its managed nodes",
+      "short": "Configure Ansible",
+      "weight": 15,
+      "competencies": [
+        { "id": "cfg-ansible", "title": "ansible.cfg, ansible-navigator.yml and static inventories" },
+        { "id": "cfg-nodes", "title": "SSH keys, privilege escalation and files on managed nodes" }
+      ]
+    },
+    {
+      "id": "running",
+      "title": "Run playbooks",
+      "short": "Run playbooks",
+      "weight": 10,
+      "competencies": [{ "id": "nav-run", "title": "ansible-playbook and ansible-navigator" }]
+    },
+    {
+      "id": "source",
+      "title": "Git and Visual Studio Code",
+      "short": "Git and VS Code",
+      "weight": 5,
+      "competencies": [{ "id": "dev-git", "title": "Clone, add, commit and push; working from VS Code" }]
+    },
+    {
+      "id": "plays",
+      "title": "Create Ansible plays and playbooks",
+      "short": "Plays and playbooks",
+      "weight": 20,
+      "competencies": [
+        { "id": "play-modules", "title": "Common modules and playbooks that reach a stated state" },
+        { "id": "play-control", "title": "Registered results, conditionals, loops and error handling" }
+      ]
+    },
+    {
+      "id": "roles",
+      "title": "Use roles and Ansible Content Collections",
+      "short": "Roles and collections",
+      "weight": 15,
+      "competencies": [
+        { "id": "role-roles", "title": "Create, install and use roles" },
+        { "id": "role-collections", "title": "Install and use Content Collections" }
+      ]
+    },
+    {
+      "id": "automate",
+      "title": "Automate standard RHCSA tasks",
+      "short": "Automate RHCSA tasks",
+      "weight": 15,
+      "competencies": [
+        { "id": "auto-system", "title": "Packages, repositories, services, firewall, users, scheduling and security" },
+        { "id": "auto-storage", "title": "Storage devices, file systems, file content and archiving" }
+      ]
+    },
+    {
+      "id": "content",
+      "title": "Manage content",
+      "short": "Templates and Vault",
+      "weight": 10,
+      "competencies": [
+        { "id": "cont-templates", "title": "Jinja2 templates for configuration files" },
+        { "id": "cont-vault", "title": "Ansible Vault" }
+      ]
+    }
+  ],
+  "plan": {
+    "note": "EX294 also expects every RHCSA skill. If those are not fresh, work through RHCSA Trainer first: it uses the same three VMs.",
+    "days": [
+      {
+        "title": "Set up the lab and the control node; how Ansible works",
+        "competencies": ["core-concepts"],
+        "guides": ["lab-setup", "control-node"]
+      },
+      { "title": "ansible.cfg, navigator settings and inventories", "competencies": ["cfg-ansible"] },
+      { "title": "Prepare managed nodes", "competencies": ["cfg-nodes"] },
+      { "title": "Run playbooks; Git and VS Code", "competencies": ["nav-run", "dev-git"] },
+      { "title": "Common modules", "competencies": ["play-modules"] },
+      {
+        "title": "Conditionals, loops and error handling",
+        "competencies": ["play-control"],
+        "review": "Redo any task from this week that you did not pass."
+      },
+      { "title": "Templates and Vault", "competencies": ["cont-templates", "cont-vault"] },
+      { "title": "Roles and collections", "competencies": ["role-roles", "role-collections"] },
+      { "title": "Automate system administration", "competencies": ["auto-system"] },
+      { "title": "Automate storage and files", "competencies": ["auto-storage"] },
+      { "title": "Mock exam A", "exam": "exam-a", "guides": ["exam-day"] }
+    ]
+  }
+}

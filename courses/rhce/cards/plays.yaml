@@ -1,0 +1,195 @@
+- id: play-modules-c01
+  competency: play-modules
+  front: Write a task that installs the packages httpd and mod_ssl.
+  back: |
+    ```yaml
+    - name: Install the web server
+      ansible.builtin.dnf:
+        name:
+          - httpd
+          - mod_ssl
+        state: present
+    ```
+- id: play-modules-c02
+  competency: play-modules
+  front: Write a task that starts httpd now and at every boot.
+  back: |
+    ```yaml
+    - name: Start httpd now and at boot
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: true
+    ```
+- id: play-modules-c03
+  competency: play-modules
+  front: Write a task that puts the single line Served by Ansible into /var/www/html/index.html.
+  back: |
+    ```yaml
+    - name: Publish the page
+      ansible.builtin.copy:
+        content: "Served by Ansible\n"
+        dest: /var/www/html/index.html
+        mode: "0644"
+    ```
+- id: play-modules-c04
+  competency: play-modules
+  front: Write a task that opens the http service in the firewall now and permanently.
+  back: |
+    ```yaml
+    - name: Open the firewall for http
+      ansible.posix.firewalld:
+        service: http
+        state: enabled
+        permanent: true
+        immediate: true
+    ```
+- id: play-modules-c05
+  competency: play-modules
+  front: Write a task that creates the directory /srv/data owned by dbops with mode 0750.
+  back: |
+    ```yaml
+    - name: Create the data directory
+      ansible.builtin.file:
+        path: /srv/data
+        state: directory
+        owner: dbops
+        mode: "0750"
+    ```
+- id: play-modules-c06
+  competency: play-modules
+  front: Write a task that makes sure the file /etc/app.conf has the line `MaxClients 50`, replacing any other MaxClients line.
+  back: |
+    ```yaml
+    - name: Set MaxClients
+      ansible.builtin.lineinfile:
+        path: /etc/app.conf
+        regexp: "^MaxClients "
+        line: MaxClients 50
+    ```
+- id: play-modules-c07
+  competency: play-modules
+  front: Write a command task that runs only when /var/tmp/done does not exist yet.
+  back: |
+    ```yaml
+    - name: Run the initialisation once
+      ansible.builtin.command:
+        cmd: /usr/local/bin/init-app
+        creates: /var/tmp/done
+    ```
+- id: play-modules-c08
+  competency: play-modules
+  front: Write a task that downloads a file from a URL to /tmp/tool.tar.gz.
+  back: |
+    ```yaml
+    - name: Download the archive
+      ansible.builtin.get_url:
+        url: https://repo.example.com/tool.tar.gz
+        dest: /tmp/tool.tar.gz
+        mode: "0644"
+    ```
+- id: play-control-c01
+  competency: play-control
+  front: Write two tasks that run `getenforce` without reporting a change and print its output.
+  back: |
+    ```yaml
+    - name: Ask for the SELinux mode
+      ansible.builtin.command: getenforce
+      register: mode
+      changed_when: false
+
+    - name: Print it
+      ansible.builtin.debug:
+        var: mode.stdout
+    ```
+- id: play-control-c02
+  competency: play-control
+  front: Write a task that installs chrony only on hosts in the inventory group db.
+  back: |
+    ```yaml
+    - name: Install chrony on database hosts
+      ansible.builtin.dnf:
+        name: chrony
+        state: present
+      when: inventory_hostname in groups['db']
+    ```
+- id: play-control-c03
+  competency: play-control
+  front: Write a task that creates the users ada and lin with one loop.
+  back: |
+    ```yaml
+    - name: Create the users
+      ansible.builtin.user:
+        name: "{{ item }}"
+        state: present
+      loop:
+        - ada
+        - lin
+    ```
+- id: play-control-c04
+  competency: play-control
+  front: Write a block that installs httpd and prints a message from a rescue section if that fails.
+  back: |
+    ```yaml
+    - name: Install with a fallback
+      block:
+        - name: Install httpd
+          ansible.builtin.dnf:
+            name: httpd
+            state: present
+      rescue:
+        - name: Report the failure
+          ansible.builtin.debug:
+            msg: Installation failed
+    ```
+- id: play-control-c05
+  competency: play-control
+  front: Write a grep task that fails only when grep itself has an error, not when it finds nothing.
+  back: |
+    ```yaml
+    - name: Look for the marker
+      ansible.builtin.command: grep -c marker /etc/hosts
+      register: found
+      changed_when: false
+      failed_when: found.rc > 1
+    ```
+- id: play-control-c06
+  competency: play-control
+  front: Write a copy task that restarts httpd through a handler, and the handler.
+  back: |
+    ```yaml
+    - name: Handler example
+      hosts: web
+      tasks:
+        - name: Deploy the configuration
+          ansible.builtin.copy:
+            src: files/site.conf
+            dest: /etc/httpd/conf.d/site.conf
+            mode: "0644"
+          notify: Restart httpd
+      handlers:
+        - name: Restart httpd
+          ansible.builtin.service:
+            name: httpd
+            state: restarted
+    ```
+- id: play-control-c07
+  competency: play-control
+  front: Write a task that stops the play with a message when the host has less than 1024 MiB of memory.
+  back: |
+    ```yaml
+    - name: Require enough memory
+      ansible.builtin.fail:
+        msg: This host has too little memory
+      when: ansible_facts['memtotal_mb'] < 1024
+    ```
+- id: play-control-c08
+  competency: play-control
+  front: Write a task that prints the output of every item of a result registered in a loop as svc.
+  back: |
+    ```yaml
+    - name: Report each item
+      ansible.builtin.debug:
+        msg: "{{ item.item }} gave {{ item.stdout }}"
+      loop: "{{ svc.results }}"
+    ```

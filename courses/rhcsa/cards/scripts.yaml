@@ -1,0 +1,77 @@
+- id: sh-scripts-c01
+  competency: sh-scripts
+  front: Start a script so that, called without arguments, it prints a usage line to standard error and exits with code 2.
+  back: |
+    ```bash
+    #!/bin/bash
+    if [ "$#" -eq 0 ]; then
+      echo "Usage: $0 FILE..." >&2
+      exit 2
+    fi
+    ```
+- id: sh-scripts-c02
+  competency: sh-scripts
+  front: Loop over every argument of a script so that an argument with a space stays one item.
+  back: |
+    ```bash
+    for arg in "$@"; do
+      echo "$arg"
+    done
+    ```
+- id: sh-scripts-c03
+  competency: sh-scripts
+  front: Print whether the path in the first argument is a directory, a regular file or neither.
+  back: |
+    ```bash
+    if [ -d "$1" ]; then
+      echo "directory"
+    elif [ -f "$1" ]; then
+      echo "file"
+    else
+      echo "neither"
+    fi
+    ```
+- id: sh-scripts-c04
+  competency: sh-scripts
+  front: Process the file named in the first argument line by line.
+  back: |
+    ```bash
+    while read -r line; do
+      echo "$line"
+    done < "$1"
+    ```
+- id: sh-scripts-c05
+  competency: sh-scripts
+  front: Store the number of lines of /etc/passwd in the variable n, as a bare number without the file name.
+  back: |
+    ```bash
+    n=$(wc -l < /etc/passwd)
+    ```
+- id: sh-scripts-c06
+  competency: sh-scripts
+  front: Print "exists" or "missing" for the account name held in the variable user, without any other output.
+  back: |
+    ```bash
+    if id "$user" > /dev/null 2>&1; then
+      echo "exists"
+    else
+      echo "missing"
+    fi
+    ```
+    `if` looks only at the exit code of the command.
+- id: sh-scripts-c07
+  competency: sh-scripts
+  front: Add 1 to the variable count, and print the field with the login shell from the passwd line of root.
+  back: |
+    ```bash
+    count=$((count + 1))
+    getent passwd root | cut -d: -f7
+    ```
+- id: sh-scripts-c08
+  competency: sh-scripts
+  front: Check the script deneb.sh for syntax errors without running it, then run it showing every command as it executes.
+  back: |
+    ```bash
+    bash -n deneb.sh
+    bash -x deneb.sh
+    ```

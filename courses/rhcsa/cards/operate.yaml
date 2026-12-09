@@ -1,0 +1,188 @@
+- id: run-boot-c01
+  competency: run-boot
+  front: Show the target the machine boots into, then switch the running system to the multi-user target without a reboot.
+  back: |
+    ```bash
+    systemctl get-default
+    sudo systemctl isolate multi-user.target
+    ```
+- id: run-boot-c02
+  competency: run-boot
+  front: Schedule a reboot in 5 minutes with a message for logged-in users, then cancel it.
+  back: |
+    ```bash
+    sudo shutdown -r +5 "Kernel update"
+    sudo shutdown -c
+    ```
+- id: run-boot-c03
+  competency: run-boot
+  front: Reboot the machine now, and name the command that powers it off instead.
+  back: |
+    ```bash
+    sudo systemctl reboot
+    sudo systemctl poweroff
+    ```
+- id: run-boot-c04
+  competency: run-boot
+  front: Boot one time into the rescue target from the GRUB menu.
+  back: |
+    ```bash
+    # press e on the entry, go to the end of the line that starts with linux, add:
+    systemd.unit=rescue.target
+    # then press Ctrl+x
+    ```
+    The edit is not saved. The rescue target asks for the root password.
+- id: run-boot-c05
+  competency: run-boot
+  front: Reset a lost root password with init=/bin/bash added to the linux line in GRUB.
+  back: |
+    ```bash
+    mount -o remount,rw /
+    passwd
+    touch /.autorelabel
+    exec /sbin/init
+    ```
+    Confirm the procedure against the RHEL 10 documentation.
+- id: run-boot-c06
+  competency: run-boot
+  front: Reset a lost root password with rd.break added to the linux line in GRUB.
+  back: |
+    ```bash
+    mount -o remount,rw /sysroot
+    chroot /sysroot
+    passwd
+    touch /.autorelabel
+    exit
+    exit
+    ```
+    Confirm the procedure against the RHEL 10 documentation.
+- id: run-boot-c07
+  competency: run-boot
+  front: Make SELinux relabel every file at the next boot, as needed after a password reset from the boot shell.
+  back: |
+    ```bash
+    touch /.autorelabel
+    ```
+    Without it the new /etc/shadow has no proper label and logins fail.
+- id: run-proc-c01
+  competency: run-proc
+  front: Print the five processes that use the most CPU, once and without an interactive tool.
+  back: |
+    ```bash
+    ps aux --sort=-%cpu | head -n 6
+    ```
+- id: run-proc-c02
+  competency: run-proc
+  front: Terminate every process whose name is exactly betelgeuse.
+  back: |
+    ```bash
+    sudo pkill -x betelgeuse
+    ```
+- id: run-proc-c03
+  competency: run-proc
+  front: Force the process with PID 1234 to end after it ignored the normal signal.
+  back: |
+    ```bash
+    kill -9 1234
+    ```
+    Plain `kill 1234` sends TERM and should be tried first.
+- id: run-proc-c04
+  competency: run-proc
+  front: Start the command `tar -czf /tmp/etc.tar.gz /etc` with the nice value 10.
+  back: |
+    ```bash
+    nice -n 10 tar -czf /tmp/etc.tar.gz /etc
+    ```
+- id: run-proc-c05
+  competency: run-proc
+  front: Change the nice value of the running process capella to 10 without restarting it.
+  back: |
+    ```bash
+    sudo renice -n 10 -p "$(pgrep -x capella)"
+    ```
+- id: run-proc-c06
+  competency: run-proc
+  front: Show the PID, nice value and name of process 1234.
+  back: |
+    ```bash
+    ps -o pid,ni,comm -p 1234
+    ```
+- id: run-proc-c07
+  competency: run-proc
+  front: Set the tuning profile powersave so that it is applied again after a reboot, and confirm it.
+  back: |
+    ```bash
+    sudo systemctl enable --now tuned
+    sudo tuned-adm profile powersave
+    tuned-adm active
+    ```
+- id: run-proc-c08
+  competency: run-proc
+  front: List the available tuning profiles and show the one TuneD recommends for this machine.
+  back: |
+    ```bash
+    tuned-adm list
+    tuned-adm recommend
+    ```
+- id: run-logs-c01
+  competency: run-logs
+  front: Show the journal entries of the unit sshd from the current boot only.
+  back: |
+    ```bash
+    sudo journalctl -u sshd -b
+    ```
+- id: run-logs-c02
+  competency: run-logs
+  front: Save the journal entries with the tag polaris and priority err or more severe to /tmp/polaris.log.
+  back: |
+    ```bash
+    sudo journalctl -t polaris -p err > /tmp/polaris.log
+    ```
+- id: run-logs-c03
+  competency: run-logs
+  front: Show the journal entries of the last hour, then follow new entries live.
+  back: |
+    ```bash
+    sudo journalctl --since "1 hour ago"
+    sudo journalctl -f
+    ```
+- id: run-logs-c04
+  competency: run-logs
+  front: Make the systemd journal survive reboots with an explicit setting, effective without a reboot.
+  back: |
+    ```bash
+    sudo mkdir -p /etc/systemd/journald.conf.d
+    printf '[Journal]\nStorage=persistent\n' | sudo tee /etc/systemd/journald.conf.d/persist.conf
+    sudo systemctl restart systemd-journald
+    sudo journalctl --flush
+    ```
+- id: run-logs-c05
+  competency: run-logs
+  front: Start the service chronyd now and at every boot, then check both facts.
+  back: |
+    ```bash
+    sudo systemctl enable --now chronyd
+    systemctl is-active chronyd
+    systemctl is-enabled chronyd
+    ```
+- id: run-logs-c06
+  competency: run-logs
+  front: Show which processes listen on which TCP ports.
+  back: |
+    ```bash
+    sudo ss -tlnp
+    ```
+- id: run-logs-c07
+  competency: run-logs
+  front: Copy the file /etc/hostname from the server w1 to /tmp on this machine, encrypted.
+  back: |
+    ```bash
+    scp w1:/etc/hostname /tmp/
+    ```
+- id: run-logs-c08
+  competency: run-logs
+  front: Copy the local directory conf with its content to /srv/backup on w1 as the user ada.
+  back: |
+    ```bash
+    scp -r conf ada@w1:/srv/backup/
+    ```

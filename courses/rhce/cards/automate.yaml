@@ -1,0 +1,187 @@
+- id: auto-system-c01
+  competency: auto-system
+  front: Write a task that defines a dnf repository named example-apps with GPG checking.
+  back: |
+    ```yaml
+    - name: Define the repository
+      ansible.builtin.yum_repository:
+        name: example-apps
+        description: Example applications
+        baseurl: https://repo.example.com/apps/
+        gpgcheck: true
+        gpgkey: https://repo.example.com/RPM-GPG-KEY-example
+    ```
+- id: auto-system-c02
+  competency: auto-system
+  front: Write a task that installs the package group Development Tools.
+  back: |
+    ```yaml
+    - name: Install the package group
+      ansible.builtin.dnf:
+        name: "@Development Tools"
+        state: present
+    ```
+    The `@` must be inside quotes.
+- id: auto-system-c03
+  competency: auto-system
+  front: Write a task that opens port 8443/tcp in the firewall now and permanently.
+  back: |
+    ```yaml
+    - name: Open the port
+      ansible.posix.firewalld:
+        port: 8443/tcp
+        state: enabled
+        permanent: true
+        immediate: true
+    ```
+- id: auto-system-c04
+  competency: auto-system
+  front: Write a task that adds the user opsanna to the group opsteam and keeps her other groups.
+  back: |
+    ```yaml
+    - name: Add the user to the group
+      ansible.builtin.user:
+        name: opsanna
+        groups: opsteam
+        append: true
+    ```
+- id: auto-system-c05
+  competency: auto-system
+  front: Write a task that sets a user's password from the variable user_password, once.
+  back: |
+    ```yaml
+    - name: Create the user with a password
+      ansible.builtin.user:
+        name: opsanna
+        password: "{{ user_password | password_hash('sha512') }}"
+        update_password: on_create
+    ```
+- id: auto-system-c06
+  competency: auto-system
+  front: Write a task that runs /usr/local/bin/report every day at 02:30 as root.
+  back: |
+    ```yaml
+    - name: Schedule the report
+      ansible.builtin.cron:
+        name: daily report
+        minute: "30"
+        hour: "2"
+        user: root
+        job: /usr/local/bin/report
+    ```
+- id: auto-system-c07
+  competency: auto-system
+  front: Write a task that switches the SELinux boolean httpd_can_network_connect on permanently.
+  back: |
+    ```yaml
+    - name: Set the boolean
+      ansible.posix.seboolean:
+        name: httpd_can_network_connect
+        state: true
+        persistent: true
+    ```
+- id: auto-system-c08
+  competency: auto-system
+  front: Write two tasks that give /srv/web and everything below it the type httpd_sys_content_t.
+  back: |
+    ```yaml
+    - name: Add the file context rule
+      community.general.sefcontext:
+        target: "/srv/web(/.*)?"
+        setype: httpd_sys_content_t
+        state: present
+
+    - name: Apply it to existing files
+      ansible.builtin.command: restorecon -R /srv/web
+    ```
+    Add `changed_when` to the second task in a real playbook.
+- id: auto-storage-c01
+  competency: auto-storage
+  front: Write a task that creates the volume group vg_data on the device in the variable data_disk.
+  back: |
+    ```yaml
+    - name: Create the volume group
+      community.general.lvg:
+        vg: vg_data
+        pvs: "{{ data_disk }}"
+        state: present
+    ```
+- id: auto-storage-c02
+  competency: auto-storage
+  front: Write a task that creates the logical volume lv_reports with 800 MiB in vg_data.
+  back: |
+    ```yaml
+    - name: Create the logical volume
+      community.general.lvol:
+        vg: vg_data
+        lv: lv_reports
+        size: 800m
+        state: present
+    ```
+- id: auto-storage-c03
+  competency: auto-storage
+  front: Write a task that puts an xfs file system on /dev/vg_data/lv_reports.
+  back: |
+    ```yaml
+    - name: Create the file system
+      community.general.filesystem:
+        fstype: xfs
+        dev: /dev/vg_data/lv_reports
+    ```
+- id: auto-storage-c04
+  competency: auto-storage
+  front: Write a task that mounts /dev/vg_data/lv_reports on /srv/reports now and at boot.
+  back: |
+    ```yaml
+    - name: Mount the file system
+      ansible.posix.mount:
+        path: /srv/reports
+        src: /dev/vg_data/lv_reports
+        fstype: xfs
+        state: mounted
+    ```
+    `state: present` would only write `/etc/fstab`.
+- id: auto-storage-c05
+  competency: auto-storage
+  front: Show the disks of the group storage as Ansible facts.
+  back: |
+    ```bash
+    ansible storage -m ansible.builtin.setup -a "filter=ansible_devices"
+    ```
+    In a playbook the same data is `ansible_facts['devices']`.
+- id: auto-storage-c06
+  competency: auto-storage
+  front: Write a task that keeps a block of two lines in /etc/motd without duplicating it on later runs.
+  back: |
+    ```yaml
+    - name: Maintain the block
+      ansible.builtin.blockinfile:
+        path: /etc/motd
+        create: true
+        block: |
+          Managed host.
+          Changes are overwritten.
+    ```
+- id: auto-storage-c07
+  competency: auto-storage
+  front: Write a task that packs /etc/chrony.d on the managed node into /root/chrony-backup.tar.gz.
+  back: |
+    ```yaml
+    - name: Pack the directory
+      community.general.archive:
+        path: /etc/chrony.d
+        dest: /root/chrony-backup.tar.gz
+        format: gz
+    ```
+- id: auto-storage-c08
+  competency: auto-storage
+  front: Write a task that unpacks an archive that already lies on the managed node into /srv/restore.
+  back: |
+    ```yaml
+    - name: Unpack the archive
+      ansible.builtin.unarchive:
+        src: /root/chrony-backup.tar.gz
+        dest: /srv/restore
+        remote_src: true
+    ```
+    `/srv/restore` must exist already.

@@ -1,0 +1,145 @@
+- id: cont-templates-c01
+  competency: cont-templates
+  front: Write a task that renders templates/motd.j2 to /etc/motd with mode 0644.
+  back: |
+    ```yaml
+    - name: Deploy the message of the day
+      ansible.builtin.template:
+        src: motd.j2
+        dest: /etc/motd
+        owner: root
+        group: root
+        mode: "0644"
+    ```
+- id: cont-templates-c02
+  competency: cont-templates
+  front: Write a template line that prints the host's fully qualified name and its default IPv4 address.
+  back: |
+    ```jinja
+    {{ ansible_facts['fqdn'] }} {{ ansible_facts['default_ipv4']['address'] }}
+    ```
+- id: cont-templates-c03
+  competency: cont-templates
+  front: Write a template loop that prints one line with the name of every host in the group web.
+  back: |
+    ```jinja
+    {% for host in groups['web'] %}
+    {{ host }}
+    {% endfor %}
+    ```
+- id: cont-templates-c04
+  competency: cont-templates
+  front: Write a template condition that prints `log_level = debug` only when app_debug is true.
+  back: |
+    ```jinja
+    {% if app_debug | bool %}
+    log_level = debug
+    {% endif %}
+    ```
+- id: cont-templates-c05
+  competency: cont-templates
+  front: Write a template line that prints app_port, or 8080 when the variable is not defined.
+  back: |
+    ```jinja
+    port = {{ app_port | default(8080) }}
+    ```
+- id: cont-templates-c06
+  competency: cont-templates
+  front: Write the template lines for an /etc/hosts-style entry of every inventory host.
+  back: |
+    ```jinja
+    {% for host in groups['all'] %}
+    {{ hostvars[host]['ansible_facts']['default_ipv4']['address'] }} {{ hostvars[host]['ansible_facts']['fqdn'] }}
+    {% endfor %}
+    ```
+    Facts must have been gathered from every host in the same run.
+- id: cont-templates-c07
+  competency: cont-templates
+  front: Show what a template task would write, without changing the file on the node.
+  back: |
+    ```bash
+    ansible-playbook site.yml --check --diff
+    ```
+- id: cont-templates-c08
+  competency: cont-templates
+  front: Write a template task that reloads httpd through a handler only when the file changed.
+  back: |
+    ```yaml
+    - name: Deploy the virtual host
+      ansible.builtin.template:
+        src: vhost.conf.j2
+        dest: /etc/httpd/conf.d/vhost.conf
+        mode: "0644"
+      notify: Reload httpd
+    ```
+    The handler `Reload httpd` uses `ansible.builtin.service` with `state: reloaded`.
+- id: cont-vault-c01
+  competency: cont-vault
+  front: Create a new encrypted variable file secrets.yml with the password taken from vault-pass.txt.
+  back: |
+    ```bash
+    ansible-vault create --vault-password-file vault-pass.txt secrets.yml
+    ```
+- id: cont-vault-c02
+  competency: cont-vault
+  front: Encrypt the existing file vars/plain.yml in place, then show its content.
+  back: |
+    ```bash
+    ansible-vault encrypt vars/plain.yml
+    ansible-vault view vars/plain.yml
+    ```
+- id: cont-vault-c03
+  competency: cont-vault
+  front: Run site.yml, which loads a vault file, without typing the vault password.
+  back: |
+    ```bash
+    ansible-playbook --vault-password-file vault-pass.txt site.yml
+    ```
+- id: cont-vault-c04
+  competency: cont-vault
+  front: Change the password of the encrypted file secrets.yml.
+  back: |
+    ```bash
+    ansible-vault rekey secrets.yml
+    ```
+- id: cont-vault-c05
+  competency: cont-vault
+  front: Make Ansible in this project always read the vault password from ./vault-pass.txt.
+  back: |
+    ```ini
+    [defaults]
+    vault_password_file = ./vault-pass.txt
+    ```
+- id: cont-vault-c06
+  competency: cont-vault
+  front: Write a play that loads the encrypted file secrets.yml and uses db_password from it without logging it.
+  back: |
+    ```yaml
+    - name: Use a vaulted variable
+      hosts: db
+      vars_files:
+        - secrets.yml
+      tasks:
+        - name: Create the user
+          ansible.builtin.user:
+            name: dbops
+            password: "{{ db_password | password_hash('sha512') }}"
+            update_password: on_create
+          no_log: true
+    ```
+- id: cont-vault-c07
+  competency: cont-vault
+  front: Encrypt the single value Example-Secret-1 as the variable db_password for pasting into a variable file.
+  back: |
+    ```bash
+    ansible-vault encrypt_string --vault-password-file vault-pass.txt 'Example-Secret-1' --name 'db_password'
+    ```
+- id: cont-vault-c08
+  competency: cont-vault
+  front: Check quickly whether the file secrets.yml is encrypted, and edit it.
+  back: |
+    ```bash
+    head -n 1 secrets.yml
+    ansible-vault edit secrets.yml
+    ```
+    An encrypted file starts with `$ANSIBLE_VAULT;1.1;AES256`.

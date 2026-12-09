@@ -1,0 +1,118 @@
+- id: tool-shell-c01
+  competency: tool-shell
+  front: Run `ls /etc /nope` once so that normal output lands in out.txt and error messages in err.txt.
+  back: |
+    ```bash
+    ls /etc /nope > out.txt 2> err.txt
+    ```
+- id: tool-shell-c02
+  competency: tool-shell
+  front: Send both the normal output and the errors of `ls /etc /nope` to the single file all.txt.
+  back: |
+    ```bash
+    ls /etc /nope > all.txt 2>&1
+    ```
+    `2>&1` comes after the file. `&> all.txt` is the bash short form.
+- id: tool-shell-c03
+  competency: tool-shell
+  front: Print every line of app.log that contains ERROR or CRITICAL.
+  back: |
+    ```bash
+    grep -E 'ERROR|CRITICAL' app.log
+    ```
+- id: tool-shell-c04
+  competency: tool-shell
+  front: Show /etc/ssh/sshd_config without comment lines and without empty lines.
+  back: |
+    ```bash
+    grep -vE '^(#|$)' /etc/ssh/sshd_config
+    ```
+- id: tool-shell-c05
+  competency: tool-shell
+  front: Write the number of lines in /etc/passwd that end in nologin to the file count.txt.
+  back: |
+    ```bash
+    grep -c 'nologin$' /etc/passwd > count.txt
+    ```
+- id: tool-shell-c06
+  competency: tool-shell
+  front: Append the line `10.0.0.5 db` to the root-owned file /etc/hosts from an ordinary user's shell.
+  back: |
+    ```bash
+    echo "10.0.0.5 db" | sudo tee -a /etc/hosts
+    ```
+    `sudo echo ... >> /etc/hosts` fails, because your own shell opens the file.
+- id: tool-shell-c07
+  competency: tool-shell
+  front: Open the man page that describes the format of the file /etc/passwd, not the passwd command.
+  back: |
+    ```bash
+    man 5 passwd
+    ```
+- id: tool-shell-c08
+  competency: tool-shell
+  front: Find man pages by the keyword partition, and repair the search when it finds nothing at all.
+  back: |
+    ```bash
+    man -k partition
+    sudo mandb
+    ```
+- id: tool-files-c01
+  competency: tool-files
+  front: Create the gzip-compressed tar archive lyra.tar.gz of the directory lyra.
+  back: |
+    ```bash
+    tar -czf lyra.tar.gz lyra
+    ```
+- id: tool-files-c02
+  competency: tool-files
+  front: Create the bzip2-compressed tar archive logs.tar.bz2 of the directory lyra/logs.
+  back: |
+    ```bash
+    tar -cjf logs.tar.bz2 lyra/logs
+    ```
+- id: tool-files-c03
+  competency: tool-files
+  front: Unpack draco.tar.gz into the existing directory /tmp/restore instead of the current one.
+  back: |
+    ```bash
+    tar -xf draco.tar.gz -C /tmp/restore
+    ```
+- id: tool-files-c04
+  competency: tool-files
+  front: List the content of the archive box.tar.bz2 without unpacking it.
+  back: |
+    ```bash
+    tar -tf box.tar.bz2
+    ```
+- id: tool-files-c05
+  competency: tool-files
+  front: Create the hard link sirius-hard.txt to sirius.txt and the symbolic link current to the directory /srv/data.
+  back: |
+    ```bash
+    ln sirius.txt sirius-hard.txt
+    ln -s /srv/data current
+    ```
+    The order is target first, then the name of the link.
+- id: tool-files-c06
+  competency: tool-files
+  front: Set notes.txt so the owner can read and write, the group can read and others have no access.
+  back: |
+    ```bash
+    chmod 640 notes.txt
+    ```
+    In symbols it is `chmod u=rw,g=r,o= notes.txt`.
+- id: tool-files-c07
+  competency: tool-files
+  front: Give the group read access to the whole tree project, with execute only on the directories.
+  back: |
+    ```bash
+    chmod -R g+rX project
+    ```
+- id: tool-files-c08
+  competency: tool-files
+  front: Make ada the owner and staff the group of the directory /srv/app and everything in it.
+  back: |
+    ```bash
+    sudo chown -R ada:staff /srv/app
+    ```

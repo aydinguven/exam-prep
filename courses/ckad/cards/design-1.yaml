@@ -1,0 +1,134 @@
+# Application Design and Build, part 1: images and workload resources.
+- id: des-images-c01
+  competency: des-images
+  front: Build an image named shop:1.0 from the Dockerfile in the current directory.
+  back: |
+    ```bash
+    podman build -t shop:1.0 .
+    ```
+    The final `.` is the build directory. `docker build` takes the same arguments. The image is stored as `localhost/shop:1.0`.
+- id: des-images-c02
+  competency: des-images
+  front: Give the existing image shop:1.0 the second tag shop:stable.
+  back: |
+    ```bash
+    podman tag shop:1.0 shop:stable
+    ```
+    Nothing is copied: `podman images` shows both names with the same IMAGE ID.
+- id: des-images-c03
+  competency: des-images
+  front: Save image shop:1.0 to the file shop.tar as an OCI archive.
+  back: |
+    ```bash
+    podman save --format oci-archive -o shop.tar shop:1.0
+    ```
+    Without `--format` the file is a docker archive. Load either with `podman load -i shop.tar`.
+- id: des-images-c04
+  competency: des-images
+  front: Write the Dockerfile lines that set the variable APP_ENV to production and make the container run as UID 10001.
+  back: |
+    ```dockerfile
+    ENV APP_ENV=production
+    USER 10001
+    ```
+    Put `USER` after the `COPY` and `RUN` lines that need root.
+- id: des-images-c05
+  competency: des-images
+  front: Show the user, environment and default command stored in image shop:1.0.
+  back: |
+    ```bash
+    podman image inspect shop:1.0 | jq '.[0].Config'
+    ```
+    One value only: `podman image inspect -f '{{.Config.User}}' shop:1.0`.
+- id: des-images-c06
+  competency: des-images
+  front: Run a container from shop:1.0 with the environment variable MODE=test and remove it when it exits.
+  back: |
+    ```bash
+    podman run --rm -e MODE=test shop:1.0
+    ```
+    Add `-d --name shop -p 8080:8080` to run it in the background with a published port.
+- id: des-images-c07
+  competency: des-images
+  front: Which container fields in a Pod replace the image's ENTRYPOINT and CMD?
+  back: |
+    ```yaml
+    command: ["httpd", "-f"]     # replaces ENTRYPOINT
+    args: ["-p", "8080"]         # replaces CMD
+    ```
+    With `kubectl run`: `--command -- <cmd>` sets `command`, a plain `-- <args>` sets `args`.
+- id: des-images-c08
+  competency: des-images
+  front: Build an image named shop:dev from a file called Dockerfile.dev in the current directory.
+  back: |
+    ```bash
+    podman build -t shop:dev -f Dockerfile.dev .
+    ```
+- id: des-workloads-c01
+  competency: des-workloads
+  front: Create a Job named once that runs busybox:1.36 and prints "done".
+  back: |
+    ```bash
+    kubectl create job once --image=busybox:1.36 -- sh -c 'echo done'
+    ```
+    Add `--dry-run=client -o yaml` to get a manifest for `completions`, `parallelism` and `backoffLimit`.
+- id: des-workloads-c02
+  competency: des-workloads
+  front: Create a CronJob named tick that runs date in busybox:1.36 every 15 minutes.
+  back: |
+    ```bash
+    kubectl create cronjob tick --image=busybox:1.36 --schedule="*/15 * * * *" -- date
+    ```
+    Fields: minute, hour, day of month, month, day of week.
+- id: des-workloads-c03
+  competency: des-workloads
+  front: Start a Job named tick-now from CronJob tick without waiting for the schedule.
+  back: |
+    ```bash
+    kubectl create job tick-now --from=cronjob/tick
+    ```
+- id: des-workloads-c04
+  competency: des-workloads
+  front: Write the Job spec fields for 5 successful Pods, 2 at a time, at most 3 retries.
+  back: |
+    ```yaml
+    spec:
+      completions: 5
+      parallelism: 2
+      backoffLimit: 3
+    ```
+    They sit next to `template`, not inside it.
+- id: des-workloads-c05
+  competency: des-workloads
+  front: Stop CronJob tick from starting new runs without deleting it.
+  back: |
+    ```bash
+    kubectl patch cronjob tick -p '{"spec":{"suspend":true}}'
+    ```
+    Set it back to `false` to resume. Jobs that already run are not touched.
+- id: des-workloads-c06
+  competency: des-workloads
+  front: There is no kubectl create daemonset. How do you get a DaemonSet manifest quickly?
+  back: |
+    ```bash
+    kubectl create deployment agent --image=nginx:1.27 --dry-run=client -o yaml > ds.yaml
+    ```
+    Then change `kind` to `DaemonSet` and delete `replicas`, `strategy` and `status`.
+- id: des-workloads-c07
+  competency: des-workloads
+  front: Which CronJob field makes it skip a run while the previous run is still going?
+  back: |
+    ```yaml
+    spec:
+      concurrencyPolicy: Forbid
+    ```
+    `Allow` is the default, `Replace` stops the old run and starts the new one.
+- id: des-workloads-c08
+  competency: des-workloads
+  front: Make a Job stop after 60 seconds at most, and have it deleted 5 minutes after it finishes.
+  back: |
+    ```yaml
+    spec:
+      activeDeadlineSeconds: 60
+      ttlSecondsAfterFinished: 300
+    ```

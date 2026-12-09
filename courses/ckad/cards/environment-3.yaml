@@ -1,0 +1,171 @@
+# Application Environment, Configuration and Security, part 3: custom resources, ServiceAccounts, security contexts.
+- id: env-crd-c01
+  competency: env-crd
+  front: Find the kind, apiVersion, short name and scope of every resource in the API group example.com.
+  back: |
+    ```bash
+    kubectl api-resources --api-group=example.com
+    ```
+    `kubectl get crd` lists the CRDs themselves.
+- id: env-crd-c02
+  competency: env-crd
+  front: Show the fields of spec of the custom kind FeatureFlag, with their types.
+  back: |
+    ```bash
+    kubectl explain featureflag.spec
+    ```
+    Add `--recursive` for the whole tree. Required fields say `-required-`.
+- id: env-crd-c03
+  competency: env-crd
+  front: What must metadata.name be for a CRD with plural backups in group ops.example.com?
+  back: |
+    `backups.ops.example.com`: always `<plural>.<group>`. Any other name is refused.
+- id: env-crd-c04
+  competency: env-crd
+  front: Write the apiVersion and kind lines of a Backup object from a CRD in group ops.example.com that serves version v1.
+  back: |
+    ```yaml
+    apiVersion: ops.example.com/v1
+    kind: Backup
+    ```
+    `apiextensions.k8s.io/v1` is the apiVersion of the CRD, not of its objects.
+- id: env-crd-c05
+  competency: env-crd
+  front: Write the schema of spec that makes size a required integer between 1 and 10.
+  back: |
+    ```yaml
+    spec:
+      type: object
+      required:
+      - size
+      properties:
+        size:
+          type: integer
+          minimum: 1
+          maximum: 10
+    ```
+    `required` is a list beside `properties`.
+- id: env-crd-c06
+  competency: env-crd
+  front: List the backups in namespace ops when another API group also has a resource called backups.
+  back: |
+    ```bash
+    kubectl -n ops get backups.ops.example.com
+    ```
+- id: env-sa-c01
+  competency: env-sa
+  front: Create ServiceAccount reporter in namespace shop and make Deployment web there run under it.
+  back: |
+    ```bash
+    kubectl -n shop create serviceaccount reporter
+    kubectl -n shop set serviceaccount deployment/web reporter
+    ```
+    The second command starts a rollout. A running Pod's account cannot be changed.
+- id: env-sa-c02
+  competency: env-sa
+  front: Issue a token for ServiceAccount reporter that is valid for 2 hours.
+  back: |
+    ```bash
+    kubectl create token reporter --duration=2h
+    ```
+    The token is stored nowhere. ServiceAccounts no longer get a token Secret.
+- id: env-sa-c03
+  competency: env-sa
+  front: Write the Pod fields that run the Pod as ServiceAccount reporter without mounting its token.
+  back: |
+    ```yaml
+    spec:
+      serviceAccountName: reporter
+      automountServiceAccountToken: false
+    ```
+    On a ServiceAccount the same field is at the top level, not under `spec`.
+- id: env-sa-c04
+  competency: env-sa
+  front: Write the user name the API server sees for ServiceAccount reporter in namespace shop.
+  back: |
+    ```
+    system:serviceaccount:shop:reporter
+    ```
+    Used with `--as` in `kubectl auth can-i`. In `kubectl create rolebinding` the form is `--serviceaccount=shop:reporter`.
+- id: env-sa-c05
+  competency: env-sa
+  front: List the files the ServiceAccount token volume gives Pod report.
+  back: |
+    ```bash
+    kubectl exec report -- ls /var/run/secrets/kubernetes.io/serviceaccount
+    ```
+    `ca.crt`, `namespace` and `token`. The kubelet renews the token before it expires.
+- id: env-sa-c06
+  competency: env-sa
+  front: Make every new Pod that uses ServiceAccount reporter pull images with the Secret regcred.
+  back: |
+    ```bash
+    kubectl patch serviceaccount reporter -p '{"imagePullSecrets":[{"name":"regcred"}]}'
+    ```
+- id: env-security-c01
+  competency: env-security
+  front: Write the Pod-level securityContext that runs all containers as UID 1000 with primary group 3000.
+  back: |
+    ```yaml
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 3000
+    ```
+- id: env-security-c02
+  competency: env-security
+  front: Write the container securityContext that drops all capabilities and adds back only NET_BIND_SERVICE.
+  back: |
+    ```yaml
+    securityContext:
+      capabilities:
+        drop: ["ALL"]
+        add: ["NET_BIND_SERVICE"]
+    ```
+    No `CAP_` prefix. Capabilities exist only on the container, not the Pod.
+- id: env-security-c03
+  competency: env-security
+  front: Make the root filesystem of container app read-only while /tmp stays writable.
+  back: |
+    ```yaml
+    containers:
+    - name: app
+      securityContext:
+        readOnlyRootFilesystem: true
+      volumeMounts:
+      - name: tmp
+        mountPath: /tmp
+    volumes:
+    - name: tmp
+      emptyDir: {}
+    ```
+- id: env-security-c04
+  competency: env-security
+  front: Let a non-root process write to the Pod's volumes by making group 2000 their owner.
+  back: |
+    ```yaml
+    spec:
+      securityContext:
+        fsGroup: 2000
+    ```
+    Pod level only. Under a container it is an `unknown field`.
+- id: env-security-c05
+  competency: env-security
+  front: Show the user, the groups and the effective capabilities of the main process in Pod worker.
+  back: |
+    ```bash
+    kubectl exec worker -- id
+    kubectl exec worker -- grep Cap /proc/1/status
+    ```
+    `CapEff: 0000000000000000` means no capabilities.
+- id: env-security-c06
+  competency: env-security
+  front: A Pod with runAsNonRoot true stays in CreateContainerConfigError because the image runs as root. What do you add?
+  back: |
+    A non-zero user in the securityContext:
+    ```yaml
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+    ```
+    `runAsNonRoot` only checks the user; it never changes it.

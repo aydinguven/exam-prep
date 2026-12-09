@@ -1,0 +1,38 @@
+id: exam-b
+title: Mock exam B
+minutes: 120
+tasks:
+  - id: mb-01 # design: Job with completions and parallelism
+    points: 5
+  - id: mb-02 # environment: Secret as volume and environment variable
+    points: 6
+  - id: mb-03 # networking: NodePort Service on a named port
+    points: 5
+  - id: mb-04 # deployment: blue/green switch through the Service selector
+    points: 6
+  - id: mb-05 # observability: manifest with removed API versions
+    points: 5
+  - id: mb-06 # environment: Deployment blocked by a LimitRange
+    points: 6
+  - id: mb-07 # design: init container renders a status page
+    points: 6
+  - id: mb-08 # deployment: Kustomize production overlay
+    points: 7
+  - id: mb-09 # networking: NetworkPolicies around a database
+    points: 8
+  - id: mb-10 # environment: object of a custom resource kind
+    points: 5
+  - id: mb-11 # observability: Pods that never become ready (probes)
+    points: 6
+  - id: mb-12 # design: Dockerfile with non-root USER and LABEL, podman build
+    points: 5
+  - id: mb-13 # deployment: Helm rollback of a broken upgrade, uninstall another release
+    points: 7
+  - id: mb-14 # networking: Ingress with a wrong pathType and a wrong backend port
+    points: 7
+  - id: mb-15 # environment: Deployment rejected by the restricted Pod Security Standard
+    points: 8
+  - id: mb-16 # observability: previous container log and last exit code
+    points: 4
+  - id: mb-17 # design: memory-backed emptyDir shared read-only
+    points: 4

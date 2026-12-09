@@ -1,0 +1,38 @@
+id: exam-a
+title: Mock exam A
+minutes: 240
+tasks:
+  - id: za-01 # configure: ansible.cfg and the inventory every other task depends on
+    points: 8
+  - id: za-02 # configure: automation account with SSH key and sudo on test and prod
+    points: 7
+  - id: za-03 # core: ad hoc command and a hardware report built from facts
+    points: 10
+  - id: za-04 # running: ansible-navigator.yml, limit, tag and extra variable
+    points: 10
+  - id: za-05 # source: clone, add, commit and push
+    points: 5
+  - id: za-06 # automate: package repository definition on every host
+    points: 4
+  - id: za-07 # plays: packages by group, service and firewall port
+    points: 7
+  - id: za-08 # plays: loop, register, when and block with rescue and always
+    points: 8
+  - id: za-09 # roles: role and collection from requirements.yml
+    points: 3
+  - id: za-10 # roles: apply the role installed in za-09 with variables
+    points: 4
+  - id: za-11 # roles: SELinux system role, port label and boolean
+    points: 4
+  - id: za-12 # content: vault-encrypted variable file and vault password file
+    points: 4
+  - id: za-13 # automate: accounts from a list with passwords from the za-12 vault file
+    points: 6
+  - id: za-14 # content: Jinja2 templates for a host list and a per-group file
+    points: 6
+  - id: za-15 # automate: volume group, logical volume with fallback size, xfs and mount
+    points: 5
+  - id: za-16 # plays: cron job for a user, archive a directory and fetch it
+    points: 5
+  - id: za-17 # roles: write a role with template, default and handler
+    points: 4

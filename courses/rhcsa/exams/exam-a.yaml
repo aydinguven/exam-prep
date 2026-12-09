@@ -1,0 +1,44 @@
+id: exam-a
+title: Mock exam A
+minutes: 180
+tasks:
+  - id: qa-01 # networking: host name, hosts entry and DNS search domain on w1
+    points: 5
+  - id: qa-02 # software: local RPM repository and a package from it
+    points: 5
+  - id: qa-03 # software: system-wide Flatpak remote
+    points: 5
+  - id: qa-04 # tools: grep into a file, find files by owner and copy them
+    points: 5
+  - id: qa-05 # tools: bzip2 tar archive, symbolic and hard link, file mode
+    points: 5
+  - id: qa-06 # scripts: argument check, loop over files, command output
+    points: 5
+  - id: qa-07 # scripts: loop over arguments, file tests, exit status
+    points: 5
+  - id: qa-08 # users: group and users with fixed ids, nologin shell, password aging (w1)
+    points: 5
+  - id: qa-09 # users: sudo for a group, two commands, no password (w1)
+    points: 5
+  - id: qa-10 # operate: recommended tuned profile, renice a running process
+    points: 5
+  - id: qa-11 # operate: journal entries by identifier and priority, secure copy to w1
+    points: 5
+  - id: qa-12 # storage: swap partition, volume group with 8 MiB extents, ext4 (first disk)
+    points: 10
+  - id: qa-13 # filesystems: extend an XFS logical volume, new VFAT volume (second disk)
+    points: 6
+  - id: qa-14 # filesystems: NFS share from w2 mounted on demand (autofs)
+    points: 4
+  - id: qa-15 # deploy: user cron job and a systemd timer
+    points: 4
+  - id: qa-16 # deploy: chrony with w2 as the only server, enabled
+    points: 3
+  - id: qa-17 # deploy: default boot target multi-user on w1
+    points: 3
+  - id: qa-18 # networking: firewalld service and port on w1, runtime and permanent
+    points: 5
+  - id: qa-19 # security: SSH key login from cp1 to w1, umask for one user
+    points: 5
+  - id: qa-20 # security: SELinux file context, port label, Boolean
+    points: 5

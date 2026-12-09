@@ -1,0 +1,152 @@
+- id: cfg-ansible-c01
+  competency: cfg-ansible
+  front: Write an ansible.cfg that uses the file inventory, logs in as student and always becomes root.
+  back: |
+    ```ini
+    [defaults]
+    inventory = ./inventory
+    remote_user = student
+
+    [privilege_escalation]
+    become = True
+    ```
+- id: cfg-ansible-c02
+  competency: cfg-ansible
+  front: List only the settings that your ansible.cfg changes from the defaults.
+  back: |
+    ```bash
+    ansible-config dump --only-changed
+    ```
+    Search order: `$ANSIBLE_CONFIG`, `./ansible.cfg`, `~/.ansible.cfg`, `/etc/ansible/ansible.cfg`. The first one found is used alone.
+- id: cfg-ansible-c03
+  competency: cfg-ansible
+  front: Write an INI inventory with the groups web (w1) and db (w2) and a group lab that contains both.
+  back: |
+    ```ini
+    [web]
+    w1
+
+    [db]
+    w2
+
+    [lab:children]
+    web
+    db
+    ```
+- id: cfg-ansible-c04
+  competency: cfg-ansible
+  front: Show the inventory as a tree of groups and hosts.
+  back: |
+    ```bash
+    ansible-inventory --graph
+    ```
+    `ansible-inventory --host w1` shows the variables of one host.
+- id: cfg-ansible-c05
+  competency: cfg-ansible
+  front: Write an ansible-navigator.yml that turns the execution environment off and prints plain output.
+  back: |
+    ```yaml
+    ansible-navigator:
+      execution-environment:
+        enabled: false
+      mode: stdout
+    ```
+- id: cfg-ansible-c06
+  competency: cfg-ansible
+  front: Generate a complete ansible.cfg with every setting commented out.
+  back: |
+    ```bash
+    ansible-config init --disabled > ansible.cfg
+    ```
+- id: cfg-ansible-c07
+  competency: cfg-ansible
+  front: Show the ansible-navigator settings in force and print a commented sample file.
+  back: |
+    ```bash
+    ansible-navigator settings --effective
+    ansible-navigator settings --sample
+    ```
+- id: cfg-ansible-c08
+  competency: cfg-ansible
+  front: Give every host in the inventory group db the variable db_port with the value 5432.
+  back: |
+    ```ini
+    [db:vars]
+    db_port=5432
+    ```
+    Or put `db_port: 5432` into `group_vars/db.yml` next to the inventory.
+- id: cfg-nodes-c01
+  competency: cfg-nodes
+  front: Create an ed25519 key pair without a passphrase and copy the public key to devops on w1.
+  back: |
+    ```bash
+    ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
+    ssh-copy-id -i ~/.ssh/id_ed25519.pub devops@w1
+    ```
+    Never overwrite a key that already exists.
+- id: cfg-nodes-c02
+  competency: cfg-nodes
+  front: Write a task that installs a public key from the control node for the user devops.
+  back: |
+    ```yaml
+    - name: Install the public key
+      ansible.posix.authorized_key:
+        user: devops
+        key: "{{ lookup('ansible.builtin.file', '/home/student/.ssh/id_ed25519.pub') }}"
+        state: present
+    ```
+- id: cfg-nodes-c03
+  competency: cfg-nodes
+  front: Write a task that lets devops use sudo without a password, with a syntax check of the file.
+  back: |
+    ```yaml
+    - name: Allow sudo without a password
+      ansible.builtin.copy:
+        content: "devops ALL=(ALL) NOPASSWD: ALL\n"
+        dest: /etc/sudoers.d/devops
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
+    ```
+- id: cfg-nodes-c04
+  competency: cfg-nodes
+  front: Run a playbook when the nodes still need an SSH password and a sudo password.
+  back: |
+    ```bash
+    ansible-playbook prepare.yml -k -K
+    ```
+    `-k` asks for the SSH password, `-K` for the become password.
+- id: cfg-nodes-c05
+  competency: cfg-nodes
+  front: Write the ansible.cfg section that makes every task run as root through sudo without asking.
+  back: |
+    ```ini
+    [privilege_escalation]
+    become = True
+    become_method = sudo
+    become_user = root
+    become_ask_pass = False
+    ```
+- id: cfg-nodes-c06
+  competency: cfg-nodes
+  front: Write a task that copies files/app.conf to /etc/app.conf, owned by root with mode 0644.
+  back: |
+    ```yaml
+    - name: Deploy the configuration file
+      ansible.builtin.copy:
+        src: files/app.conf
+        dest: /etc/app.conf
+        owner: root
+        group: root
+        mode: "0644"
+    ```
+- id: cfg-nodes-c07
+  competency: cfg-nodes
+  front: Write a task that brings /etc/os-release from every node back to the control node.
+  back: |
+    ```yaml
+    - name: Fetch a file from the node
+      ansible.builtin.fetch:
+        src: /etc/os-release
+        dest: fetched/
+    ```
+    The copy lands in `fetched/<hostname>/etc/os-release`.

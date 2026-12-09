@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+source "$LAB_DIR/lib.sh"
+
+# Every check runs on w1; the state files written by setup are there, in /opt/rhcsa/nw-ip-02.
+check "The static host name of w1 is w1.lapis.test and the short name is still w1" on_node w1 '[ "$(hostnamectl --static)" = w1.lapis.test ] && [ "$(hostname -s)" = w1 ]'
+check "The connection holds the search domain lapis.test and it is active in /etc/resolv.conf" on_node w1 'CON="$(cat /opt/rhcsa/nw-ip-02/connection)" && [ -n "$CON" ] && nmcli -g ipv4.dns-search connection show "$CON" | tr "," "\n" | grep -qx lapis.test && grep -E "^search[[:space:]]" /etc/resolv.conf | tr -s "[:space:]" "\n" | grep -qx lapis.test'
+check "The connection holds the DNS server 149.112.112.112 and it is active in /etc/resolv.conf" on_node w1 'CON="$(cat /opt/rhcsa/nw-ip-02/connection)" && [ -n "$CON" ] && nmcli -g ipv4.dns connection show "$CON" | tr "," "\n" | grep -qx 149.112.112.112 && grep -Eq "^nameserver[[:space:]]+149\.112\.112\.112[[:space:]]*\$" /etc/resolv.conf'
+check "The IPv4 address, the default gateway and the address method of the connection are unchanged" on_node w1 'S=/opt/rhcsa/nw-ip-02; [ -s "$S/address" ] && DEV="$(cat "$S/device")" && CON="$(cat "$S/connection")" && ip -4 -o addr show dev "$DEV" | awk "{ print \$4 }" | grep -qxF "$(cat "$S/address")" && [ "$(ip -4 route show default | head -n 1 | grep -o "via [0-9.]*")" = "$(cat "$S/gateway")" ] && [ "$(nmcli -g ipv4.method connection show "$CON")" = "$(cat "$S/ipv4-method")" ]'
+check "moonstone.lapis.test and moonstone resolve to 10.88.44.20 through /etc/hosts" on_node w1 'grep -Eq "^[[:space:]]*10\.88\.44\.20[[:space:]]" /etc/hosts && [ "$(getent hosts moonstone.lapis.test | awk "{ print \$1 }")" = 10.88.44.20 ] && [ "$(getent hosts moonstone | awk "{ print \$1 }")" = 10.88.44.20 ]'
+check "The entries for cp1, w1 and w2 in /etc/hosts are unchanged" on_node w1 'S=/opt/rhcsa/nw-ip-02; [ -s "$S/connection" ] && [ "$(grep -E "(^|[[:space:]])(cp1|w1|w2)([[:space:]]|\$)" /etc/hosts)" = "$(cat "$S/hosts")" ]'

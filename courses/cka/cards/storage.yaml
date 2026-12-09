@@ -1,0 +1,170 @@
+- id: stor-volumes-c01
+  competency: stor-volumes
+  front: Write the Pod-level volume and the container mount for an emptyDir named scratch mounted at /data.
+  back: |
+    ```yaml
+    # under the container
+    volumeMounts:
+    - name: scratch
+      mountPath: /data
+    # under the Pod spec
+    volumes:
+    - name: scratch
+      emptyDir: {}
+    ```
+- id: stor-volumes-c02
+  competency: stor-volumes
+  front: Name the four access modes with their short forms and say which one is limited to a single Pod.
+  back: |
+    ```text
+    RWO   ReadWriteOnce      one node, read-write
+    ROX   ReadOnlyMany       many nodes, read-only
+    RWX   ReadWriteMany      many nodes, read-write
+    RWOP  ReadWriteOncePod   one Pod, read-write
+    ```
+    RWO is per node; only RWOP is per Pod.
+- id: stor-volumes-c03
+  competency: stor-volumes
+  front: Change the reclaim policy of PersistentVolume pv-data to Retain.
+  back: |
+    ```bash
+    kubectl patch pv pv-data -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
+    ```
+- id: stor-volumes-c04
+  competency: stor-volumes
+  front: Write a 1Gi hostPath PersistentVolume pv-data at /srv/data with RWO, Retain and class name manual.
+  back: |
+    ```yaml
+    apiVersion: v1
+    kind: PersistentVolume
+    metadata:
+      name: pv-data
+    spec:
+      capacity:
+        storage: 1Gi
+      accessModes:
+      - ReadWriteOnce
+      persistentVolumeReclaimPolicy: Retain
+      storageClassName: manual
+      hostPath:
+        path: /srv/data
+    ```
+- id: stor-volumes-c05
+  competency: stor-volumes
+  front: Write a volume that mounts the node directory /var/log into a Pod and fails if the directory does not exist.
+  back: |
+    ```yaml
+    volumes:
+    - name: host-logs
+      hostPath:
+        path: /var/log
+        type: Directory
+    ```
+    `DirectoryOrCreate` would create it instead.
+- id: stor-pvc-c01
+  competency: stor-pvc
+  front: Write a PersistentVolumeClaim named data that requests 500Mi, ReadWriteOnce, from class name manual.
+  back: |
+    ```yaml
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: data
+    spec:
+      storageClassName: manual
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 500Mi
+    ```
+- id: stor-pvc-c02
+  competency: stor-pvc
+  front: Write the Pod-level volume that uses the claim data, and its mount at /var/lib/app.
+  back: |
+    ```yaml
+    # under the container
+    volumeMounts:
+    - name: store
+      mountPath: /var/lib/app
+    # under the Pod spec
+    volumes:
+    - name: store
+      persistentVolumeClaim:
+        claimName: data
+    ```
+- id: stor-pvc-c03
+  competency: stor-pvc
+  front: A Retain volume pv-data is Released. Make it Available for a new claim without deleting it.
+  back: |
+    ```bash
+    kubectl patch pv pv-data -p '{"spec":{"claimRef":null}}'
+    ```
+    Or `kubectl edit pv pv-data` and delete the `claimRef` block.
+- id: stor-pvc-c04
+  competency: stor-pvc
+  front: Grow the claim data to 2Gi and name the condition that must hold for this to work.
+  back: |
+    ```bash
+    kubectl patch pvc data -p '{"spec":{"resources":{"requests":{"storage":"2Gi"}}}}'
+    ```
+    The claim's StorageClass must have `allowVolumeExpansion: true`. Shrinking is not possible.
+- id: stor-pvc-c05
+  competency: stor-pvc
+  front: A claim is Pending. Give the command that shows why, and the three properties to compare with the volume.
+  back: |
+    ```bash
+    kubectl describe pvc data        # read the events
+    kubectl get pv,pvc
+    ```
+    Compare `storageClassName` (identical), access modes (PV offers what the claim asks) and capacity (PV at least as large).
+- id: stor-sc-c01
+  competency: stor-sc
+  front: Mark StorageClass fast as the default class.
+  back: |
+    ```bash
+    kubectl annotate sc fast storageclass.kubernetes.io/is-default-class=true --overwrite
+    ```
+    Set the same annotation to `false` on the previous default.
+- id: stor-sc-c02
+  competency: stor-sc
+  front: Write a StorageClass fast for provisioner rancher.io/local-path that waits for a Pod before binding, keeps volumes after claim deletion and allows expansion.
+  back: |
+    ```yaml
+    apiVersion: storage.k8s.io/v1
+    kind: StorageClass
+    metadata:
+      name: fast
+    provisioner: rancher.io/local-path
+    reclaimPolicy: Retain
+    volumeBindingMode: WaitForFirstConsumer
+    allowVolumeExpansion: true
+    ```
+    No `spec`: the fields are top-level.
+- id: stor-sc-c03
+  competency: stor-sc
+  front: A new claim of class local-path stays Pending with "waiting for first consumer". Say what is wrong and what to do.
+  back: |
+    Nothing is wrong. The class uses `volumeBindingMode: WaitForFirstConsumer`, so the volume is only created once a Pod that uses the claim is scheduled.
+
+    ```bash
+    kubectl get sc local-path      # VOLUMEBINDINGMODE column
+    ```
+    Create the Pod; the claim then turns `Bound`.
+- id: stor-sc-c04
+  competency: stor-sc
+  front: Write the one line in a PersistentVolumeClaim that prevents the default StorageClass from being used.
+  back: |
+    ```yaml
+    spec:
+      storageClassName: ""
+    ```
+    An empty string means "no class": the claim binds only to a PV without a class. Leaving the field out means "use the default class".
+- id: stor-sc-c05
+  competency: stor-sc
+  front: List all StorageClasses and tell from the output which one is the default and which allow expansion.
+  back: |
+    ```bash
+    kubectl get sc
+    ```
+    The default has `(default)` after its name; the ALLOWVOLUMEEXPANSION column shows `true` or `false`.

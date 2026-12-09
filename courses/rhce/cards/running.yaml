@@ -1,0 +1,62 @@
+- id: nav-run-c01
+  competency: nav-run
+  front: Check the syntax of site.yml, then show what a run would change without changing it.
+  back: |
+    ```bash
+    ansible-playbook --syntax-check site.yml
+    ansible-playbook --check --diff site.yml
+    ```
+- id: nav-run-c02
+  competency: nav-run
+  front: Run site.yml with ansible-navigator and plain output.
+  back: |
+    ```bash
+    ansible-navigator run site.yml -m stdout
+    ```
+    The subcommand `run` is required.
+- id: nav-run-c03
+  competency: nav-run
+  front: Run only the tasks tagged banner, only on the group standby.
+  back: |
+    ```bash
+    ansible-playbook site.yml --limit standby --tags banner
+    ```
+- id: nav-run-c04
+  competency: nav-run
+  front: List the tasks of site.yml with their tags, and the hosts it would reach, without running it.
+  back: |
+    ```bash
+    ansible-playbook site.yml --list-tasks
+    ansible-playbook site.yml --list-hosts
+    ```
+- id: nav-run-c05
+  competency: nav-run
+  front: Run site.yml with the variable banner_text set to maintenance from the command line.
+  back: |
+    ```bash
+    ansible-playbook site.yml -e banner_text=maintenance
+    ```
+    Extra variables beat every other source.
+- id: nav-run-c06
+  competency: nav-run
+  front: Run site.yml with ansible-navigator once without an execution environment.
+  back: |
+    ```bash
+    ansible-navigator run site.yml --ee false -m stdout
+    ```
+    Permanently: `execution-environment: enabled: false` in `ansible-navigator.yml`.
+- id: nav-run-c07
+  competency: nav-run
+  front: Read the documentation of ansible.posix.firewalld through ansible-navigator.
+  back: |
+    ```bash
+    ansible-navigator doc ansible.posix.firewalld -m stdout
+    ```
+- id: nav-run-c08
+  competency: nav-run
+  front: Browse the collections and modules that ansible-navigator can use.
+  back: |
+    ```bash
+    ansible-navigator collections -m interactive
+    ```
+    Type a line number to open a collection, `Esc` to go back, `:q` to quit.

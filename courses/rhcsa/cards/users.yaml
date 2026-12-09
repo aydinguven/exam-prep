@@ -1,0 +1,116 @@
+- id: usr-accounts-c01
+  competency: usr-accounts
+  front: Create the group gemini with the GID 4270.
+  back: |
+    ```bash
+    sudo groupadd -g 4270 gemini
+    ```
+- id: usr-accounts-c02
+  competency: usr-accounts
+  front: Create the user castor with the UID 4271 and the supplementary group gemini.
+  back: |
+    ```bash
+    sudo useradd -u 4271 -G gemini castor
+    ```
+    Capital `-G` is supplementary. Small `-g` would replace the primary group.
+- id: usr-accounts-c03
+  competency: usr-accounts
+  front: Add the existing user ada to the group staff without removing her from her other groups.
+  back: |
+    ```bash
+    sudo usermod -aG staff ada
+    ```
+- id: usr-accounts-c04
+  competency: usr-accounts
+  front: Create the user pollux who cannot log in interactively.
+  back: |
+    ```bash
+    sudo useradd -s /sbin/nologin pollux
+    ```
+- id: usr-accounts-c05
+  competency: usr-accounts
+  front: Set the password of castor to S3cret-pass without an interactive prompt.
+  back: |
+    ```bash
+    echo 'castor:S3cret-pass' | sudo chpasswd
+    ```
+- id: usr-accounts-c06
+  competency: usr-accounts
+  front: For castor, set a minimum password age of 2 days, a maximum of 60 days and a warning 10 days before.
+  back: |
+    ```bash
+    sudo chage -m 2 -M 60 -W 10 castor
+    ```
+    Check with `sudo chage -l castor`.
+- id: usr-accounts-c07
+  competency: usr-accounts
+  front: Force castor to choose a new password at the next login.
+  back: |
+    ```bash
+    sudo chage -d 0 castor
+    ```
+    Do this after setting the password, not before.
+- id: usr-accounts-c08
+  competency: usr-accounts
+  front: Make the account mira expire on 31 December 2027.
+  back: |
+    ```bash
+    sudo chage -E 2027-12-31 mira
+    ```
+    For a new account it is `useradd -e 2027-12-31 mira`.
+- id: usr-sudo-c01
+  competency: usr-sudo
+  front: Give the existing user ada full sudo rights without writing any rule.
+  back: |
+    ```bash
+    sudo usermod -aG wheel ada
+    ```
+    The rule `%wheel ALL=(ALL) ALL` is already in /etc/sudoers.
+- id: usr-sudo-c02
+  competency: usr-sudo
+  front: Let every member of the group ops run any command as any user without a password, in a drop-in file.
+  back: |
+    ```bash
+    sudo visudo -f /etc/sudoers.d/ops
+    # content of the file:
+    # %ops ALL=(ALL) NOPASSWD: ALL
+    ```
+- id: usr-sudo-c03
+  competency: usr-sudo
+  front: Write the sudoers rule that lets the user regulus run only `systemctl restart chronyd` as root.
+  back: |
+    ```bash
+    # in a file opened with: sudo visudo -f /etc/sudoers.d/regulus
+    # regulus ALL=(root) /usr/bin/systemctl restart chronyd
+    command -v systemctl
+    ```
+    Commands in a rule need the full path.
+- id: usr-sudo-c04
+  competency: usr-sudo
+  front: Check the syntax of /etc/sudoers and of every file in /etc/sudoers.d.
+  back: |
+    ```bash
+    sudo visudo -c
+    ```
+- id: usr-sudo-c05
+  competency: usr-sudo
+  front: Show which commands the user ada may run through sudo.
+  back: |
+    ```bash
+    sudo -l -U ada
+    ```
+- id: usr-sudo-c06
+  competency: usr-sudo
+  front: Run the command whoami as the user ada, then open a login shell as root.
+  back: |
+    ```bash
+    sudo -u ada whoami
+    sudo -i
+    ```
+- id: usr-sudo-c07
+  competency: usr-sudo
+  front: Install a rule file prepared as /tmp/ops into /etc/sudoers.d with the right owner and mode, only if its syntax is valid.
+  back: |
+    ```bash
+    sudo visudo -cf /tmp/ops && sudo install -o root -g root -m 0440 /tmp/ops /etc/sudoers.d/ops
+    ```

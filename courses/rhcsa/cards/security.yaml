@@ -1,0 +1,122 @@
+- id: sec-ssh-c01
+  competency: sec-ssh
+  front: "Create an ed25519 key pair in the default location without a passphrase and without being asked questions."
+  back: |
+    ```bash
+    ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519
+    ```
+- id: sec-ssh-c02
+  competency: sec-ssh
+  front: "Install your public key for the user anna on the server w1, when a password login is possible."
+  back: |
+    ```bash
+    ssh-copy-id anna@w1
+    ```
+- id: sec-ssh-c03
+  competency: sec-ssh
+  front: "Set the permissions sshd requires on your ~/.ssh directory and its authorized_keys file."
+  back: |
+    ```bash
+    chmod 700 ~/.ssh
+    chmod 600 ~/.ssh/authorized_keys
+    ```
+- id: sec-ssh-c04
+  competency: sec-ssh
+  front: "Give the files in /home/anna/.ssh, which root created, the right owner and SELinux label."
+  back: |
+    ```bash
+    sudo chown -R anna:anna /home/anna/.ssh
+    sudo restorecon -R /home/anna/.ssh
+    ```
+- id: sec-ssh-c05
+  competency: sec-ssh
+  front: "Check the sshd configuration for syntax errors and apply it without cutting existing sessions."
+  back: |
+    ```bash
+    sudo sshd -t && sudo systemctl reload sshd
+    ```
+- id: sec-ssh-c06
+  competency: sec-ssh
+  front: "Log in to w1 as anna with the private key ~/keys/deploy_key instead of the default one."
+  back: |
+    ```bash
+    ssh -i ~/keys/deploy_key anna@w1
+    ```
+- id: sec-ssh-c07
+  competency: sec-ssh
+  front: "Make 027 the default umask of the user anna only."
+  back: |
+    ```bash
+    echo 'umask 027' | sudo tee -a /home/anna/.bashrc
+    ```
+    New files become 640 and new directories 750.
+- id: sec-ssh-c08
+  competency: sec-ssh
+  front: "Show the current umask in numbers and in symbolic form."
+  back: |
+    ```bash
+    umask
+    umask -S
+    ```
+- id: sec-selinux-c01
+  competency: sec-selinux
+  front: "Show the current SELinux mode and switch to enforcing until the next boot."
+  back: |
+    ```bash
+    getenforce
+    sudo setenforce 1
+    ```
+    The mode at boot is `SELINUX=` in `/etc/selinux/config`.
+- id: sec-selinux-c02
+  competency: sec-selinux
+  front: "Show the SELinux context of the directory /srv/site itself and of the running httpd processes."
+  back: |
+    ```bash
+    ls -Zd /srv/site
+    ps -Z -C httpd
+    ```
+- id: sec-selinux-c03
+  competency: sec-selinux
+  front: "Store a rule that gives /srv/site and everything under it the type httpd_sys_content_t, and apply it."
+  back: |
+    ```bash
+    sudo semanage fcontext -a -t httpd_sys_content_t '/srv/site(/.*)?'
+    sudo restorecon -Rv /srv/site
+    ```
+- id: sec-selinux-c04
+  competency: sec-selinux
+  front: "Reset the SELinux contexts of everything under /var/www/html to the policy defaults, showing each change."
+  back: |
+    ```bash
+    sudo restorecon -Rv /var/www/html
+    ```
+- id: sec-selinux-c05
+  competency: sec-selinux
+  front: "Let httpd listen on TCP port 8283 under SELinux."
+  back: |
+    ```bash
+    sudo semanage port -a -t http_port_t -p tcp 8283
+    ```
+    If the port is already defined, use `-m` instead of `-a`.
+- id: sec-selinux-c06
+  competency: sec-selinux
+  front: "List the ports that SELinux allows a web server to listen on."
+  back: |
+    ```bash
+    sudo semanage port -l | grep http_port_t
+    ```
+- id: sec-selinux-c07
+  competency: sec-selinux
+  front: "Turn the Boolean httpd_can_network_connect on so that it survives a reboot."
+  back: |
+    ```bash
+    sudo setsebool -P httpd_can_network_connect on
+    ```
+    Without `-P` it is lost at the next boot.
+- id: sec-selinux-c08
+  competency: sec-selinux
+  front: "Show the SELinux denials of the last ten minutes."
+  back: |
+    ```bash
+    sudo ausearch -m AVC -ts recent
+    ```

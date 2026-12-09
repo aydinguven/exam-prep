@@ -1,0 +1,16 @@
+# Format reference for card files. Files starting with "_" are not loaded by the app.
+- id: ts-nodes-c01
+  competency: ts-nodes
+  front: Show the last 50 kubelet log lines on a node, without a pager.
+  back: |
+    ```bash
+    sudo journalctl -u kubelet -n 50 --no-pager
+    ```
+- id: ts-nodes-c02
+  competency: ts-nodes
+  front: Empty node w1 for maintenance when it runs DaemonSet Pods and Pods using emptyDir.
+  back: |
+    ```bash
+    kubectl drain w1 --ignore-daemonsets --delete-emptydir-data
+    ```
+    Bring it back with `kubectl uncordon w1`.

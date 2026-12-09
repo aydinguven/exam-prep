@@ -1,0 +1,124 @@
+- id: nw-ip-c01
+  competency: nw-ip
+  front: "Show every network device with its state and the connection profile it uses."
+  back: |
+    ```bash
+    nmcli device status
+    ```
+- id: nw-ip-c02
+  competency: nw-ip
+  front: "Give the connection lab-eth1 the static IPv4 address 192.0.2.10/24 with gateway 192.0.2.1."
+  back: |
+    ```bash
+    sudo nmcli connection modify lab-eth1 ipv4.method manual ipv4.addresses 192.0.2.10/24 ipv4.gateway 192.0.2.1
+    sudo nmcli connection up lab-eth1
+    ```
+- id: nw-ip-c03
+  competency: nw-ip
+  front: "Add 10.20.30.40/24 as an additional IPv4 address to the connection lab-eth1, keeping the existing one."
+  back: |
+    ```bash
+    sudo nmcli connection modify lab-eth1 +ipv4.addresses 10.20.30.40/24
+    ```
+    Without the `+` the existing address is replaced.
+- id: nw-ip-c04
+  competency: nw-ip
+  front: "Give the connection lab-eth1 the static IPv6 address 2001:db8:1::10/64."
+  back: |
+    ```bash
+    sudo nmcli connection modify lab-eth1 ipv6.method manual ipv6.addresses 2001:db8:1::10/64
+    sudo nmcli connection up lab-eth1
+    ```
+- id: nw-ip-c05
+  competency: nw-ip
+  front: "Apply changed profile settings to the device eth1 without taking the connection down."
+  back: |
+    ```bash
+    sudo nmcli device reapply eth1
+    ```
+- id: nw-ip-c06
+  competency: nw-ip
+  front: "Set the DNS server of the connection lab-eth1 to 192.0.2.53 so that it survives a reboot."
+  back: |
+    ```bash
+    sudo nmcli connection modify lab-eth1 ipv4.dns 192.0.2.53
+    sudo nmcli connection up lab-eth1
+    ```
+    Do not edit `/etc/resolv.conf`: NetworkManager rewrites it.
+- id: nw-ip-c07
+  competency: nw-ip
+  front: "Make the names db1.example.com and db1 resolve to 192.0.2.15 without DNS, and test it."
+  back: |
+    ```bash
+    echo '192.0.2.15 db1.example.com db1' | sudo tee -a /etc/hosts
+    getent hosts db1
+    ```
+- id: nw-ip-c08
+  competency: nw-ip
+  front: "Set the host name of the machine to web1.example.com permanently."
+  back: |
+    ```bash
+    sudo hostnamectl hostname web1.example.com
+    ```
+- id: nw-firewall-c01
+  competency: nw-firewall
+  front: "Show everything the default firewalld zone allows right now."
+  back: |
+    ```bash
+    sudo firewall-cmd --list-all
+    ```
+    Add `--permanent` to see what survives a reboot.
+- id: nw-firewall-c02
+  competency: nw-firewall
+  front: "Allow the service https in the default zone, now and after a reboot."
+  back: |
+    ```bash
+    sudo firewall-cmd --permanent --add-service=https
+    sudo firewall-cmd --reload
+    ```
+- id: nw-firewall-c03
+  competency: nw-firewall
+  front: "Allow TCP port 8443 in the default zone, now and after a reboot."
+  back: |
+    ```bash
+    sudo firewall-cmd --permanent --add-port=8443/tcp
+    sudo firewall-cmd --reload
+    ```
+- id: nw-firewall-c04
+  competency: nw-firewall
+  front: "Reject all IPv4 traffic from the network 10.9.8.0/24 with a permanent rich rule."
+  back: |
+    ```bash
+    sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="10.9.8.0/24" reject'
+    sudo firewall-cmd --reload
+    ```
+- id: nw-firewall-c05
+  competency: nw-firewall
+  front: "Write the permanent rich rule that accepts the service mysql only from the network 192.0.2.0/24."
+  back: |
+    ```bash
+    sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="192.0.2.0/24" service name="mysql" accept'
+    ```
+    The service must not also be allowed for everybody in the zone.
+- id: nw-firewall-c06
+  competency: nw-firewall
+  front: "Make the current runtime firewall configuration permanent."
+  back: |
+    ```bash
+    sudo firewall-cmd --runtime-to-permanent
+    ```
+- id: nw-firewall-c07
+  competency: nw-firewall
+  front: "Find out which ports the firewalld service named imaps stands for."
+  back: |
+    ```bash
+    sudo firewall-cmd --info-service=imaps
+    ```
+- id: nw-firewall-c08
+  competency: nw-firewall
+  front: "Remove the service cockpit from the default zone, now and after a reboot."
+  back: |
+    ```bash
+    sudo firewall-cmd --permanent --remove-service=cockpit
+    sudo firewall-cmd --reload
+    ```

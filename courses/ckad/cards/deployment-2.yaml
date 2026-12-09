@@ -1,0 +1,164 @@
+- id: dep-helm-c01
+  competency: dep-helm
+  front: Print the settings (values) that the chart in directory ./shop lets you change, with their defaults.
+  back: |
+    ```bash
+    helm show values ./shop
+    ```
+    Works the same for a repository chart: `helm show values traefik/traefik`.
+- id: dep-helm-c02
+  competency: dep-helm
+  front: Install the chart in ./shop as release web into namespace store, creating the namespace, with 3 replicas (value replicaCount).
+  back: |
+    ```bash
+    helm install web ./shop -n store --create-namespace --set replicaCount=3
+    ```
+    The order is release name first, then the chart.
+- id: dep-helm-c03
+  competency: dep-helm
+  front: List the Helm releases of every namespace.
+  back: |
+    ```bash
+    helm list -A
+    ```
+    One namespace: `helm list -n store`. Without `-n` you only see your current namespace.
+- id: dep-helm-c04
+  competency: dep-helm
+  front: Show which values release web in namespace store was given.
+  back: |
+    ```bash
+    helm -n store get values web
+    ```
+    `--all` adds the chart defaults, `--revision 1` shows an older revision.
+- id: dep-helm-c05
+  competency: dep-helm
+  front: Upgrade release web (chart ./shop, namespace store) to image.tag 1.28 without losing the values set earlier.
+  back: |
+    ```bash
+    helm -n store upgrade web ./shop --reuse-values --set image.tag=1.28
+    ```
+    Without `--reuse-values`, a `--set` makes every earlier override fall back to the chart default.
+- id: dep-helm-c06
+  competency: dep-helm
+  front: Show the revisions of release web in namespace store, then roll it back to revision 2.
+  back: |
+    ```bash
+    helm -n store history web
+    helm -n store rollback web 2
+    ```
+    The rollback is saved as a new revision. Without a number it goes back one revision.
+- id: dep-helm-c07
+  competency: dep-helm
+  front: Remove release web from namespace store, with all its objects and its history.
+  back: |
+    ```bash
+    helm -n store uninstall web
+    ```
+- id: dep-helm-c08
+  competency: dep-helm
+  front: Register the chart repository https://traefik.github.io/charts under the name traefik and search it.
+  back: |
+    ```bash
+    helm repo add traefik https://traefik.github.io/charts
+    helm repo update
+    helm search repo traefik
+    ```
+- id: dep-kustomize-c01
+  competency: dep-kustomize
+  front: Print what the kustomization in overlays/prod produces, without applying it.
+  back: |
+    ```bash
+    kubectl kustomize overlays/prod
+    ```
+- id: dep-kustomize-c02
+  competency: dep-kustomize
+  front: Apply the kustomization in overlays/prod, and later delete what it created.
+  back: |
+    ```bash
+    kubectl apply -k overlays/prod
+    kubectl delete -k overlays/prod
+    ```
+    `-k`, not `-f`: with `-f` Kustomize does not run.
+- id: dep-kustomize-c03
+  competency: dep-kustomize
+  front: Write a kustomization.yaml that uses deployment.yaml and service.yaml, puts them in namespace shop and prefixes every name with prod-.
+  back: |
+    ```yaml
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    resources:
+    - deployment.yaml
+    - service.yaml
+    namespace: shop
+    namePrefix: prod-
+    ```
+- id: dep-kustomize-c04
+  competency: dep-kustomize
+  front: In a kustomization.yaml, change the tag of every nginx image to 1.28.
+  back: |
+    ```yaml
+    images:
+    - name: nginx
+      newTag: "1.28"
+    ```
+    `newName` replaces the image name. Quote the tag.
+- id: dep-kustomize-c05
+  competency: dep-kustomize
+  front: In a kustomization.yaml, set Deployment web to 3 replicas without a patch.
+  back: |
+    ```yaml
+    replicas:
+    - name: web
+      count: 3
+    ```
+    The name is the one in the manifest, before any `namePrefix`.
+- id: dep-kustomize-c06
+  competency: dep-kustomize
+  front: In a kustomization.yaml, add the label env=prod to every object without changing selectors.
+  back: |
+    ```yaml
+    labels:
+    - pairs:
+        env: prod
+    ```
+    Add `includeSelectors: true` to the entry to label selectors and Pod templates too. `commonLabels` is deprecated.
+- id: dep-kustomize-c07
+  competency: dep-kustomize
+  front: In a kustomization.yaml, generate a ConfigMap named app-config with the key LOG_LEVEL=info.
+  back: |
+    ```yaml
+    configMapGenerator:
+    - name: app-config
+      literals:
+      - LOG_LEVEL=info
+    ```
+    The object is named `app-config-<hash>`. References to `app-config` are rewritten for you.
+- id: dep-kustomize-c08
+  competency: dep-kustomize
+  front: Write the kustomization.yaml of an overlay in overlays/prod that builds on the base in base/ and applies the patch file cpu-patch.yaml.
+  back: |
+    ```yaml
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    resources:
+    - ../../base
+    patches:
+    - path: cpu-patch.yaml
+    ```
+- id: dep-kustomize-c09
+  competency: dep-kustomize
+  front: In a kustomization.yaml, set spec.replicas of Deployment web to 3 with an inline JSON 6902 patch.
+  back: |
+    ```yaml
+    patches:
+    - target:
+        group: apps
+        version: v1
+        kind: Deployment
+        name: web
+      patch: |-
+        - op: replace
+          path: /spec/replicas
+          value: 3
+    ```
+    A JSON 6902 patch always needs a `target`.

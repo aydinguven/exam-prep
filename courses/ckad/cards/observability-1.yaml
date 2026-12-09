@@ -1,0 +1,147 @@
+- id: obs-probes-c01
+  competency: obs-probes
+  front: Write a readiness probe that sends an HTTP GET to /ready on port 8080 every 5 seconds.
+  back: |
+    ```yaml
+    readinessProbe:
+      httpGet:
+        path: /ready
+        port: 8080
+      periodSeconds: 5
+    ```
+    It goes under the container, next to `image`.
+- id: obs-probes-c02
+  competency: obs-probes
+  front: Write a liveness probe that opens a TCP connection to port 5432, first after 15 seconds.
+  back: |
+    ```yaml
+    livenessProbe:
+      tcpSocket:
+        port: 5432
+      initialDelaySeconds: 15
+    ```
+- id: obs-probes-c03
+  competency: obs-probes
+  front: Write a readiness probe that succeeds when the file /tmp/ready exists in the container.
+  back: |
+    ```yaml
+    readinessProbe:
+      exec:
+        command: ["cat", "/tmp/ready"]
+    ```
+    Exit code 0 is success. No shell is involved unless you call `sh -c`.
+- id: obs-probes-c04
+  competency: obs-probes
+  front: Write a startup probe (HTTP GET / on port 80) that probes every 10 seconds and gives the application 2 minutes to start.
+  back: |
+    ```yaml
+    startupProbe:
+      httpGet:
+        path: /
+        port: 80
+      periodSeconds: 10
+      failureThreshold: 12
+    ```
+    Allowed time = `failureThreshold` x `periodSeconds` = 12 x 10 = 120 seconds.
+- id: obs-probes-c05
+  competency: obs-probes
+  front: Name the default values of the five probe timing fields.
+  back: |
+    ```yaml
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    timeoutSeconds: 1
+    failureThreshold: 3
+    successThreshold: 1
+    ```
+- id: obs-probes-c06
+  competency: obs-probes
+  front: List the events that show which probe is failing in the current namespace, and why.
+  back: |
+    ```bash
+    kubectl get events --field-selector reason=Unhealthy
+    ```
+    For one Pod: `kubectl describe pod <name>` and read the Events at the bottom.
+- id: obs-monitor-c01
+  competency: obs-monitor
+  front: Show the Pods of namespace shop with the one using the most CPU first.
+  back: |
+    ```bash
+    kubectl top pods -n shop --sort-by=cpu
+    ```
+    The other value is `--sort-by=memory`.
+- id: obs-monitor-c02
+  competency: obs-monitor
+  front: Show the CPU and memory use of each container of Pod web-0.
+  back: |
+    ```bash
+    kubectl top pod web-0 --containers
+    ```
+- id: obs-monitor-c03
+  competency: obs-monitor
+  front: Write only the name of the Pod that uses the most memory in the current namespace to /opt/top.txt.
+  back: |
+    ```bash
+    kubectl top pods --sort-by=memory --no-headers | head -n1 | awk '{print $1}' > /opt/top.txt
+    ```
+- id: obs-monitor-c04
+  competency: obs-monitor
+  front: List the Warning events of Pod web-0, oldest first.
+  back: |
+    ```bash
+    kubectl events --for pod/web-0 --types=Warning
+    ```
+    The older form: `kubectl get events --field-selector involvedObject.name=web-0,type=Warning --sort-by=.lastTimestamp`.
+- id: obs-monitor-c05
+  competency: obs-monitor
+  front: Print how often the container of Pod web-0 has been restarted, as a bare number.
+  back: |
+    ```bash
+    kubectl get pod web-0 -o jsonpath='{.status.containerStatuses[0].restartCount}'
+    ```
+- id: obs-monitor-c06
+  competency: obs-monitor
+  front: Print the QoS class of Pod web-0 and the node it runs on.
+  back: |
+    ```bash
+    kubectl get pod web-0 -o jsonpath='{.status.qosClass} {.spec.nodeName}{"\n"}'
+    ```
+    The classes are `Guaranteed`, `Burstable` and `BestEffort`.
+- id: obs-logs-c01
+  competency: obs-logs
+  front: Save the log of container auth of Pod gateway to /opt/auth.log.
+  back: |
+    ```bash
+    kubectl logs gateway -c auth > /opt/auth.log
+    ```
+- id: obs-logs-c02
+  competency: obs-logs
+  front: Pod api restarted and its current log looks clean. Show the output of the container instance that died.
+  back: |
+    ```bash
+    kubectl logs api --previous
+    ```
+    Short form `-p`. Add `-c <container>` in a multi-container Pod.
+- id: obs-logs-c03
+  competency: obs-logs
+  front: Print the last 25 log lines of every Pod with the label app=web.
+  back: |
+    ```bash
+    kubectl logs -l app=web --tail=25
+    ```
+    Without `--tail`, a selector gives only the last 10 lines per Pod. `--prefix` marks each line with its Pod.
+- id: obs-logs-c04
+  competency: obs-logs
+  front: Follow the log of Pod web-0, starting with the last 5 minutes, with a timestamp on every line.
+  back: |
+    ```bash
+    kubectl logs web-0 -f --since=5m --timestamps
+    ```
+- id: obs-logs-c05
+  competency: obs-logs
+  front: Save every log line of Pod web-0 that contains ERROR to /opt/errors.log.
+  back: |
+    ```bash
+    kubectl logs web-0 | grep ERROR > /opt/errors.log
+    ```
+    `grep` is case-sensitive; `-i` ignores case.

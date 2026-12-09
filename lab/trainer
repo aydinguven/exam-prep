@@ -1,0 +1,461 @@
+#!/usr/bin/env bash
+# @@CMD@@: sets up, checks and resets @@NAME@@ practice tasks.
+# Lives on cp1. Run with sudo:  sudo @@CMD@@ setup <task>
+# This file is the shared core: scripts/courses.mjs fills in the @@...@@ names of a course.
+set -u
+
+LAB_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+export LAB_DIR
+#@@BEGIN KUBERNETES
+export KUBECONFIG="${KUBECONFIG:-/etc/kubernetes/admin.conf}"
+#@@END KUBERNETES
+
+usage() {
+  cat <<'EOF'
+Usage: sudo @@CMD@@ <command> [options] [<id>]
+
+  setup <task>                    Prepare the cluster for a task (may break things on purpose)
+  check [-v|--verbose] <task>     Verify your work and print a result code for the app
+                                  (--details also prints what each failed check found, for the app)
+  reset <task>                    Clean up after a task
+  setup-exam [--serial] <a|b>     Prepare every task of a mock exam
+  check-exam [-v|--verbose] <a|b> Score a mock exam and print a result code for the app
+  reset-exam [--serial] <a|b>     Clean up after a mock exam
+  doctor                          Check cluster, add-ons and node SSH health
+  hash                            Print the lab scripts content hash
+  list                            List task ids
+EOF
+  exit 1
+}
+
+need_root() {
+  if [ "$(id -u)" -ne 0 ]; then
+    echo "Run with sudo: sudo @@CMD@@ $*" >&2
+    exit 1
+  fi
+}
+
+task_dir() {
+  local dir="$LAB_DIR/tasks/$1"
+  if [ ! -d "$dir" ]; then
+    echo "Unknown task: $1 (try: @@CMD@@ list)" >&2
+    exit 1
+  fi
+  printf '%s' "$dir"
+}
+
+run_script() {
+  local id="$1" name="$2" dir
+  dir="$(task_dir "$id")" || return 1
+  [ -f "$dir/$name.sh" ] || return 0
+  if [ "$name" = "setup" ]; then
+    bash -e "$dir/$name.sh"
+  else
+    bash "$dir/$name.sh"
+  fi
+}
+
+# Prints the per-check lines and leaves the bits (e.g. 101) in $BITS.
+run_check() {
+  local id="$1" dir expected actual
+  dir="$(task_dir "$id")" || exit 1
+  TRAINER_BITS_FILE="$(mktemp)"
+  export TRAINER_BITS_FILE
+  if [ "${TRAINER_DETAILS:-0}" = "1" ]; then
+    TRAINER_DETAILS_FILE="$(mktemp)"
+    export TRAINER_DETAILS_FILE
+  fi
+  bash "$dir/check.sh"
+  BITS="$(cat "$TRAINER_BITS_FILE")"
+  rm -f "$TRAINER_BITS_FILE"
+  if [ -n "${TRAINER_DETAILS_FILE:-}" ]; then
+    # One line per failed check, read by the app: @@CODE@@1D <task> <index> <exit> <late> <cmd> <output> <trace>
+    sed "s/^/@@CODE@@1D $id /" "$TRAINER_DETAILS_FILE"
+    rm -f "$TRAINER_DETAILS_FILE"
+    unset TRAINER_DETAILS_FILE
+  fi
+  [ -n "$BITS" ] || BITS="0"
+  expected="$(grep -c '^check ' "$dir/check.sh" 2>/dev/null || true)"
+  expected="${expected:-0}"
+  actual="${#BITS}"
+  if [ "$expected" -gt 0 ] && [ "$actual" -ne "$expected" ]; then
+    echo "WARNING: check.sh for $id produced $actual check(s), expected $expected" >&2
+  fi
+}
+
+exam_tasks() {
+  local letter
+  letter="$(printf '%s' "$1" | tr 'A-Z' 'a-z')"
+  case "$letter" in
+    a | b) ;;
+    *) echo "Exam must be a or b" >&2; exit 1 ;;
+  esac
+  EXAM_ID="exam-$letter"
+  EXAM_TASKS="$(cd "$LAB_DIR/tasks" && ls -d "@@EXAM_PREFIX@@$letter"-* 2>/dev/null | sort)"
+  if [ -z "$EXAM_TASKS" ]; then
+    echo "No tasks found for $EXAM_ID" >&2
+    exit 1
+  fi
+}
+
+parse_check_args() {
+  CHECK_TARGET=""
+  TRAINER_DETAILS=0
+  export TRAINER_VERBOSE="${TRAINER_VERBOSE:-0}"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -v | --verbose)
+        export TRAINER_VERBOSE=1
+        ;;
+      --details)
+        TRAINER_DETAILS=1
+        ;;
+      -*)
+        usage
+        ;;
+      *)
+        [ -z "$CHECK_TARGET" ] || usage
+        CHECK_TARGET="$1"
+        ;;
+    esac
+    shift
+  done
+  [ -n "$CHECK_TARGET" ] || usage
+}
+
+parse_exam_args() {
+  EXAM_TARGET=""
+  EXAM_SERIAL=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --serial)
+        EXAM_SERIAL=1
+        ;;
+      -*)
+        usage
+        ;;
+      *)
+        [ -z "$EXAM_TARGET" ] || usage
+        EXAM_TARGET="$1"
+        ;;
+    esac
+    shift
+  done
+  [ -n "$EXAM_TARGET" ] || usage
+}
+
+run_exam_phase() {
+  local action="$1" serial_flag="$2"
+  local jobs="${TRAINER_JOBS:-4}"
+  [ "$serial_flag" -eq 1 ] && jobs=1
+  [ "$jobs" -lt 1 ] 2>/dev/null && jobs=1
+
+  local serial_tasks=() parallel_tasks=()
+  for t in $EXAM_TASKS; do
+    if grep -qE 'kubectl[[:space:]]+drain' "$LAB_DIR/tasks/$t/setup.sh" 2>/dev/null; then
+      serial_tasks+=("$t")
+    else
+      parallel_tasks+=("$t")
+    fi
+  done
+
+  EXAM_FAILED=()
+  local log_dir
+  log_dir="$(mktemp -d)"
+
+  run_one_serial() {
+    local t="$1" rc=0
+    if [ "$action" = "setup" ]; then
+      echo "Setting up $t ..."
+    else
+      echo "Resetting $t ..."
+    fi
+    run_script "$t" "$action" || rc=$?
+    if [ "$rc" -ne 0 ]; then
+      echo "ERROR: $action failed for $t (exit $rc)" >&2
+      EXAM_FAILED+=("$t")
+    fi
+  }
+
+  log_parallel_result() {
+    local t="$1" rc="$2" logfile="$3"
+    if [ "$rc" -eq 0 ]; then
+      echo "=== $t ($action OK) ==="
+    else
+      echo "=== $t ($action FAILED, exit $rc) ===" >&2
+      EXAM_FAILED+=("$t")
+    fi
+    if [ -s "$logfile" ]; then
+      cat "$logfile"
+    fi
+  }
+
+  run_parallel_list() {
+    local -a list=("$@")
+    if [ "${#list[@]}" -eq 0 ]; then
+      return 0
+    fi
+    if [ "$jobs" -le 1 ]; then
+      for t in "${list[@]}"; do
+        run_one_serial "$t"
+      done
+      return 0
+    fi
+    echo "Running ${#list[@]} tasks ($action, concurrency $jobs) ..."
+    local -a pids=() names=()
+    local t rc i
+    for t in "${list[@]}"; do
+      (run_script "$t" "$action" >"$log_dir/$t.log" 2>&1) &
+      pids+=("$!")
+      names+=("$t")
+      if [ "${#pids[@]}" -ge "$jobs" ]; then
+        rc=0
+        wait "${pids[0]}" || rc=$?
+        log_parallel_result "${names[0]}" "$rc" "$log_dir/${names[0]}.log"
+        pids=("${pids[@]:1}")
+        names=("${names[@]:1}")
+      fi
+    done
+    for i in "${!pids[@]}"; do
+      rc=0
+      wait "${pids[$i]}" || rc=$?
+      log_parallel_result "${names[$i]}" "$rc" "$log_dir/${names[$i]}.log"
+    done
+  }
+
+  if [ "$action" = "setup" ]; then
+    # Drain/node-breaking tasks run first serially so nothing else schedules onto w2.
+    for t in "${serial_tasks[@]}"; do
+      run_one_serial "$t"
+    done
+    run_parallel_list "${parallel_tasks[@]}"
+  else
+    # On reset, repair w2 serially first so cluster capacity is restored before cleanup.
+    for t in "${serial_tasks[@]}"; do
+      run_one_serial "$t"
+    done
+    run_parallel_list "${parallel_tasks[@]}"
+  fi
+
+  rm -rf "$log_dir"
+  if [ "${#EXAM_FAILED[@]}" -gt 0 ]; then
+    echo "ERROR: $action failed for: ${EXAM_FAILED[*]}" >&2
+    return 1
+  fi
+  return 0
+}
+
+cmd_doctor() {
+  # shellcheck source=lib.sh
+  source "$LAB_DIR/lib.sh"
+  local fails=0 warns=0
+
+  doc_ok()   { printf '  \033[32mOK\033[0m    %s\n' "$1"; }
+  doc_warn() { printf '  \033[33mWARN\033[0m  %s\n' "$1"; warns=$((warns + 1)); }
+  doc_fail() { printf '  \033[31mFAIL\033[0m  %s\n' "$1"; fails=$((fails + 1)); }
+
+  echo "@@CODE@@ lab doctor"
+  echo
+
+#@@BEGIN KUBERNETES
+  # 1. API server
+  if kubectl get --raw /readyz --request-timeout=5s >/dev/null 2>&1; then
+    doc_ok "API server /readyz is responding"
+  else
+    doc_fail "API server /readyz is not responding (KUBECONFIG=$KUBECONFIG)"
+    echo
+    echo "Summary: $fails failed, $warns warning(s)."
+    return 1
+  fi
+
+  # 2. Nodes
+  local n ready unsched ver unique_vers=""
+  for n in cp1 w1 w2; do
+    if ! kubectl get node "$n" >/dev/null 2>&1; then
+      doc_fail "Node $n is missing"
+      continue
+    fi
+    ready="$(kubectl get node "$n" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)"
+    unsched="$(kubectl get node "$n" -o jsonpath='{.spec.unschedulable}' 2>/dev/null)"
+    ver="$(kubectl get node "$n" -o jsonpath='{.status.nodeInfo.kubeletVersion}' 2>/dev/null)"
+    [ -n "$ver" ] && unique_vers="$unique_vers $ver"
+    if [ "$ready" != "True" ]; then
+      doc_fail "Node $n is NotReady ($ver)"
+    elif [ "$unsched" = "true" ]; then
+      doc_warn "Node $n is Ready ($ver) but SchedulingDisabled (cordoned)"
+    else
+      doc_ok "Node $n is Ready ($ver)"
+    fi
+  done
+  if [ "$(printf '%s\n' $unique_vers | sort -u | wc -l)" -gt 1 ]; then
+    doc_warn "Nodes are running mixed kubelet versions:$unique_vers"
+  fi
+#@@END KUBERNETES
+#@@BEGIN NOT_KUBERNETES
+  local n
+#@@END NOT_KUBERNETES
+
+  # 3. SSH between cp1 and workers
+  for n in w1 w2; do
+    if on_node "$n" true >/dev/null 2>&1; then
+      doc_ok "Passwordless SSH + sudo to $n works"
+    else
+      doc_fail "Cannot reach $n via on_node (check ~/.ssh/id_ed25519 for $LAB_USER)"
+    fi
+  done
+
+#@@BEGIN KUBERNETES
+  # 4. Calico CNI
+  local cal_ready cal_bad
+  cal_ready="$(kubectl -n calico-system get pods --no-headers 2>/dev/null | grep -c 'Running' || true)"
+  cal_bad="$(kubectl -n calico-system get pods --no-headers 2>/dev/null | grep -cvE 'Running|Completed' || true)"
+  if [ "${cal_ready:-0}" -gt 0 ] && [ "${cal_bad:-0}" -eq 0 ]; then
+    doc_ok "Calico CNI ($cal_ready pods Running in calico-system)"
+  else
+    doc_fail "Calico CNI unhealthy ($cal_ready Running, $cal_bad not Running in calico-system)"
+  fi
+
+  # 5. metrics-server
+  if kubectl -n kube-system wait --for=condition=Available deploy/metrics-server --timeout=2s >/dev/null 2>&1; then
+    if kubectl top nodes >/dev/null 2>&1; then
+      doc_ok "metrics-server is Available and kubectl top nodes works"
+    else
+      doc_warn "metrics-server is Available but kubectl top nodes has no metrics yet"
+    fi
+  else
+    doc_fail "metrics-server deployment is missing or not Available"
+  fi
+
+  # 6. local-path-provisioner
+  if kubectl get storageclass local-path >/dev/null 2>&1 &&
+    kubectl -n local-path-storage wait --for=condition=Available deploy/local-path-provisioner --timeout=2s >/dev/null 2>&1; then
+    doc_ok "StorageClass local-path and local-path-provisioner are ready"
+  else
+    doc_fail "StorageClass local-path or local-path-provisioner is missing/not ready"
+  fi
+#@@END KUBERNETES
+
+  # 7-9. Checks that belong to this course
+  if [ -f "$LAB_DIR/doctor.sh" ]; then
+    # shellcheck source=/dev/null
+    source "$LAB_DIR/doctor.sh"
+  fi
+
+#@@BEGIN KUBERNETES
+  # 10. Leftover task namespaces
+  local ns leftover=()
+  for ns in $(kubectl get ns -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null); do
+    if [ -d "$LAB_DIR/tasks/$ns" ]; then
+      leftover+=("$ns")
+    fi
+  done
+  if [ "${#leftover[@]}" -eq 0 ]; then
+    doc_ok "No leftover task namespaces"
+  else
+    doc_warn "Leftover task namespace(s): ${leftover[*]} (run 'sudo @@CMD@@ reset <id>')"
+  fi
+#@@END KUBERNETES
+
+  echo
+  echo "Summary: $fails failed, $warns warning(s)."
+  [ "$fails" -eq 0 ]
+}
+
+cmd_hash() {
+  if [ -f "$LAB_DIR/.lab-hash" ]; then
+    cat "$LAB_DIR/.lab-hash"
+    return 0
+  fi
+  if command -v sha256sum >/dev/null 2>&1; then
+    (
+      cd "$LAB_DIR" || exit 1
+      {
+        for f in @@CMD@@ lib.sh install.sh doctor.sh install-course.sh; do
+          [ -f "$f" ] && printf '%s\n' "$f" && cat "$f"
+        done
+        find tasks -mindepth 2 -maxdepth 2 -name '*.sh' | LC_ALL=C sort | while read -r f; do
+          printf '%s\n' "$f"
+          cat "$f"
+        done
+      } | sha256sum | cut -c1-12
+    )
+  else
+    echo "unknown"
+  fi
+}
+
+[ $# -ge 1 ] || usage
+cmd="$1"
+shift
+
+case "$cmd" in
+  list)
+    ls "$LAB_DIR/tasks"
+    ;;
+  hash)
+    [ $# -eq 0 ] || usage
+    cmd_hash
+    ;;
+  doctor)
+    [ $# -eq 0 ] || usage
+    need_root doctor
+    cmd_doctor
+    ;;
+  setup)
+    [ $# -eq 1 ] || usage
+    need_root setup "$1"
+    echo "Setting up $1 ..."
+    if run_script "$1" setup; then
+      echo "Ready. Read the task in the app and start your timer."
+    else
+      echo "ERROR: Setup failed for $1. Run 'sudo @@CMD@@ doctor' to check cluster health." >&2
+      exit 1
+    fi
+    ;;
+  check)
+    parse_check_args "$@"
+    need_root check "$CHECK_TARGET"
+    echo "Checking $CHECK_TARGET"
+    run_check "$CHECK_TARGET"
+    echo
+    echo "Paste this line into the app:"
+    echo "@@CODE@@1 $CHECK_TARGET $BITS"
+    ;;
+  reset)
+    [ $# -eq 1 ] || usage
+    need_root reset "$1"
+    run_script "$1" reset
+    echo "Reset $1 done."
+    ;;
+  setup-exam)
+    parse_exam_args "$@"
+    need_root setup-exam "$EXAM_TARGET"
+    exam_tasks "$EXAM_TARGET"
+    run_exam_phase setup "$EXAM_SERIAL" || exit 1
+    echo "$EXAM_ID is ready. Start the timer in the app."
+    ;;
+  check-exam)
+    parse_check_args "$@"
+    need_root check-exam "$CHECK_TARGET"
+    exam_tasks "$CHECK_TARGET"
+    line="@@CODE@@1 $EXAM_ID"
+    for t in $EXAM_TASKS; do
+      echo "Checking $t"
+      run_check "$t"
+      line="$line $t=$BITS"
+    done
+    echo
+    echo "Paste this line into the app:"
+    echo "$line"
+    ;;
+  reset-exam)
+    parse_exam_args "$@"
+    need_root reset-exam "$EXAM_TARGET"
+    exam_tasks "$EXAM_TARGET"
+    run_exam_phase reset "$EXAM_SERIAL" || exit 1
+    echo "Reset $EXAM_ID done."
+    ;;
+  *)
+    usage
+    ;;
+esac

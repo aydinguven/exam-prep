@@ -1,0 +1,180 @@
+# Services and Networking, part 1: Services and Ingress.
+- id: svc-services-c01
+  competency: svc-services
+  front: Expose Deployment web inside the cluster as Service web-svc, Service port 8080, container port 80.
+  back: |
+    ```bash
+    kubectl expose deployment web --name=web-svc --port=8080 --target-port=80
+    ```
+    `expose` copies the selector from the Deployment. The type is ClusterIP unless you add `--type`.
+- id: svc-services-c02
+  competency: svc-services
+  front: Write the ports entry of a NodePort Service that listens on 8080, forwards to container port 80 and uses node port 32000.
+  back: |
+    ```yaml
+    spec:
+      type: NodePort
+      ports:
+      - port: 8080
+        targetPort: 80
+        nodePort: 32000
+    ```
+    `kubectl expose` has no flag for a fixed node port: generate with `--dry-run=client -o yaml` and add the field.
+- id: svc-services-c03
+  competency: svc-services
+  front: A Pod in namespace web must call Service db in namespace data on port 5432. Which host name works, in the fully qualified form?
+  back: |
+    ```
+    db.data.svc.cluster.local:5432
+    ```
+    The pattern is `<service>.<namespace>.svc.cluster.local`. The short form `db.data` also resolves. Plain `db` only works inside namespace data.
+- id: svc-services-c04
+  competency: svc-services
+  front: Test http://web-svc:8080 from inside the cluster with a Pod that removes itself.
+  back: |
+    ```bash
+    kubectl run tmp --rm -it --restart=Never --image=busybox:1.36 -- wget -qO- -T 3 http://web-svc:8080
+    ```
+- id: svc-services-c05
+  competency: svc-services
+  front: Reach port 80 of Service web from your own shell on local port 9000, without changing the Service.
+  back: |
+    ```bash
+    kubectl port-forward service/web 9000:80
+    ```
+    The order is `local:remote`. It runs until you press Ctrl-C; test with `curl localhost:9000` in a second shell.
+- id: svc-services-c06
+  competency: svc-services
+  front: Service web has no endpoints. Which two commands compare its selector with the labels of the Pods?
+  back: |
+    ```bash
+    kubectl get service web -o wide      # SELECTOR column
+    kubectl get pods --show-labels
+    ```
+    A Pod must carry every label of the selector. If the Pods match but show `0/1` READY, the cause is readiness, not labels.
+- id: svc-services-c07
+  competency: svc-services
+  front: Service web has endpoints but every request gets "connection refused". The container listens on 80. Fix it in one command.
+  back: |
+    ```bash
+    kubectl patch service web --type=json -p '[{"op":"replace","path":"/spec/ports/0/targetPort","value":80}]'
+    ```
+    `targetPort` is the container's port, `port` is the Service's own. `kubectl edit service web` works as well.
+- id: svc-services-c08
+  competency: svc-services
+  front: Make a Service follow the container port by name instead of by number. The container port is named http.
+  back: |
+    ```yaml
+    spec:
+      ports:
+      - name: web
+        port: 8080
+        targetPort: http
+    ```
+    The name must exist in the Pod: `ports: [{name: http, containerPort: 80}]`.
+- id: svc-services-c09
+  competency: svc-services
+  front: Create a headless Service for Deployment web on port 80.
+  back: |
+    ```bash
+    kubectl expose deployment web --name=web-hl --port=80 --cluster-ip=None
+    ```
+    In YAML: `clusterIP: None`. DNS then returns the Pod IPs instead of one virtual IP.
+- id: svc-services-c10
+  competency: svc-services
+  front: Create a Service named ext-db that makes the outside name db.example.com available under a cluster DNS name.
+  back: |
+    ```bash
+    kubectl create service externalname ext-db --external-name=db.example.com
+    ```
+    No selector and no endpoints: DNS answers with a CNAME.
+- id: svc-ingress-c01
+  competency: svc-ingress
+  front: Create Ingress web, class traefik, that sends shop.example.com/cart and everything below it to Service cart on port 80.
+  back: |
+    ```bash
+    kubectl create ingress web --class=traefik --rule="shop.example.com/cart*=cart:80"
+    ```
+    The trailing `*` sets `pathType: Prefix`. Without it the path type is `Exact`.
+- id: svc-ingress-c02
+  competency: svc-ingress
+  front: In kubectl create ingress, how do you write a rule that sends every path of host shop.example.com to Service web on port 8080?
+  back: |
+    ```bash
+    --rule="shop.example.com/*=web:8080"
+    ```
+    `/*` becomes path `/` with `pathType: Prefix`.
+- id: svc-ingress-c03
+  competency: svc-ingress
+  front: Find out which Ingress classes the cluster offers and which one is the default.
+  back: |
+    ```bash
+    kubectl get ingressclass
+    ```
+    The default one carries the annotation `ingressclass.kubernetes.io/is-default-class: "true"`, shown by `kubectl describe ingressclass <name>`.
+- id: svc-ingress-c04
+  competency: svc-ingress
+  front: Write one path entry of an Ingress rule, path /api as Prefix, to Service api on port 8080.
+  back: |
+    ```yaml
+    - path: /api
+      pathType: Prefix
+      backend:
+        service:
+          name: api
+          port:
+            number: 8080
+    ```
+    `pathType` is required. The port is the Service port; `port.name` may be used instead of `port.number`.
+- id: svc-ingress-c05
+  competency: svc-ingress
+  front: Write the tls section of an Ingress for host shop.example.com with the certificate in Secret shop-tls.
+  back: |
+    ```yaml
+    spec:
+      tls:
+      - hosts:
+        - shop.example.com
+        secretName: shop-tls
+    ```
+    The Secret must be of type `kubernetes.io/tls` and in the namespace of the Ingress.
+- id: svc-ingress-c06
+  competency: svc-ingress
+  front: Create the Secret shop-tls for an Ingress from the files tls.crt and tls.key.
+  back: |
+    ```bash
+    kubectl create secret tls shop-tls --cert=tls.crt --key=tls.key
+    ```
+- id: svc-ingress-c07
+  competency: svc-ingress
+  front: Add TLS with Secret shop-tls to a rule of kubectl create ingress.
+  back: |
+    ```bash
+    kubectl create ingress web --class=traefik --rule="shop.example.com/*=web:80,tls=shop-tls"
+    ```
+- id: svc-ingress-c08
+  competency: svc-ingress
+  front: An Ingress does not route. Which command shows each path with its backend and whether that Service exists?
+  back: |
+    ```bash
+    kubectl describe ingress web
+    ```
+    A healthy backend is followed by Pod addresses. An error after the backend means a wrong Service name.
+- id: svc-ingress-c09
+  competency: svc-ingress
+  front: Which field of an Ingress selects the controller, and where does it go?
+  back: |
+    ```yaml
+    spec:
+      ingressClassName: traefik
+    ```
+    Directly under `spec`. Use the class the task names. The annotation `kubernetes.io/ingress.class` is the old way.
+- id: svc-ingress-c10
+  competency: svc-ingress
+  front: Send a test request for host shop.example.com, path /cart, through the Ingress controller's node port on w1.
+  back: |
+    ```bash
+    kubectl -n traefik get service        # node port mapped to port 80
+    curl -H "Host: shop.example.com" http://w1:<node-port>/cart
+    ```
+    The rules match on the `Host` header, so a request without it gets a 404.

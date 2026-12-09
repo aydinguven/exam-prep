@@ -1,0 +1,125 @@
+# Services and Networking, part 2: NetworkPolicies.
+- id: svc-netpol-c01
+  competency: svc-netpol
+  front: Write a NetworkPolicy that blocks all incoming traffic to every Pod in namespace shop.
+  back: |
+    ```yaml
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: default-deny-ingress
+      namespace: shop
+    spec:
+      podSelector: {}
+      policyTypes:
+      - Ingress
+    ```
+    `{}` selects every Pod. No `ingress` rules means nothing is allowed.
+- id: svc-netpol-c02
+  competency: svc-netpol
+  front: There is no kubectl command that creates a NetworkPolicy. Where do you get the YAML in the exam?
+  back: |
+    ```
+    kubernetes.io/docs/concepts/services-networking/network-policies/
+    ```
+    Copy the example under "The NetworkPolicy resource" and delete what the task does not need. The default-deny manifests are further down under "Default policies".
+- id: svc-netpol-c03
+  competency: svc-netpol
+  front: Write the spec of a policy that lets only Pods labelled role=cart reach the Pods labelled app=orders on TCP 8080.
+  back: |
+    ```yaml
+    spec:
+      podSelector:
+        matchLabels:
+          app: orders
+      policyTypes:
+      - Ingress
+      ingress:
+      - from:
+        - podSelector:
+            matchLabels:
+              role: cart
+        ports:
+        - protocol: TCP
+          port: 8080
+    ```
+    `spec.podSelector` is the protected side, `from` is who may connect.
+- id: svc-netpol-c04
+  competency: svc-netpol
+  front: Write a from entry that admits all Pods of namespace monitoring, without adding a label to that namespace.
+  back: |
+    ```yaml
+    - from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: monitoring
+    ```
+    Every namespace gets the label `kubernetes.io/metadata.name` with its own name automatically.
+- id: svc-netpol-c05
+  competency: svc-netpol
+  front: Write a from entry that admits only Pods labelled app=prometheus that run in a namespace labelled team=ops (both conditions).
+  back: |
+    ```yaml
+    - from:
+      - namespaceSelector:
+          matchLabels:
+            team: ops
+        podSelector:
+          matchLabels:
+            app: prometheus
+    ```
+    One list item with two selectors is AND. A dash before `podSelector` would make two items, which is OR.
+- id: svc-netpol-c06
+  competency: svc-netpol
+  front: An egress policy must keep DNS working. Write the egress rule that allows it.
+  back: |
+    ```yaml
+    egress:
+    - ports:
+      - protocol: UDP
+        port: 53
+      - protocol: TCP
+        port: 53
+    ```
+    It must be its own item under `egress`, separate from the rule for the application's destination.
+- id: svc-netpol-c07
+  competency: svc-netpol
+  front: Test from a throwaway Pod labelled role=cart whether http://orders:8080 is reachable, without hanging when it is blocked.
+  back: |
+    ```bash
+    kubectl run t --rm -it --restart=Never --image=busybox:1.36 --labels=role=cart -- wget -qO- -T 2 http://orders:8080
+    ```
+    Blocked shows as `download timed out`. For a plain TCP port: `nc -z -w 2 orders 6379`.
+- id: svc-netpol-c08
+  competency: svc-netpol
+  front: Show in readable form which Pods NetworkPolicy orders-ingress protects and which sources it lets in.
+  back: |
+    ```bash
+    kubectl describe networkpolicy orders-ingress
+    ```
+    Read the `PodSelector` and `From` lines, then compare with `kubectl get pods --show-labels`. The short name is `netpol`.
+- id: svc-netpol-c09
+  competency: svc-netpol
+  front: Existing policies expect the label tier=backend. Add it to the Pods of Deployment api so that it survives a rollout.
+  back: |
+    ```bash
+    kubectl patch deployment api -p '{"spec":{"template":{"metadata":{"labels":{"tier":"backend"}}}}}'
+    ```
+    Or `kubectl edit deployment api` and add it under `spec.template.metadata.labels`. `kubectl label deployment api ...` would label only the Deployment object.
+- id: svc-netpol-c10
+  competency: svc-netpol
+  front: Existing policies expect the label access=db on Pod report, which is a single Pod without a controller. Add it.
+  back: |
+    ```bash
+    kubectl label pod report access=db
+    ```
+    To change a label that already has another value, add `--overwrite`. Remove one with `access-`.
+- id: svc-netpol-c11
+  competency: svc-netpol
+  front: A policy has egress rules and no policyTypes field. Which directions does it isolate, and how do you restrict egress only?
+  back: |
+    ```yaml
+    policyTypes:
+    - Egress
+    ```
+    Without the field, `Ingress` is always set, and `Egress` is added when egress rules exist. So the Pods would also lose all incoming traffic.

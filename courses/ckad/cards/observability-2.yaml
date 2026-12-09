@@ -1,0 +1,122 @@
+- id: obs-deprecations-c01
+  competency: obs-deprecations
+  front: Find the apiVersion this cluster serves for CronJob.
+  back: |
+    ```bash
+    kubectl api-resources | grep -i cronjob
+    ```
+    The APIVERSION column shows `batch/v1`.
+- id: obs-deprecations-c02
+  competency: obs-deprecations
+  front: Print the API group and version that kubectl explain uses for Ingress.
+  back: |
+    ```bash
+    kubectl explain ingress | head -n 3
+    ```
+    Prints `GROUP: networking.k8s.io`, `KIND: Ingress`, `VERSION: v1`.
+- id: obs-deprecations-c03
+  competency: obs-deprecations
+  front: List every version of the policy API group that this cluster still serves.
+  back: |
+    ```bash
+    kubectl api-versions | grep '^policy/'
+    ```
+    Only `policy/v1`: `policy/v1beta1` is gone since v1.25.
+- id: obs-deprecations-c04
+  competency: obs-deprecations
+  front: Let the API server validate the repaired file app.yaml without creating anything.
+  back: |
+    ```bash
+    kubectl apply --dry-run=server -f app.yaml
+    ```
+    Repeat after each fix until it prints no error.
+- id: obs-deprecations-c05
+  competency: obs-deprecations
+  front: "Rewrite this old Ingress path for networking.k8s.io/v1: path /api, serviceName api, servicePort 8080."
+  back: |
+    ```yaml
+    - path: /api
+      pathType: Prefix
+      backend:
+        service:
+          name: api
+          port:
+            number: 8080
+    ```
+    `pathType` is required on every path in v1.
+- id: obs-deprecations-c06
+  competency: obs-deprecations
+  front: Add what an apps/v1 Deployment requires and extensions/v1beta1 filled in by itself, for template label app=api.
+  back: |
+    ```yaml
+    spec:
+      selector:
+        matchLabels:
+          app: api
+    ```
+    It must match `spec.template.metadata.labels`.
+- id: obs-deprecations-c07
+  competency: obs-deprecations
+  front: Name the current apiVersion of CronJob, PodDisruptionBudget, HorizontalPodAutoscaler and Ingress.
+  back: |
+    ```yaml
+    CronJob: batch/v1
+    PodDisruptionBudget: policy/v1
+    HorizontalPodAutoscaler: autoscaling/v2
+    Ingress: networking.k8s.io/v1
+    ```
+- id: obs-debug-c01
+  competency: obs-debug
+  front: Attach an interactive busybox:1.36 container to the running Pod pay-0 that sees the processes of its container app.
+  back: |
+    ```bash
+    kubectl debug -it pay-0 --image=busybox:1.36 --target=app
+    ```
+    An ephemeral container: the Pod is not restarted, and it cannot be removed again.
+- id: obs-debug-c02
+  competency: obs-debug
+  front: Make a copy of Pod pay-0 named pay-dbg in which container app starts a shell instead of its own command.
+  back: |
+    ```bash
+    kubectl debug pay-0 -it --copy-to=pay-dbg --container=app -- sh
+    ```
+    Delete the copy afterwards: `kubectl delete pod pay-dbg`.
+- id: obs-debug-c03
+  competency: obs-debug
+  front: List the events that explain why Pods in the current namespace cannot be placed on a node.
+  back: |
+    ```bash
+    kubectl get events --field-selector reason=FailedScheduling
+    ```
+    The message names the reason per group of nodes: resources, node selector, taint, unbound PVC.
+- id: obs-debug-c04
+  competency: obs-debug
+  front: "Container app of Deployment api shows Last State Terminated, reason OOMKilled, exit code 137. Give it a 256Mi memory limit."
+  back: |
+    ```bash
+    kubectl set resources deployment api -c app --limits=memory=256Mi
+    ```
+    The limit is what was exceeded, not the request.
+- id: obs-debug-c05
+  competency: obs-debug
+  front: From a throwaway Pod, fetch http://web on port 80 in namespace shop and remove the Pod afterwards.
+  back: |
+    ```bash
+    kubectl -n shop run client --rm -it --restart=Never --image=busybox:1.36 -- wget -qO- -T 2 http://web
+    ```
+- id: obs-debug-c06
+  competency: obs-debug
+  front: Make port 80 of Pod web-0 reachable on port 8080 of your own machine.
+  back: |
+    ```bash
+    kubectl port-forward pod/web-0 8080:80
+    ```
+    Runs until Ctrl+C. Test it from a second terminal: `curl -s 127.0.0.1:8080`.
+- id: obs-debug-c07
+  competency: obs-debug
+  front: A Pod shows CreateContainerConfigError. Show the message that names the cause.
+  back: |
+    ```bash
+    kubectl describe pod billing-0 | tail -n 5
+    ```
+    The event names a ConfigMap, Secret or key that the container's `env` refers to and that does not exist. There is no log yet.

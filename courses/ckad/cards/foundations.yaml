@@ -1,0 +1,194 @@
+- id: base-kubectl-c01
+  competency: base-kubectl
+  front: Make namespace shop the default namespace of your current context.
+  back: |
+    ```bash
+    kubectl config set-context --current --namespace=shop
+    ```
+    Check it with `kubectl config view --minify | grep namespace:`.
+- id: base-kubectl-c02
+  competency: base-kubectl
+  front: Create a Pod web with image nginx:1.27, labels app=web and tier=front, env var MODE=demo and container port 80, in one command.
+  back: |
+    ```bash
+    kubectl run web --image=nginx:1.27 --labels=app=web,tier=front --env=MODE=demo --port=80
+    ```
+- id: base-kubectl-c03
+  competency: base-kubectl
+  front: Write a Deployment manifest (name api, image httpd:2.4, 3 replicas) to api.yaml without creating anything.
+  back: |
+    ```bash
+    kubectl create deployment api --image=httpd:2.4 --replicas=3 --dry-run=client -o yaml > api.yaml
+    ```
+- id: base-kubectl-c04
+  competency: base-kubectl
+  front: Print only the image of the first container of Pod web.
+  back: |
+    ```bash
+    kubectl get pod web -o jsonpath='{.spec.containers[0].image}'
+    ```
+- id: base-kubectl-c05
+  competency: base-kubectl
+  front: List the Pods of the current namespace ordered by creation time, oldest first.
+  back: |
+    ```bash
+    kubectl get pods --sort-by=.metadata.creationTimestamp
+    ```
+    The newest is the last line: add `| tail -n 1`.
+- id: base-kubectl-c06
+  competency: base-kubectl
+  front: Print a table with two columns, the name and the node of every Pod, without a header line.
+  back: |
+    ```bash
+    kubectl get pods --no-headers -o custom-columns=NAME:.metadata.name,NODE:.spec.nodeName
+    ```
+- id: base-kubectl-c07
+  competency: base-kubectl
+  front: List the Pods that have the label app=web and do not have env=dev, and show all their labels.
+  back: |
+    ```bash
+    kubectl get pods -l app=web,env!=dev --show-labels
+    ```
+    The comma means "and".
+- id: base-kubectl-c08
+  competency: base-kubectl
+  front: Show every field that can appear under a Pod's spec, as one searchable tree.
+  back: |
+    ```bash
+    kubectl explain pod.spec --recursive | less
+    ```
+    One field with its description: `kubectl explain pod.spec.containers.ports`.
+- id: base-kubectl-c09
+  competency: base-kubectl
+  front: You changed pod.yaml in a field that a running Pod does not allow to change. Apply the file anyway, in one command.
+  back: |
+    ```bash
+    kubectl replace --force -f pod.yaml
+    ```
+    It deletes the Pod and creates it again from the file.
+- id: base-kubectl-c10
+  competency: base-kubectl
+  front: Delete Pod tmp immediately, without waiting for its grace period.
+  back: |
+    ```bash
+    kubectl delete pod tmp --force --grace-period=0
+    ```
+- id: base-kubectl-c11
+  competency: base-kubectl
+  front: Change the image of container nginx in Deployment web to nginx:1.28, and set its replicas to 5, without an editor.
+  back: |
+    ```bash
+    kubectl set image deployment/web nginx=nginx:1.28
+    kubectl scale deployment web --replicas=5
+    ```
+- id: base-kubectl-c12
+  competency: base-kubectl
+  front: Start a temporary busybox Pod that fetches http://web and is removed when the command ends.
+  back: |
+    ```bash
+    kubectl run tmp --image=busybox:1.36 --rm -it --restart=Never -- wget -qO- http://web
+    ```
+- id: base-yaml-c01
+  competency: base-yaml
+  front: Write the three lines for ~/.vimrc that make vim safe for YAML.
+  back: |
+    ```text
+    set expandtab
+    set tabstop=2
+    set shiftwidth=2
+    ```
+- id: base-yaml-c02
+  competency: base-yaml
+  front: In vim, move a block of five lines one indent step to the right, then one more step.
+  back: |
+    ```text
+    V 4j >      select the five lines, indent once
+    .           repeat
+    ```
+    `<` moves them back. `u` undoes.
+- id: base-yaml-c03
+  competency: base-yaml
+  front: Write the env entry that gives a container the variable PORT with the value 8080.
+  back: |
+    ```yaml
+    env:
+    - name: PORT
+      value: "8080"
+    ```
+    The quotes are required: an env value is a string.
+- id: base-yaml-c04
+  competency: base-yaml
+  front: Let the API server check the manifest app.yaml without creating or changing anything.
+  back: |
+    ```bash
+    kubectl apply -f app.yaml --dry-run=server
+    ```
+- id: base-yaml-c05
+  competency: base-yaml
+  front: "kubectl says: cannot unmarshal object into a field of type []v1.ContainerPort. What is wrong in the file, and how do you repair it?"
+  back: |
+    A list was written as a map. Each item needs a dash:
+    ```yaml
+    ports:
+    - containerPort: 80
+    ```
+- id: base-objects-c01
+  competency: base-objects
+  front: Write the two container lines that make it run echo with the three arguments batch, 42 and done.
+  back: |
+    ```yaml
+    command: ["echo"]
+    args: ["batch", "42", "done"]
+    ```
+    `command` replaces the image's ENTRYPOINT, `args` its CMD.
+- id: base-objects-c02
+  competency: base-objects
+  front: Run a one-shot Pod named once (busybox:1.36) that executes the command date and is not restarted.
+  back: |
+    ```bash
+    kubectl run once --image=busybox:1.36 --restart=Never --command -- date
+    ```
+    It ends as `Completed`; read the output with `kubectl logs once`.
+- id: base-objects-c03
+  competency: base-objects
+  front: Pod web has the label env=dev. Change it to env=prod.
+  back: |
+    ```bash
+    kubectl label pod web env=prod --overwrite
+    ```
+- id: base-objects-c04
+  competency: base-objects
+  front: Remove the label canary from every Pod that has it.
+  back: |
+    ```bash
+    kubectl label pods -l canary canary-
+    ```
+- id: base-objects-c05
+  competency: base-objects
+  front: Add the annotation owner=payments to all Pods with the label app=api.
+  back: |
+    ```bash
+    kubectl annotate pods -l app=api owner=payments
+    ```
+- id: base-objects-c06
+  competency: base-objects
+  front: List the Pods whose label tier is either api or data.
+  back: |
+    ```bash
+    kubectl get pods -l 'tier in (api,data)'
+    ```
+- id: base-arch-c01
+  competency: base-arch
+  front: A Pod stays Pending. Which command shows why no node was chosen?
+  back: |
+    ```bash
+    kubectl describe pod <name>
+    ```
+    Read the Events at the bottom: `FailedScheduling` gives the reason.
+- id: base-arch-c02
+  competency: base-arch
+  front: List the events of the current namespace in the order they happened.
+  back: |
+    ```bash
+    kubectl get events --sort-by=.metadata.creationTimestamp
+    ```

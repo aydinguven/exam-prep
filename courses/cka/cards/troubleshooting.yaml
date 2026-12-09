@@ -1,0 +1,342 @@
+- id: ts-nodes-c01
+  competency: ts-nodes
+  front: Start the kubelet on a node now and make it start again after every reboot, in one command.
+  back: |
+    ```bash
+    sudo systemctl enable --now kubelet
+    ```
+- id: ts-nodes-c02
+  competency: ts-nodes
+  front: Show whether the kubelet service is running on the node you are logged in to, and why it last stopped.
+  back: |
+    ```bash
+    sudo systemctl status kubelet
+    ```
+    `active (running)` is healthy. `inactive (dead)` or `activating (auto-restart)` is not.
+- id: ts-nodes-c03
+  competency: ts-nodes
+  front: Print the kubelet's systemd unit together with all its drop-in files, without knowing their paths.
+  back: |
+    ```bash
+    systemctl cat kubelet
+    ```
+- id: ts-nodes-c04
+  competency: ts-nodes
+  front: Apply a change you made to a systemd unit or drop-in file of the kubelet.
+  back: |
+    ```bash
+    sudo systemctl daemon-reload
+    sudo systemctl restart kubelet
+    ```
+- id: ts-nodes-c05
+  competency: ts-nodes
+  front: Show the conditions (Ready, MemoryPressure, DiskPressure, PIDPressure), taints and recent events of node w2.
+  back: |
+    ```bash
+    kubectl describe node w2
+    ```
+- id: ts-nodes-c06
+  competency: ts-nodes
+  front: Let node w1, which shows Ready,SchedulingDisabled, accept new Pods again.
+  back: |
+    ```bash
+    kubectl uncordon w1
+    ```
+- id: ts-nodes-c07
+  competency: ts-nodes
+  front: On a node, list every container the runtime knows about, including ones that have exited.
+  back: |
+    ```bash
+    sudo crictl ps -a
+    ```
+- id: ts-nodes-c08
+  competency: ts-nodes
+  front: Name the kubelet's main configuration file and the kubeconfig it uses to reach the API server (kubeadm cluster).
+  back: |
+    ```text
+    /var/lib/kubelet/config.yaml
+    /etc/kubernetes/kubelet.conf
+    ```
+    Restart the kubelet after changing either.
+- id: ts-nodes-c09
+  competency: ts-nodes
+  front: Follow the kubelet's log live on a node while you restart it in another terminal.
+  back: |
+    ```bash
+    sudo journalctl -u kubelet -f
+    ```
+
+- id: ts-components-c01
+  competency: ts-components
+  front: List the control plane Pods (API server, etcd, scheduler, controller manager) and the nodes they run on.
+  back: |
+    ```bash
+    kubectl -n kube-system get pods -o wide
+    ```
+- id: ts-components-c02
+  competency: ts-components
+  front: Name the directory on a control plane node that holds the static Pod manifests.
+  back: |
+    ```text
+    /etc/kubernetes/manifests/
+    ```
+    The kubelet watches it. Saving a changed file there restarts that component; no `kubectl apply` is needed.
+- id: ts-components-c03
+  competency: ts-components
+  front: On cp1, with kubectl answering "connection refused" on port 6443, find the API server container even if it has exited.
+  back: |
+    ```bash
+    sudo crictl ps -a --name kube-apiserver
+    ```
+- id: ts-components-c04
+  competency: ts-components
+  front: Read the log of a control plane container when kubectl does not work.
+  back: |
+    ```bash
+    sudo crictl ps -a --name kube-apiserver   # copy the CONTAINER id
+    sudo crictl logs <container-id>
+    ```
+    The same logs are files under `/var/log/pods/` and `/var/log/containers/`.
+- id: ts-components-c05
+  competency: ts-components
+  front: Read the log of the scheduler on cp1, the component to suspect when new Pods stay Pending with no events and no node assigned.
+  back: |
+    ```bash
+    kubectl -n kube-system logs kube-scheduler-cp1
+    ```
+- id: ts-components-c06
+  competency: ts-components
+  front: Show the log of the component to suspect when a Deployment is scaled up but no new Pods are created at all.
+  back: |
+    ```bash
+    kubectl -n kube-system logs kube-controller-manager-cp1
+    ```
+    The controller manager creates Pods for ReplicaSets. The scheduler only places Pods that already exist.
+- id: ts-components-c07
+  competency: ts-components
+  front: Find the kubelet's complaint about a static Pod that does not come back after you edited its manifest.
+  back: |
+    ```bash
+    sudo journalctl -u kubelet --since "5 min ago" --no-pager | grep -i -E 'manifest|static|err'
+    ```
+    A YAML mistake in the manifest is reported by the kubelet, because it is the kubelet that reads the file.
+- id: ts-components-c08
+  competency: ts-components
+  front: Ask the API server for a detailed health report of its internal checks.
+  back: |
+    ```bash
+    kubectl get --raw='/readyz?verbose'
+    ```
+- id: ts-components-c09
+  competency: ts-components
+  front: Show when the cluster's certificates expire (kubeadm cluster).
+  back: |
+    ```bash
+    sudo kubeadm certs check-expiration
+    ```
+
+- id: ts-monitor-c01
+  competency: ts-monitor
+  front: Show current CPU and memory usage of every node.
+  back: |
+    ```bash
+    kubectl top nodes
+    ```
+- id: ts-monitor-c02
+  competency: ts-monitor
+  front: List Pods in all namespaces sorted by memory usage, heaviest first.
+  back: |
+    ```bash
+    kubectl top pods -A --sort-by=memory
+    ```
+- id: ts-monitor-c03
+  competency: ts-monitor
+  front: Show usage per container, not per Pod, for Pod web-0.
+  back: |
+    ```bash
+    kubectl top pod web-0 --containers
+    ```
+- id: ts-monitor-c04
+  competency: ts-monitor
+  front: Write the name of the Pod with label app=web in namespace shop that uses the most CPU to /opt/top.txt.
+  back: |
+    ```bash
+    kubectl top pods -n shop -l app=web --sort-by=cpu --no-headers | head -n1 | awk '{print $1}' > /opt/top.txt
+    ```
+- id: ts-monitor-c05
+  competency: ts-monitor
+  front: Check the component behind the Metrics API when kubectl top says "Metrics API not available".
+  back: |
+    ```bash
+    kubectl -n kube-system get deployment metrics-server
+    kubectl -n kube-system logs deployment/metrics-server --tail=20
+    ```
+- id: ts-monitor-c06
+  competency: ts-monitor
+  front: Confirm that a container of Pod api was killed for exceeding its memory limit.
+  back: |
+    ```bash
+    kubectl describe pod api | grep -A6 'Last State'
+    ```
+    Look for `Reason: OOMKilled` and `Exit Code: 137`.
+- id: ts-monitor-c07
+  competency: ts-monitor
+  front: Set the memory limit of container app in Deployment api to 256Mi without opening an editor.
+  back: |
+    ```bash
+    kubectl set resources deployment api -c app --limits=memory=256Mi
+    ```
+- id: ts-monitor-c08
+  competency: ts-monitor
+  front: Show how much CPU and memory is reserved by requests and limits on node w1.
+  back: |
+    ```bash
+    kubectl describe node w1 | grep -A8 'Allocated resources'
+    ```
+    This is what was reserved. Real usage is `kubectl top node w1`.
+- id: ts-monitor-c09
+  competency: ts-monitor
+  front: Say what happens to a container that goes over its CPU limit, and to one that goes over its memory limit.
+  back: |
+    ```text
+    CPU limit:    throttled (slowed down), never killed
+    Memory limit: killed by the kernel, reason OOMKilled, exit code 137, then restarted
+    ```
+
+- id: ts-logs-c01
+  competency: ts-logs
+  front: Show the logs of container sidecar in Pod web-0.
+  back: |
+    ```bash
+    kubectl logs web-0 -c sidecar
+    ```
+- id: ts-logs-c02
+  competency: ts-logs
+  front: For Pod api, which keeps restarting, show the output of the container instance that crashed, not the fresh one.
+  back: |
+    ```bash
+    kubectl logs api --previous
+    ```
+- id: ts-logs-c03
+  competency: ts-logs
+  front: Follow the logs of Pod web-0 live, starting with only the last 20 lines.
+  back: |
+    ```bash
+    kubectl logs web-0 -f --tail=20
+    ```
+- id: ts-logs-c04
+  competency: ts-logs
+  front: Show the last 15 minutes of logs of Pod web-0, with a timestamp on every line.
+  back: |
+    ```bash
+    kubectl logs web-0 --since=15m --timestamps
+    ```
+- id: ts-logs-c05
+  competency: ts-logs
+  front: Print the complete logs of all containers of all Pods labelled app=web, marking each line with its Pod and container.
+  back: |
+    ```bash
+    kubectl logs -l app=web --all-containers --prefix --tail=-1
+    ```
+    With `-l` the default is only the last 10 lines per Pod, so `--tail=-1` is needed for everything.
+- id: ts-logs-c06
+  competency: ts-logs
+  front: Save the lines containing ERROR from container app of Pod api to /opt/api-errors.log.
+  back: |
+    ```bash
+    kubectl logs api -c app | grep ERROR > /opt/api-errors.log
+    ```
+- id: ts-logs-c07
+  competency: ts-logs
+  front: List the events of the current namespace in time order, newest last.
+  back: |
+    ```bash
+    kubectl get events --sort-by=.lastTimestamp
+    ```
+    For one object: `kubectl events --for pod/web-0`.
+- id: ts-logs-c08
+  competency: ts-logs
+  front: Find the exact image name the node failed to pull for a Pod in ImagePullBackOff.
+  back: |
+    ```bash
+    kubectl describe pod <pod>
+    ```
+    Read the Events at the bottom: `Failed to pull image "..."`. There are no logs, because no container has started.
+- id: ts-logs-c09
+  competency: ts-logs
+  front: Attach a temporary busybox container to running Pod web-0 so you can see the processes of its container app.
+  back: |
+    ```bash
+    kubectl debug -it web-0 --image=busybox:1.36 --target=app
+    ```
+
+- id: ts-network-c01
+  competency: ts-network
+  front: Start a throwaway busybox Pod with a shell in namespace shop that is deleted when you exit.
+  back: |
+    ```bash
+    kubectl -n shop run tmp --rm -it --restart=Never --image=busybox:1.36 -- sh
+    ```
+- id: ts-network-c02
+  competency: ts-network
+  front: Show which Pod IPs and ports Service shop currently sends traffic to.
+  back: |
+    ```bash
+    kubectl get endpointslices -l kubernetes.io/service-name=shop
+    ```
+    No addresses means the selector matches no Ready Pod.
+- id: ts-network-c03
+  competency: ts-network
+  front: Compare the selector of Service shop with the labels of the Pods, using two commands.
+  back: |
+    ```bash
+    kubectl get service shop -o wide
+    kubectl get pods --show-labels
+    ```
+- id: ts-network-c04
+  competency: ts-network
+  front: Change the selector of Service shop to app=shop without an editor.
+  back: |
+    ```bash
+    kubectl set selector service shop app=shop
+    ```
+- id: ts-network-c05
+  competency: ts-network
+  front: Write the full DNS name of Service db in namespace prod.
+  back: |
+    ```text
+    db.prod.svc.cluster.local
+    ```
+    From another namespace `db.prod` is enough. Plain `db` only works inside namespace `prod`.
+- id: ts-network-c06
+  competency: ts-network
+  front: From inside a busybox Pod, request http://shop:8080 and give up after 3 seconds if nothing answers.
+  back: |
+    ```bash
+    wget -qO- -T 3 http://shop:8080
+    ```
+- id: ts-network-c07
+  competency: ts-network
+  front: Check the health of cluster DNS and read its logs when no Service name resolves in any Pod.
+  back: |
+    ```bash
+    kubectl -n kube-system get pods -l k8s-app=kube-dns
+    kubectl -n kube-system logs -l k8s-app=kube-dns --tail=20
+    ```
+- id: ts-network-c08
+  competency: ts-network
+  front: Open the CoreDNS configuration (the Corefile) for editing, then make CoreDNS start with it.
+  back: |
+    ```bash
+    kubectl -n kube-system edit configmap coredns
+    kubectl -n kube-system rollout restart deployment coredns
+    ```
+- id: ts-network-c09
+  competency: ts-network
+  front: List the NetworkPolicies of namespace shop and see whom one of them lets in, as you would when a request hangs and times out.
+  back: |
+    ```bash
+    kubectl -n shop get networkpolicy
+    kubectl -n shop describe networkpolicy <name>
+    ```
+    `PodSelector` is who is protected, `From` is who may connect.

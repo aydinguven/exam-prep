@@ -1,0 +1,38 @@
+id: exam-a
+title: Mock exam A
+minutes: 120
+tasks:
+  - id: xa-01 # architecture: RBAC for a ServiceAccount
+    points: 6
+  - id: xa-02 # troubleshooting: CrashLoopBackOff
+    points: 6
+  - id: xa-03 # networking: NodePort Service
+    points: 4
+  - id: xa-04 # workloads: rollback and update strategy
+    points: 5
+  - id: xa-05 # troubleshooting: kubelet on w2
+    points: 8
+  - id: xa-06 # architecture: etcd snapshot
+    points: 7
+  - id: xa-07 # networking: NetworkPolicy
+    points: 6
+  - id: xa-08 # storage: PV, PVC and Pod
+    points: 10
+  - id: xa-09 # troubleshooting: Service selector
+    points: 6
+  - id: xa-10 # architecture: Helm chart with overrides
+    points: 6
+  - id: xa-11 # workloads: ConfigMap and Secret
+    points: 5
+  - id: xa-12 # networking: Ingress
+    points: 5
+  - id: xa-13 # troubleshooting: heaviest CPU Pod
+    points: 4
+  - id: xa-14 # architecture: CRD and custom resource
+    points: 6
+  - id: xa-15 # troubleshooting: Pending Pods
+    points: 6
+  - id: xa-16 # networking: Gateway and HTTPRoute
+    points: 5
+  - id: xa-17 # workloads: HPA
+    points: 5

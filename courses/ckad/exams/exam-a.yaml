@@ -1,0 +1,38 @@
+id: exam-a
+title: Mock exam A
+minutes: 120
+tasks:
+  - id: ma-01 # environment: ConfigMap and Secret as env
+    points: 6
+  - id: ma-02 # design: CronJob with limits on runs and history
+    points: 5
+  - id: ma-03 # deployment: tune a rollout, update, roll back
+    points: 6
+  - id: ma-04 # networking: Service selector that finds no Pods
+    points: 6
+  - id: ma-05 # observability: readiness and liveness probes
+    points: 5
+  - id: ma-06 # environment: locked-down Pod with one writable directory
+    points: 7
+  - id: ma-07 # design: build an image and export it as an archive
+    points: 6
+  - id: ma-08 # deployment: canary share of the traffic
+    points: 7
+  - id: ma-09 # networking: NetworkPolicy for one port and labelled clients
+    points: 7
+  - id: ma-10 # environment: Deployment under its own ServiceAccount
+    points: 6
+  - id: ma-11 # observability: Deployment stuck in CrashLoopBackOff
+    points: 6
+  - id: ma-12 # design: sidecar that streams a log file
+    points: 5
+  - id: ma-13 # deployment: Helm upgrade with new values
+    points: 7
+  - id: ma-14 # networking: Ingress with one host and two paths
+    points: 7
+  - id: ma-15 # environment: ResourceQuota and container resources
+    points: 6
+  - id: ma-16 # observability: container log and most restarted Pod
+    points: 4
+  - id: ma-17 # design: PVC on local-path mounted in a Pod
+    points: 4

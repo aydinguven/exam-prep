@@ -1,0 +1,130 @@
+# Application Deployment, part 1: deployment strategies and rolling updates.
+- id: dep-strategies-c01
+  competency: dep-strategies
+  front: Blue/green cut-over. Make Service shop send traffic only to Pods labelled app=shop,version=v2.
+  back: |
+    ```bash
+    kubectl set selector service shop 'app=shop,version=v2'
+    ```
+    This replaces the whole selector, so name every label.
+- id: dep-strategies-c02
+  competency: dep-strategies
+  front: Change only the version key in the selector of Service shop to v2 and keep its other keys.
+  back: |
+    ```bash
+    kubectl patch service shop -p '{"spec":{"selector":{"version":"v2"}}}'
+    ```
+- id: dep-strategies-c03
+  competency: dep-strategies
+  front: Generate a manifest for Deployment green (nginx:1.28, 3 replicas) so you can edit its labels before creating it.
+  back: |
+    ```bash
+    kubectl create deployment green --image=nginx:1.28 --replicas=3 --dry-run=client -o yaml > green.yaml
+    ```
+    Edit `spec.selector.matchLabels` and `spec.template.metadata.labels`. They must agree.
+- id: dep-strategies-c04
+  competency: dep-strategies
+  front: Write the Service selector for a canary. Stable Pods have app=web,track=stable and canary Pods have app=web,track=canary.
+  back: |
+    ```yaml
+    spec:
+      selector:
+        app: web
+    ```
+    Only the shared label. Adding `track` would shut one of the two out.
+- id: dep-strategies-c05
+  competency: dep-strategies
+  front: A canary must take 20 percent of 10 Pods in total. Set the replica counts of web-stable and web-canary.
+  back: |
+    ```bash
+    kubectl scale deployment web-stable --replicas=8
+    kubectl scale deployment web-canary --replicas=2
+    ```
+- id: dep-strategies-c06
+  competency: dep-strategies
+  front: List the Pods with their track label as an extra column.
+  back: |
+    ```bash
+    kubectl get pods -L track
+    ```
+    `--show-labels` prints all labels instead.
+- id: dep-strategies-c07
+  competency: dep-strategies
+  front: Switch Deployment ledger to the Recreate strategy with one command.
+  back: |
+    ```bash
+    kubectl patch deployment ledger -p '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}'
+    ```
+    Without `"rollingUpdate":null` the API server refuses the change.
+- id: dep-strategies-c08
+  competency: dep-strategies
+  front: Stop all traffic to the canary Deployment web-canary without deleting it.
+  back: |
+    ```bash
+    kubectl scale deployment web-canary --replicas=0
+    ```
+- id: dep-rolling-c01
+  competency: dep-rolling
+  front: Change the image of container app in Deployment web to nginx:1.28.
+  back: |
+    ```bash
+    kubectl set image deployment/web app=nginx:1.28
+    ```
+    The left side is the container name. Find it with `kubectl get deploy web -o wide`.
+- id: dep-rolling-c02
+  competency: dep-rolling
+  front: Wait until the rollout of Deployment web has finished.
+  back: |
+    ```bash
+    kubectl rollout status deployment/web
+    ```
+- id: dep-rolling-c03
+  competency: dep-rolling
+  front: Show the image and environment that revision 2 of Deployment web used.
+  back: |
+    ```bash
+    kubectl rollout history deployment/web --revision=2
+    ```
+- id: dep-rolling-c04
+  competency: dep-rolling
+  front: Make "upgrade to 1.28" appear in the CHANGE-CAUSE column for the current revision of Deployment web.
+  back: |
+    ```bash
+    kubectl annotate deployment web kubernetes.io/change-cause="upgrade to 1.28"
+    ```
+- id: dep-rolling-c05
+  competency: dep-rolling
+  front: Apply an image change and a resource change to Deployment web as a single rollout, using separate commands.
+  back: |
+    ```bash
+    kubectl rollout pause deployment/web
+    kubectl set image deployment/web app=nginx:1.28
+    kubectl set resources deployment/web --requests=cpu=100m
+    kubectl rollout resume deployment/web
+    ```
+- id: dep-rolling-c06
+  competency: dep-rolling
+  front: Replace all Pods of Deployment web without changing its spec, for example to pick up a changed ConfigMap.
+  back: |
+    ```bash
+    kubectl rollout restart deployment/web
+    ```
+- id: dep-rolling-c07
+  competency: dep-rolling
+  front: Write the strategy block for a rolling update that never drops below the desired Pod count and adds at most 1 extra Pod.
+  back: |
+    ```yaml
+    strategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxSurge: 1
+        maxUnavailable: 0
+    ```
+- id: dep-rolling-c08
+  competency: dep-rolling
+  front: Autoscale Deployment web between 2 and 6 replicas at 70 percent CPU.
+  back: |
+    ```bash
+    kubectl autoscale deployment web --min=2 --max=6 --cpu=70%
+    ```
+    Creates a HorizontalPodAutoscaler (`autoscaling/v2`). The Pods need a CPU request.

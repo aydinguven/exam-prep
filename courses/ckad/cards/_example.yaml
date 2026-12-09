@@ -1,0 +1,16 @@
+# Format reference for card files. Files starting with "_" are not loaded by the app.
+- id: dep-rolling-c01
+  competency: dep-rolling
+  front: Roll Deployment web back to the revision before the current one.
+  back: |
+    ```bash
+    kubectl rollout undo deployment/web
+    ```
+    A specific one: `--to-revision=2`. List them with `kubectl rollout history deployment/web`.
+- id: svc-services-c01
+  competency: svc-services
+  front: Show which Pod IPs Service api currently sends traffic to.
+  back: |
+    ```bash
+    kubectl get endpointslices -l kubernetes.io/service-name=api
+    ```

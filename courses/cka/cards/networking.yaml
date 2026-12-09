@@ -1,0 +1,301 @@
+# Speed cards for the domain "Services & Networking".
+- id: net-pods-c01
+  competency: net-pods
+  front: List all Pods in namespace shop with their IP addresses and the nodes they run on.
+  back: |
+    ```bash
+    kubectl -n shop get pods -o wide
+    ```
+- id: net-pods-c02
+  competency: net-pods
+  front: Print only the IP address of Pod web.
+  back: |
+    ```bash
+    kubectl get pod web -o jsonpath='{.status.podIP}'
+    ```
+- id: net-pods-c03
+  competency: net-pods
+  front: From a throwaway busybox Pod, fetch http://10.244.1.10:8080 with a 3 second timeout.
+  back: |
+    ```bash
+    kubectl run tmp --rm -it --restart=Never --image=busybox:1.36 -- \
+      wget -qO- -T 3 http://10.244.1.10:8080
+    ```
+- id: net-pods-c04
+  competency: net-pods
+  front: Which Pod spec field makes a Pod use the node's own network and IP address?
+  back: |
+    ```yaml
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+    ```
+    The second line keeps Service names resolvable.
+- id: net-pods-c05
+  competency: net-pods
+  front: Where on a node are the CNI plugin's configuration and binaries?
+  back: |
+    ```text
+    /etc/cni/net.d/     configuration
+    /opt/cni/bin/       binaries
+    ```
+- id: net-services-c01
+  competency: net-services
+  front: Expose Deployment web as ClusterIP Service web-svc on port 8080, forwarding to container port 80.
+  back: |
+    ```bash
+    kubectl expose deployment web --name=web-svc --port=8080 --target-port=80
+    ```
+- id: net-services-c02
+  competency: net-services
+  front: Expose Deployment web as a NodePort Service on port 80 and get YAML to which you can add a fixed nodePort.
+  back: |
+    ```bash
+    kubectl expose deployment web --type=NodePort --port=80 --dry-run=client -o yaml > svc.yaml
+    ```
+    Add `nodePort: 30080` under the port entry, then `kubectl apply -f svc.yaml`.
+- id: net-services-c03
+  competency: net-services
+  front: Create a headless Service db-hl with port 5432 for Deployment db.
+  back: |
+    ```bash
+    kubectl expose deployment db --name=db-hl --port=5432 --cluster-ip=None
+    ```
+- id: net-services-c04
+  competency: net-services
+  front: Show which Pod IPs are behind Service web-svc, using the current API.
+  back: |
+    ```bash
+    kubectl get endpointslices -l kubernetes.io/service-name=web-svc
+    ```
+- id: net-services-c05
+  competency: net-services
+  front: Change the existing Service web from ClusterIP to NodePort without deleting it.
+  back: |
+    ```bash
+    kubectl patch svc web -p '{"spec":{"type":"NodePort"}}'
+    ```
+    Or `kubectl edit svc web` and change `type:`.
+- id: net-dns-c01
+  competency: net-dns
+  front: Write the fully qualified DNS name of Service api in namespace shop.
+  back: |
+    ```text
+    api.shop.svc.cluster.local
+    ```
+- id: net-dns-c02
+  competency: net-dns
+  front: Look up a Service name from a throwaway busybox Pod.
+  back: |
+    ```bash
+    kubectl run tmp --rm -it --restart=Never --image=busybox:1.36 -- \
+      nslookup api.shop.svc.cluster.local
+    ```
+- id: net-dns-c03
+  competency: net-dns
+  front: Show the CoreDNS configuration (the Corefile).
+  back: |
+    ```bash
+    kubectl -n kube-system get configmap coredns -o yaml
+    ```
+- id: net-dns-c04
+  competency: net-dns
+  front: Make CoreDNS load an edited Corefile immediately and wait until it is done.
+  back: |
+    ```bash
+    kubectl -n kube-system rollout restart deployment coredns
+    kubectl -n kube-system rollout status deployment coredns
+    ```
+- id: net-dns-c05
+  competency: net-dns
+  front: Name the CoreDNS Deployment, its Service and the label on its Pods.
+  back: |
+    ```text
+    Deployment  coredns      (namespace kube-system)
+    Service     kube-dns
+    Pod label   k8s-app=kube-dns
+    ```
+    Logs: `kubectl -n kube-system logs -l k8s-app=kube-dns`
+- id: net-netpol-c01
+  competency: net-netpol
+  front: Write a NetworkPolicy that denies all incoming traffic to every Pod in namespace shop.
+  back: |
+    ```yaml
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: default-deny-ingress
+      namespace: shop
+    spec:
+      podSelector: {}
+      policyTypes:
+      - Ingress
+    ```
+- id: net-netpol-c02
+  competency: net-netpol
+  front: Write the ingress rule that allows Pods labelled app=frontend to connect on TCP 80.
+  back: |
+    ```yaml
+    ingress:
+    - from:
+      - podSelector:
+          matchLabels:
+            app: frontend
+      ports:
+      - protocol: TCP
+        port: 80
+    ```
+- id: net-netpol-c03
+  competency: net-netpol
+  front: Write the egress rule that keeps DNS working for Pods with an egress policy.
+  back: |
+    ```yaml
+    egress:
+    - ports:
+      - protocol: UDP
+        port: 53
+      - protocol: TCP
+        port: 53
+    ```
+- id: net-netpol-c04
+  competency: net-netpol
+  front: Write a from entry that means "Pods labelled app=api AND in a namespace labelled team=ops".
+  back: |
+    ```yaml
+    - from:
+      - namespaceSelector:
+          matchLabels:
+            team: ops
+        podSelector:
+          matchLabels:
+            app: api
+    ```
+    One list item, two selectors. A dash before `podSelector` would make it OR.
+- id: net-netpol-c05
+  competency: net-netpol
+  front: Which label lets a namespaceSelector pick the namespace named prod, and how do you list namespace labels?
+  back: |
+    ```yaml
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: prod
+    ```
+    `kubectl get ns --show-labels`
+- id: net-ingress-c01
+  competency: net-ingress
+  front: Create Ingress site (class traefik) sending site.example.test/app, as a Prefix path, to Service app on port 8080.
+  back: |
+    ```bash
+    kubectl create ingress site --class=traefik --rule="site.example.test/app*=app:8080"
+    ```
+    The trailing `*` gives `pathType: Prefix`.
+- id: net-ingress-c02
+  competency: net-ingress
+  front: Create Ingress shop for host shop.example.test, all paths to Service shop on port 80, with TLS from Secret shop-tls.
+  back: |
+    ```bash
+    kubectl create ingress shop --class=traefik --rule="shop.example.test/*=shop:80,tls=shop-tls"
+    ```
+- id: net-ingress-c03
+  competency: net-ingress
+  front: Write the tls block of an Ingress for host shop.example.test using Secret shop-tls.
+  back: |
+    ```yaml
+    spec:
+      tls:
+      - hosts:
+        - shop.example.test
+        secretName: shop-tls
+    ```
+- id: net-ingress-c04
+  competency: net-ingress
+  front: Create a TLS Secret named shop-tls from the files tls.crt and tls.key.
+  back: |
+    ```bash
+    kubectl create secret tls shop-tls --cert=tls.crt --key=tls.key
+    ```
+- id: net-ingress-c05
+  competency: net-ingress
+  front: List the IngressClasses, and name the Ingress field that selects one.
+  back: |
+    ```bash
+    kubectl get ingressclass
+    ```
+    Field: `spec.ingressClassName`
+- id: net-gateway-c01
+  competency: net-gateway
+  front: Write a Gateway web-gw with class traefik listening for HTTP on port 80.
+  back: |
+    ```yaml
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: Gateway
+    metadata:
+      name: web-gw
+    spec:
+      gatewayClassName: traefik
+      listeners:
+      - name: http
+        protocol: HTTP
+        port: 80
+    ```
+- id: net-gateway-c02
+  competency: net-gateway
+  front: Write an HTTPRoute web-route on Gateway web-gw for host web.example.test, sending everything to Service web on port 80.
+  back: |
+    ```yaml
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: web-route
+    spec:
+      parentRefs:
+      - name: web-gw
+      hostnames:
+      - web.example.test
+      rules:
+      - backendRefs:
+        - name: web
+          port: 80
+    ```
+- id: net-gateway-c03
+  competency: net-gateway
+  front: Write the backendRefs of an HTTPRoute rule that sends 90% to app-v1 and 10% to app-v2, both on port 80.
+  back: |
+    ```yaml
+    backendRefs:
+    - name: app-v1
+      port: 80
+      weight: 90
+    - name: app-v2
+      port: 80
+      weight: 10
+    ```
+- id: net-gateway-c04
+  competency: net-gateway
+  front: Write the HTTPRoute rule that matches the path prefix /api and sends it to Service api on port 8080.
+  back: |
+    ```yaml
+    rules:
+    - matches:
+      - path:
+          type: PathPrefix
+          value: /api
+      backendRefs:
+      - name: api
+        port: 8080
+    ```
+- id: net-gateway-c05
+  competency: net-gateway
+  front: Write a Gateway listener for HTTPS on port 443 that terminates TLS with Secret shop-tls.
+  back: |
+    ```yaml
+    listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+        - kind: Secret
+          name: shop-tls
+    ```

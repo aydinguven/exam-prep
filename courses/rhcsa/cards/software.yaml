@@ -1,0 +1,117 @@
+- id: sw-rpm-c01
+  competency: sw-rpm
+  front: Define the enabled repository apps at http://server.example.com/repo/AppStream with signature checking off.
+  back: |
+    ```bash
+    sudo tee /etc/yum.repos.d/apps.repo <<'EOF'
+    [apps]
+    name=Apps
+    baseurl=http://server.example.com/repo/AppStream
+    enabled=1
+    gpgcheck=0
+    EOF
+    ```
+- id: sw-rpm-c02
+  competency: sw-rpm
+  front: List the enabled repositories, then all repositories including the disabled ones.
+  back: |
+    ```bash
+    dnf repolist
+    dnf repolist --all
+    ```
+- id: sw-rpm-c03
+  competency: sw-rpm
+  front: Find out which package in the repositories ships the file /usr/bin/semanage.
+  back: |
+    ```bash
+    dnf provides /usr/bin/semanage
+    ```
+- id: sw-rpm-c04
+  competency: sw-rpm
+  front: Find out which installed package owns the file /etc/chrony.conf.
+  back: |
+    ```bash
+    rpm -qf /etc/chrony.conf
+    ```
+- id: sw-rpm-c05
+  competency: sw-rpm
+  front: List only the configuration files of the installed package chrony.
+  back: |
+    ```bash
+    rpm -qc chrony
+    ```
+    `-ql` lists every file, `-qd` the documentation.
+- id: sw-rpm-c06
+  competency: sw-rpm
+  front: Install the package file tool-1.0.rpm from the current directory, with its dependencies from the repositories.
+  back: |
+    ```bash
+    sudo dnf install -y ./tool-1.0.rpm
+    ```
+- id: sw-rpm-c07
+  competency: sw-rpm
+  front: After repairing a repository file, discard the cached metadata and list the packages the repository apps offers.
+  back: |
+    ```bash
+    sudo dnf clean all
+    dnf --repo apps list --available
+    ```
+- id: sw-flatpak-c01
+  competency: sw-flatpak
+  front: Add Flathub (https://dl.flathub.org/repo/flathub.flatpakrepo) as a system-wide remote named flathub.
+  back: |
+    ```bash
+    sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    ```
+- id: sw-flatpak-c02
+  competency: sw-flatpak
+  front: Show the configured Flatpak remotes with their URLs.
+  back: |
+    ```bash
+    flatpak remotes --show-details
+    ```
+- id: sw-flatpak-c03
+  competency: sw-flatpak
+  front: List the applications, without runtimes, that the remote flathub offers.
+  back: |
+    ```bash
+    flatpak remote-ls flathub --app
+    ```
+- id: sw-flatpak-c04
+  competency: sw-flatpak
+  front: Install the application io.mpv.Mpv from the remote flathub for all users, without being asked questions.
+  back: |
+    ```bash
+    sudo flatpak install -y flathub io.mpv.Mpv
+    ```
+- id: sw-flatpak-c05
+  competency: sw-flatpak
+  front: List the installed Flatpak applications only, with the remote they came from.
+  back: |
+    ```bash
+    flatpak list --app --columns=application,origin
+    ```
+- id: sw-flatpak-c06
+  competency: sw-flatpak
+  front: Remove the application io.mpv.Mpv and then the runtimes that nothing needs any more.
+  back: |
+    ```bash
+    sudo flatpak uninstall -y io.mpv.Mpv
+    sudo flatpak uninstall -y --unused
+    ```
+- id: sw-flatpak-c07
+  competency: sw-flatpak
+  front: Remove the system-wide remote flathub.
+  back: |
+    ```bash
+    sudo flatpak remote-delete flathub
+    ```
+    It refuses while applications from that remote are installed.
+- id: sw-flatpak-c08
+  competency: sw-flatpak
+  front: Add the remote flathub only for your own account instead of system-wide.
+  back: |
+    ```bash
+    flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    ```
+    No `sudo`, or it lands in the home directory of root.

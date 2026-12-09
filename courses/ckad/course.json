@@ -1,0 +1,175 @@
+{
+  "id": "ckad",
+  "name": "CKAD Trainer",
+  "certification": "Certified Kubernetes Application Developer",
+  "curriculumNote": "CKAD curriculum for Kubernetes v1.37, as published by the Linux Foundation (checked 2026-12-07).",
+  "exam": {
+    "k8sVersion": "1.37",
+    "minutes": 120,
+    "passMark": 66,
+    "tasksRange": "15-20"
+  },
+  "cli": {
+    "cmd": "ckad",
+    "code": "CKAD",
+    "remoteLabDir": "ckad-lab",
+    "examTaskPrefix": "m",
+    "sshKeys": [
+      "ckad_lab",
+      "cka_lab"
+    ]
+  },
+  "lab": {
+    "ipCp1": "192.168.1.211",
+    "ipW1": "192.168.1.212",
+    "ipW2": "192.168.1.213",
+    "idTemplate": "9010",
+    "idCp1": "211",
+    "idW1": "212",
+    "idW2": "213"
+  },
+  "userBuildsCluster": false,
+  "clusterGuide": "cluster",
+  "sharesLabWith": "cka",
+  "review": {
+    "tasksNeverTouchNodes": true
+  },
+  "docs": {
+    "hosts": [
+      "kubernetes.io",
+      "helm.sh"
+    ],
+    "allowed": [
+      "^https://kubernetes\\.io/(docs|blog)/",
+      "^https://helm\\.sh/docs"
+    ]
+  },
+  "guides": [
+    {
+      "id": "lab-setup",
+      "label": "Lab setup"
+    },
+    {
+      "id": "cluster",
+      "label": "Cluster and add-ons"
+    },
+    {
+      "id": "exam-day",
+      "label": "Exam day"
+    }
+  ],
+  "domains": [
+    {
+      "id": "foundations",
+      "title": "Foundations",
+      "short": "Foundations",
+      "weight": 0,
+      "competencies": [
+        { "id": "base-arch", "title": "How a cluster runs your application" },
+        { "id": "base-kubectl", "title": "kubectl fluency" },
+        { "id": "base-yaml", "title": "YAML and vim speed" },
+        { "id": "base-objects", "title": "Core objects: Pods, labels and namespaces" }
+      ]
+    },
+    {
+      "id": "design",
+      "title": "Application Design and Build",
+      "short": "Design and build",
+      "weight": 20,
+      "competencies": [
+        { "id": "des-images", "title": "Define, build and modify container images" },
+        { "id": "des-workloads", "title": "Choose and use the right workload resource (Deployment, DaemonSet, CronJob, etc.)" },
+        { "id": "des-multi", "title": "Understand multi-container Pod design patterns (e.g. sidecar, init and others)" },
+        { "id": "des-volumes", "title": "Utilize persistent and ephemeral volumes" }
+      ]
+    },
+    {
+      "id": "deployment",
+      "title": "Application Deployment",
+      "short": "Deployment",
+      "weight": 20,
+      "competencies": [
+        { "id": "dep-strategies", "title": "Use Kubernetes primitives to implement common deployment strategies (e.g. blue/green or canary)" },
+        { "id": "dep-rolling", "title": "Understand Deployments and how to perform rolling updates" },
+        { "id": "dep-helm", "title": "Use the Helm package manager to deploy existing packages" },
+        { "id": "dep-kustomize", "title": "Kustomize" }
+      ]
+    },
+    {
+      "id": "observability",
+      "title": "Application Observability and Maintenance",
+      "short": "Observability",
+      "weight": 15,
+      "competencies": [
+        { "id": "obs-deprecations", "title": "Understand API deprecations" },
+        { "id": "obs-probes", "title": "Implement probes and health checks" },
+        { "id": "obs-monitor", "title": "Use built-in CLI tools to monitor Kubernetes applications" },
+        { "id": "obs-logs", "title": "Utilize container logs" },
+        { "id": "obs-debug", "title": "Debugging in Kubernetes" }
+      ]
+    },
+    {
+      "id": "environment",
+      "title": "Application Environment, Configuration and Security",
+      "short": "Config and security",
+      "weight": 25,
+      "competencies": [
+        { "id": "env-crd", "title": "Discover and use resources that extend Kubernetes (CRD, Operators)" },
+        { "id": "env-authz", "title": "Understand authentication, authorization and admission control" },
+        { "id": "env-quotas", "title": "Understand requests, limits, quotas" },
+        { "id": "env-config", "title": "Understand ConfigMaps" },
+        { "id": "env-resources", "title": "Define resource requirements" },
+        { "id": "env-secrets", "title": "Create & consume Secrets" },
+        { "id": "env-sa", "title": "Understand ServiceAccounts" },
+        { "id": "env-security", "title": "Understand Application Security (SecurityContexts, Capabilities, etc.)" }
+      ]
+    },
+    {
+      "id": "networking",
+      "title": "Services and Networking",
+      "short": "Networking",
+      "weight": 20,
+      "competencies": [
+        { "id": "svc-netpol", "title": "Demonstrate basic understanding of NetworkPolicies" },
+        { "id": "svc-services", "title": "Provide and troubleshoot access to applications via services" },
+        { "id": "svc-ingress", "title": "Use Ingress rules to expose applications" }
+      ]
+    }
+  ],
+  "plan": {
+    "note": "Order follows the curriculum; debugging comes last because it builds on everything else.",
+    "days": [
+      { "title": "Set up the lab; how a cluster runs your application", "lessonsOnly": ["base-arch"],"guides": ["lab-setup", "cluster"] },
+      { "title": "kubectl fluency and YAML speed", "competencies": ["base-kubectl", "base-yaml"] },
+      { "title": "Core objects; choosing a workload resource", "competencies": ["base-objects", "des-workloads"] },
+      { "title": "Container images", "competencies": ["des-images"] },
+      { "title": "Multi-container Pods", "competencies": ["des-multi"] },
+      { "title": "Volumes", "competencies": ["des-volumes"] },
+      { "title": "Deployments and rolling updates", "competencies": ["dep-rolling"],"review": "Redo any task from this week that you did not pass." },
+      { "title": "Blue/green and canary", "competencies": ["dep-strategies"] },
+      { "title": "Helm", "competencies": ["dep-helm"] },
+      { "title": "Kustomize", "competencies": ["dep-kustomize"] },
+      { "title": "ConfigMaps and Secrets", "competencies": ["env-config", "env-secrets"] },
+      { "title": "Resource requirements, limits and quotas", "competencies": ["env-resources", "env-quotas"] },
+      { "title": "ServiceAccounts, authorization and admission", "competencies": ["env-sa", "env-authz"] },
+      { "title": "Application security", "competencies": ["env-security"] },
+      { "title": "Custom resources; API deprecations", "competencies": ["env-crd", "obs-deprecations"] },
+      { "title": "Services", "competencies": ["svc-services"] },
+      { "title": "Ingress", "competencies": ["svc-ingress"] },
+      { "title": "Network Policies", "competencies": ["svc-netpol"] },
+      { "title": "Probes and health checks", "competencies": ["obs-probes"] },
+      { "title": "Logs and monitoring", "competencies": ["obs-logs", "obs-monitor"] },
+      { "title": "Debugging", "competencies": ["obs-debug"] },
+      { "title": "Debugging under time pressure", "review": "Redo every troubleshooting task you have not passed cleanly, against the clock." },
+      { "title": "Mock exam A", "exam": "exam-a", "guides": ["exam-day"] },
+      { "title": "Repair weak areas", "reviewId": "repair-exam-a", "review": "Go through every task you lost points on in mock exam A, then redo it from scratch." },
+      { "title": "Weakest domain", "review": "Open the dashboard, pick the domain with the lowest readiness and clear its open tasks." },
+      { "title": "Second weakest domain", "review": "Same again for the next weakest domain. Aim to finish each task inside its time budget." },
+      { "title": "Speed day", "review": "Redo ten passed tasks at random and try to beat your previous times." },
+      { "title": "Mock exam B", "exam": "exam-b" },
+      { "title": "Repair weak areas", "reviewId": "repair-exam-b", "review": "Go through every task you lost points on in mock exam B, then redo it." },
+      { "title": "Light review", "review": "Speed cards only. Read the exam-day page again. Stop early.", "guides": ["exam-day"] },
+      { "title": "Exam day", "guides": ["exam-day"] }
+    ]
+  }
+}

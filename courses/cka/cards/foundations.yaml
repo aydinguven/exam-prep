@@ -1,0 +1,231 @@
+- id: f-arch-c01
+  competency: f-arch
+  front: List the control plane static Pod manifests on a kubeadm control plane node.
+  back: |
+    ```bash
+    ls /etc/kubernetes/manifests/
+    ```
+    The kubelet starts every YAML file in this directory as a static Pod: `etcd`, `kube-apiserver`, `kube-controller-manager`, `kube-scheduler`.
+- id: f-kubectl-c01
+  competency: f-kubectl
+  front: Make namespace shop the default for all following kubectl commands.
+  back: |
+    ```bash
+    kubectl config set-context --current --namespace=shop
+    ```
+- id: f-kubectl-c02
+  competency: f-kubectl
+  front: Create a Pod named web with image nginx:1.27, labels app=web and tier=front, and env variable MODE=demo.
+  back: |
+    ```bash
+    kubectl run web --image=nginx:1.27 --labels=app=web,tier=front --env=MODE=demo
+    ```
+- id: f-kubectl-c03
+  competency: f-kubectl
+  front: Write a manifest for a Deployment web (nginx:1.27, 3 replicas) to web.yaml without creating it.
+  back: |
+    ```bash
+    kubectl create deployment web --image=nginx:1.27 --replicas=3 --dry-run=client -o yaml > web.yaml
+    ```
+- id: f-kubectl-c04
+  competency: f-kubectl
+  front: Create a Service web-svc for Deployment web that listens on 8080 and forwards to container port 80.
+  back: |
+    ```bash
+    kubectl expose deployment web --name=web-svc --port=8080 --target-port=80
+    ```
+    Add `--type=NodePort` for a NodePort Service.
+- id: f-kubectl-c05
+  competency: f-kubectl
+  front: Run a throwaway busybox Pod that fetches http://web and is deleted afterwards.
+  back: |
+    ```bash
+    kubectl run tmp --image=busybox:1.36 --rm -it --restart=Never -- wget -qO- http://web
+    ```
+- id: f-kubectl-c06
+  competency: f-kubectl
+  front: Change the image of container nginx in Deployment web to nginx:1.28.
+  back: |
+    ```bash
+    kubectl set image deployment/web nginx=nginx:1.28
+    ```
+- id: f-kubectl-c07
+  competency: f-kubectl
+  front: Create a CronJob named tick that runs the command date in busybox:1.36 every 5 minutes.
+  back: |
+    ```bash
+    kubectl create cronjob tick --image=busybox:1.36 --schedule='*/5 * * * *' -- date
+    ```
+- id: f-kubectl-c08
+  competency: f-kubectl
+  front: Print only the name of the node on which Pod web runs.
+  back: |
+    ```bash
+    kubectl get pod web -o jsonpath='{.spec.nodeName}'
+    ```
+- id: f-kubectl-c09
+  competency: f-kubectl
+  front: List Pods as a table with two columns of your own, the Pod name and the image of the first container.
+  back: |
+    ```bash
+    kubectl get pods -o custom-columns=NAME:.metadata.name,IMAGE:.spec.containers[0].image
+    ```
+    Add `--no-headers` to drop the header line.
+- id: f-kubectl-c10
+  competency: f-kubectl
+  front: List the Pods of all namespaces, oldest first.
+  back: |
+    ```bash
+    kubectl get pods -A --sort-by=.metadata.creationTimestamp
+    ```
+- id: f-kubectl-c11
+  competency: f-kubectl
+  front: Show every field name that can appear under a Pod's spec, as a tree.
+  back: |
+    ```bash
+    kubectl explain pod.spec --recursive | less
+    ```
+    For one field with its description: `kubectl explain pod.spec.containers.livenessProbe`.
+- id: f-kubectl-c12
+  competency: f-kubectl
+  front: Replace a running Pod with the edited manifest pod.yaml in one command.
+  back: |
+    ```bash
+    kubectl replace --force -f pod.yaml
+    ```
+    Deletes the Pod and creates it again from the file.
+- id: f-kubectl-c13
+  competency: f-kubectl
+  front: Put the taint dedicated=db with effect NoSchedule on node w1, then remove it again.
+  back: |
+    ```bash
+    kubectl taint nodes w1 dedicated=db:NoSchedule
+    kubectl taint nodes w1 dedicated=db:NoSchedule-
+    ```
+- id: f-yaml-c01
+  competency: f-yaml
+  front: Write the three .vimrc lines that make vim safe for YAML.
+  back: |
+    ```text
+    set expandtab
+    set tabstop=2
+    set shiftwidth=2
+    ```
+- id: f-yaml-c02
+  competency: f-yaml
+  front: In vim, indent five lines one level to the right, starting at the cursor line.
+  back: |
+    ```text
+    V 4j >
+    ```
+    `V` selects whole lines, `4j` extends the selection four lines down, `>` indents by `shiftwidth`. Press `.` to indent once more, `<` to go left.
+- id: f-yaml-c03
+  competency: f-yaml
+  front: In vim, paste a block from the docs without the indentation running away.
+  back: |
+    ```text
+    :set paste
+    i   (paste)   Esc
+    :set nopaste
+    ```
+- id: f-yaml-c04
+  competency: f-yaml
+  front: Name the apiVersion of Pod, Deployment and CronJob.
+  back: |
+    ```text
+    Pod         v1
+    Deployment  apps/v1
+    CronJob     batch/v1
+    ```
+    Look any type up with `kubectl api-resources | grep -i <kind>`.
+- id: f-yaml-c05
+  competency: f-yaml
+  front: Check that manifest app.yaml is valid, including field names and types, without creating anything.
+  back: |
+    ```bash
+    kubectl apply -f app.yaml --dry-run=server
+    ```
+- id: f-objects-c01
+  competency: f-objects
+  front: Show the Pod IPs that Service web currently sends traffic to.
+  back: |
+    ```bash
+    kubectl get endpointslices -l kubernetes.io/service-name=web
+    ```
+    No addresses means the selector matches no ready Pod.
+- id: f-objects-c02
+  competency: f-objects
+  front: Create a ConfigMap app-cfg with the key COLOR set to blue.
+  back: |
+    ```bash
+    kubectl create configmap app-cfg --from-literal=COLOR=blue
+    ```
+- id: f-objects-c03
+  competency: f-objects
+  front: Create a Secret named db with the key password set to s3cret, then print the decoded value.
+  back: |
+    ```bash
+    kubectl create secret generic db --from-literal=password=s3cret
+    kubectl get secret db -o jsonpath='{.data.password}' | base64 -d
+    ```
+- id: f-objects-c04
+  competency: f-objects
+  front: Remove the label tier from Pod web.
+  back: |
+    ```bash
+    kubectl label pod web tier-
+    ```
+- id: f-linux-c01
+  competency: f-linux
+  front: Start the kubelet now and make it start at every boot, in one command.
+  back: |
+    ```bash
+    sudo systemctl enable --now kubelet
+    ```
+- id: f-linux-c02
+  competency: f-linux
+  front: Print the kubelet's systemd unit file together with all its drop-in files.
+  back: |
+    ```bash
+    systemctl cat kubelet
+    ```
+- id: f-linux-c03
+  competency: f-linux
+  front: Apply a change you made to a systemd unit file of the kubelet.
+  back: |
+    ```bash
+    sudo systemctl daemon-reload
+    sudo systemctl restart kubelet
+    ```
+- id: f-linux-c04
+  competency: f-linux
+  front: Show the containerd log of the last 10 minutes without a pager.
+  back: |
+    ```bash
+    sudo journalctl -u containerd --since "10 min ago" --no-pager
+    ```
+- id: f-linux-c05
+  competency: f-linux
+  front: On a node, list all containers including exited ones, then show the last 20 log lines of one.
+  back: |
+    ```bash
+    sudo crictl ps -a
+    sudo crictl logs --tail=20 <container-id>
+    ```
+- id: f-linux-c06
+  competency: f-linux
+  front: Show which process listens on which TCP port on this machine.
+  back: |
+    ```bash
+    sudo ss -tlnp
+    ```
+- id: f-linux-c07
+  competency: f-linux
+  front: Install kubeadm at exactly version 1.37.3-1.1 and protect it from automatic upgrades.
+  back: |
+    ```bash
+    sudo apt-mark unhold kubeadm
+    sudo apt-get update && sudo apt-get install -y kubeadm=1.37.3-1.1
+    sudo apt-mark hold kubeadm
+    ```
+    List available versions with `apt-cache madison kubeadm`.

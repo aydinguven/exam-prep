@@ -1,0 +1,192 @@
+{
+  "id": "rhcsa",
+  "name": "RHCSA Trainer",
+  "certification": "Red Hat Certified System Administrator (EX200)",
+  "curriculumNote": "EX200 objectives for Red Hat Enterprise Linux 10, as published on redhat.com (checked 2026-12-09). Red Hat publishes no domain weights and no pass mark: the equal weights and the 70% mark here are this app's own, 70% being the figure commonly reported (210 of 300).",
+  "exam": {
+    "basis": "RHEL 10",
+    "minutes": 180,
+    "passMark": 70,
+    "tasksRange": "an unpublished number of"
+  },
+  "cli": {
+    "cmd": "rhcsa",
+    "code": "RHCSA",
+    "remoteLabDir": "rhcsa-lab",
+    "examTaskPrefix": "q",
+    "sshKeys": ["rhcsa_lab"]
+  },
+  "kubernetes": false,
+  "lab": {
+    "ipCp1": "192.168.1.221",
+    "ipW1": "192.168.1.222",
+    "ipW2": "192.168.1.223",
+    "idTemplate": "9020",
+    "idCp1": "221",
+    "idW1": "222",
+    "idW2": "223",
+    "extraDisks": [10, 10],
+    "os": {
+      "id": "rhel",
+      "version": "10",
+      "family": "RHEL 10, Rocky Linux 10 or AlmaLinux 10",
+      "user": "student",
+      "ownUser": true,
+      "hostsFamily": "redhat",
+      "variants": [
+        {
+          "key": "almalinux",
+          "name": "AlmaLinux 10",
+          "slug": "almalinux-10",
+          "images": {
+            "qcow2": "https://repo.almalinux.org/almalinux/10/cloud/x86_64/images/AlmaLinux-10-GenericCloud-latest.x86_64.qcow2"
+          }
+        },
+        {
+          "key": "rocky",
+          "name": "Rocky Linux 10",
+          "slug": "rocky-10",
+          "images": {
+            "qcow2": "https://dl.rockylinux.org/pub/rocky/10/images/x86_64/Rocky-10-GenericCloud-Base.latest.x86_64.qcow2"
+          }
+        },
+        { "key": "rhel", "name": "Red Hat Enterprise Linux 10", "slug": "rhel-10", "ownImage": true }
+      ]
+    }
+  },
+  "userBuildsCluster": false,
+  "clusterGuide": "lab-tools",
+  "docs": {
+    "offline": true,
+    "hosts": ["docs.redhat.com"],
+    "allowed": ["^https://docs\\.redhat\\.com/", "^https://www\\.redhat\\.com/en/services/training/"]
+  },
+  "guides": [
+    { "id": "lab-setup", "label": "Lab setup" },
+    { "id": "lab-tools", "label": "Lab tools" },
+    { "id": "exam-day", "label": "Exam day" }
+  ],
+  "domains": [
+    {
+      "id": "tools",
+      "title": "Understand and use essential tools",
+      "short": "Essential tools",
+      "weight": 10,
+      "competencies": [
+        { "id": "tool-shell", "title": "Shell, redirection, grep and the system documentation" },
+        { "id": "tool-files", "title": "Files, links, archives and permissions" }
+      ]
+    },
+    {
+      "id": "software",
+      "title": "Manage software",
+      "short": "Software",
+      "weight": 10,
+      "competencies": [
+        { "id": "sw-rpm", "title": "RPM repositories and packages" },
+        { "id": "sw-flatpak", "title": "Flatpak repositories and packages" }
+      ]
+    },
+    {
+      "id": "scripts",
+      "title": "Create simple shell scripts",
+      "short": "Shell scripts",
+      "weight": 10,
+      "competencies": [{ "id": "sh-scripts", "title": "Conditions, loops, arguments and command output in scripts" }]
+    },
+    {
+      "id": "operate",
+      "title": "Operate running systems",
+      "short": "Running systems",
+      "weight": 10,
+      "competencies": [
+        { "id": "run-boot", "title": "Boot, targets and getting into a system at boot" },
+        { "id": "run-proc", "title": "Processes, scheduling priority and tuning profiles" },
+        { "id": "run-logs", "title": "Logs, journals, services and secure file transfer" }
+      ]
+    },
+    {
+      "id": "storage",
+      "title": "Configure local storage",
+      "short": "Local storage",
+      "weight": 10,
+      "competencies": [
+        { "id": "disk-part", "title": "GPT partitions, swap and mounting at boot" },
+        { "id": "disk-lvm", "title": "Physical volumes, volume groups and logical volumes" }
+      ]
+    },
+    {
+      "id": "filesystems",
+      "title": "Create and configure file systems",
+      "short": "File systems",
+      "weight": 10,
+      "competencies": [
+        { "id": "fs-local", "title": "VFAT, ext4 and XFS; extending logical volumes; permission problems" },
+        { "id": "fs-nfs", "title": "NFS mounts and autofs" }
+      ]
+    },
+    {
+      "id": "deploy",
+      "title": "Deploy, configure, and maintain systems",
+      "short": "Maintain systems",
+      "weight": 10,
+      "competencies": [
+        { "id": "sys-sched", "title": "Scheduling with at, cron and systemd timers" },
+        { "id": "sys-services", "title": "Services at boot, default target, time service and the bootloader" }
+      ]
+    },
+    {
+      "id": "networking",
+      "title": "Manage basic networking",
+      "short": "Networking",
+      "weight": 10,
+      "competencies": [
+        { "id": "nw-ip", "title": "IPv4 and IPv6 addresses and hostname resolution" },
+        { "id": "nw-firewall", "title": "Restrict network access with firewalld" }
+      ]
+    },
+    {
+      "id": "users",
+      "title": "Manage users and groups",
+      "short": "Users and groups",
+      "weight": 10,
+      "competencies": [
+        { "id": "usr-accounts", "title": "Local users, groups and password aging" },
+        { "id": "usr-sudo", "title": "Privileged access with sudo" }
+      ]
+    },
+    {
+      "id": "security",
+      "title": "Manage security",
+      "short": "Security",
+      "weight": 10,
+      "competencies": [
+        { "id": "sec-ssh", "title": "SSH keys and default file permissions" },
+        { "id": "sec-selinux", "title": "SELinux modes, contexts, port labels and Booleans" }
+      ]
+    }
+  ],
+  "plan": {
+    "note": "Order follows the exam objectives, with storage in the middle while you are fresh and SELinux last because it shows up in every other topic.",
+    "days": [
+      { "title": "Create the lab VMs; shell and documentation", "competencies": ["tool-shell"], "guides": ["lab-setup", "lab-tools"] },
+      { "title": "Files, links, archives and permissions", "competencies": ["tool-files"] },
+      { "title": "Users, groups and sudo", "competencies": ["usr-accounts", "usr-sudo"] },
+      { "title": "RPM and Flatpak software", "competencies": ["sw-rpm", "sw-flatpak"] },
+      { "title": "Shell scripts", "competencies": ["sh-scripts"] },
+      { "title": "Boot and targets; processes and tuning", "competencies": ["run-boot", "run-proc"] },
+      {
+        "title": "Logs, services and file transfer",
+        "competencies": ["run-logs"],
+        "review": "Redo any task from this week that you did not pass."
+      },
+      { "title": "Partitions and swap", "competencies": ["disk-part"] },
+      { "title": "LVM", "competencies": ["disk-lvm"] },
+      { "title": "File systems; NFS and autofs", "competencies": ["fs-local", "fs-nfs"] },
+      { "title": "Scheduling; services, time and the bootloader", "competencies": ["sys-sched", "sys-services"] },
+      { "title": "Addresses, name resolution and the firewall", "competencies": ["nw-ip", "nw-firewall"] },
+      { "title": "SSH keys, umask and SELinux", "competencies": ["sec-ssh", "sec-selinux"] },
+      { "title": "Mock exam A", "exam": "exam-a", "guides": ["exam-day"] }
+    ]
+  }
+}

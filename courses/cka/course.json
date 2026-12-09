@@ -1,0 +1,174 @@
+{
+  "id": "cka",
+  "name": "CKA Trainer",
+  "certification": "Certified Kubernetes Administrator",
+  "curriculumNote": "CKA curriculum for Kubernetes v1.37, as published by the Linux Foundation (checked 2026-12-07).",
+  "exam": {
+    "k8sVersion": "1.37",
+    "minutes": 120,
+    "passMark": 66,
+    "tasksRange": "15-20"
+  },
+  "cli": {
+    "cmd": "cka",
+    "code": "CKA",
+    "remoteLabDir": "lab",
+    "examTaskPrefix": "x",
+    "sshKeys": [
+      "cka_lab"
+    ]
+  },
+  "lab": {
+    "ipCp1": "192.168.1.201",
+    "ipW1": "192.168.1.202",
+    "ipW2": "192.168.1.203",
+    "idTemplate": "9000",
+    "idCp1": "201",
+    "idW1": "202",
+    "idW2": "203"
+  },
+  "userBuildsCluster": true,
+  "clusterGuide": "build-cluster",
+  "docs": {
+    "hosts": [
+      "kubernetes.io",
+      "helm.sh",
+      "gateway-api.sigs.k8s.io"
+    ],
+    "allowed": [
+      "^https://kubernetes\\.io/(docs|blog)/",
+      "^https://helm\\.sh/docs",
+      "^https://gateway-api\\.sigs\\.k8s\\.io"
+    ]
+  },
+  "guides": [
+    {
+      "id": "lab-setup",
+      "label": "Lab setup"
+    },
+    {
+      "id": "build-cluster",
+      "label": "Build the cluster"
+    },
+    {
+      "id": "exam-day",
+      "label": "Exam day"
+    }
+  ],
+  "domains": [
+    {
+      "id": "foundations",
+      "title": "Foundations",
+      "short": "Foundations",
+      "weight": 0,
+      "competencies": [
+        { "id": "f-arch", "title": "How a cluster works" },
+        { "id": "f-kubectl", "title": "kubectl fluency" },
+        { "id": "f-yaml", "title": "YAML and vim speed" },
+        { "id": "f-objects", "title": "Core objects" },
+        { "id": "f-linux", "title": "Linux admin basics for nodes" }
+      ]
+    },
+    {
+      "id": "troubleshooting",
+      "title": "Troubleshooting",
+      "short": "Troubleshooting",
+      "weight": 30,
+      "competencies": [
+        { "id": "ts-nodes", "title": "Troubleshoot clusters and nodes" },
+        { "id": "ts-components", "title": "Troubleshoot cluster components" },
+        { "id": "ts-monitor", "title": "Monitor cluster and application resource usage" },
+        { "id": "ts-logs", "title": "Manage and evaluate container output streams" },
+        { "id": "ts-network", "title": "Troubleshoot services and networking" }
+      ]
+    },
+    {
+      "id": "architecture",
+      "title": "Cluster Architecture, Installation & Configuration",
+      "short": "Cluster architecture",
+      "weight": 25,
+      "competencies": [
+        { "id": "arch-rbac", "title": "Manage role based access control (RBAC)" },
+        { "id": "arch-infra", "title": "Prepare underlying infrastructure for installing a Kubernetes cluster" },
+        { "id": "arch-kubeadm", "title": "Create and manage Kubernetes clusters using kubeadm" },
+        { "id": "arch-lifecycle", "title": "Manage the lifecycle of Kubernetes clusters" },
+        { "id": "arch-ha", "title": "Implement and configure a highly-available control plane" },
+        { "id": "arch-helm-kustomize", "title": "Use Helm and Kustomize to install cluster components" },
+        { "id": "arch-interfaces", "title": "Understand extension interfaces (CNI, CSI, CRI, etc.)" },
+        { "id": "arch-crd", "title": "Understand CRDs, install and configure operators" }
+      ]
+    },
+    {
+      "id": "networking",
+      "title": "Services & Networking",
+      "short": "Networking",
+      "weight": 20,
+      "competencies": [
+        { "id": "net-pods", "title": "Understand connectivity between Pods" },
+        { "id": "net-netpol", "title": "Define and enforce Network Policies" },
+        { "id": "net-services", "title": "Use ClusterIP, NodePort, LoadBalancer service types and endpoints" },
+        { "id": "net-gateway", "title": "Use the Gateway API to manage Ingress traffic" },
+        { "id": "net-ingress", "title": "Know how to use Ingress controllers and Ingress resources" },
+        { "id": "net-dns", "title": "Understand and use CoreDNS" }
+      ]
+    },
+    {
+      "id": "workloads",
+      "title": "Workloads & Scheduling",
+      "short": "Workloads",
+      "weight": 15,
+      "competencies": [
+        { "id": "work-deploy", "title": "Understand application deployments and how to perform rolling update and rollbacks" },
+        { "id": "work-config", "title": "Use ConfigMaps and Secrets to configure applications" },
+        { "id": "work-autoscale", "title": "Configure workload autoscaling" },
+        { "id": "work-selfheal", "title": "Understand the primitives used to create robust, self-healing, application deployments" },
+        { "id": "work-scheduling", "title": "Configure Pod admission and scheduling (limits, node affinity, etc.)" }
+      ]
+    },
+    {
+      "id": "storage",
+      "title": "Storage",
+      "short": "Storage",
+      "weight": 10,
+      "competencies": [
+        { "id": "stor-sc", "title": "Implement storage classes and dynamic volume provisioning" },
+        { "id": "stor-volumes", "title": "Configure volume types, access modes and reclaim policies" },
+        { "id": "stor-pvc", "title": "Manage persistent volumes and persistent volume claims" }
+      ]
+    }
+  ],
+  "plan": {
+    "note": "Order follows exam weight; troubleshooting comes last because it builds on everything else.",
+    "days": [
+      { "title": "Create the lab VMs; how a cluster works", "lessonsOnly": ["f-arch", "f-linux"],"guides": ["lab-setup"] },
+      { "title": "Build your cluster with kubeadm", "competencies": ["arch-infra", "arch-kubeadm"],"guides": ["build-cluster"] },
+      { "title": "kubectl fluency, YAML speed, core objects", "competencies": ["f-kubectl", "f-yaml", "f-objects"],"tasksOnly": ["f-linux"] },
+      { "title": "Deployments and configuration", "competencies": ["work-deploy", "work-config"] },
+      { "title": "Self-healing, scheduling, autoscaling", "competencies": ["work-selfheal", "work-scheduling", "work-autoscale"] },
+      { "title": "Pod networking and Services", "competencies": ["net-pods", "net-services"] },
+      { "title": "DNS, then catch up", "competencies": ["net-dns"],"review": "Redo any task from this week that you did not pass." },
+      { "title": "Network Policies", "competencies": ["net-netpol"] },
+      { "title": "Ingress and Gateway API", "competencies": ["net-ingress", "net-gateway"] },
+      { "title": "Storage", "competencies": ["stor-volumes", "stor-pvc", "stor-sc"] },
+      { "title": "RBAC", "competencies": ["arch-rbac"] },
+      { "title": "Cluster lifecycle: upgrade, etcd backup", "competencies": ["arch-lifecycle"] },
+      { "title": "High availability and extension interfaces", "competencies": ["arch-ha", "arch-interfaces"] },
+      { "title": "Helm, Kustomize, CRDs and operators", "competencies": ["arch-helm-kustomize", "arch-crd"] },
+      { "title": "Logs and resource usage", "competencies": ["ts-logs", "ts-monitor"] },
+      { "title": "Troubleshoot nodes", "competencies": ["ts-nodes"] },
+      { "title": "Troubleshoot control plane components", "competencies": ["ts-components"] },
+      { "title": "Troubleshoot Services and networking", "competencies": ["ts-network"] },
+      { "title": "Troubleshooting under time pressure", "review": "Redo every troubleshooting task you have not passed cleanly, against the clock." },
+      { "title": "Upgrade to the exam version", "review": "If you have not done it yet: snapshot, then do the cluster upgrade task (arch-lifecycle-03) so you practise on v1.37. Save the snapshot clean-137 afterwards." },
+      { "title": "Mock exam A", "exam": "exam-a", "guides": ["exam-day"] },
+      { "title": "Repair weak areas", "reviewId": "repair-exam-a", "review": "Go through every task you lost points on in mock exam A, then redo it from scratch." },
+      { "title": "Weakest domain", "review": "Open the dashboard, pick the domain with the lowest readiness and clear its open tasks." },
+      { "title": "Second weakest domain", "review": "Same again for the next weakest domain. Aim to finish each task inside its time budget." },
+      { "title": "Speed day", "review": "Redo ten passed tasks at random and try to beat your previous times." },
+      { "title": "Mock exam B", "exam": "exam-b" },
+      { "title": "Repair weak areas", "reviewId": "repair-exam-b", "review": "Go through every task you lost points on in mock exam B, then redo it." },
+      { "title": "Light review", "review": "Speed cards only. Read the exam-day page again. Stop early.", "guides": ["exam-day"] },
+      { "title": "Exam day", "guides": ["exam-day"] }
+    ]
+  }
+}

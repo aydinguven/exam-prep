@@ -1,0 +1,129 @@
+- id: sys-sched-c01
+  competency: sys-sched
+  front: "Schedule /usr/local/bin/cleanup.sh to run once, 30 minutes from now."
+  back: |
+    ```bash
+    echo '/usr/local/bin/cleanup.sh' | at now + 30 minutes
+    ```
+- id: sys-sched-c02
+  competency: sys-sched
+  front: "List the pending at jobs and remove job number 4."
+  back: |
+    ```bash
+    atq
+    atrm 4
+    ```
+- id: sys-sched-c03
+  competency: sys-sched
+  front: "Open the crontab of the user hazel for editing, as an administrator."
+  back: |
+    ```bash
+    sudo crontab -e -u hazel
+    ```
+    List it with `sudo crontab -l -u hazel`.
+- id: sys-sched-c04
+  competency: sys-sched
+  front: "Write the user crontab line that runs /opt/app/report.sh at 02:30 from Monday to Friday."
+  back: |
+    ```bash
+    30 2 * * 1-5 /opt/app/report.sh
+    ```
+    Fields: minute, hour, day of month, month, day of week.
+- id: sys-sched-c05
+  competency: sys-sched
+  front: "Write the line for a file in /etc/cron.d that runs /opt/app/sync.sh as root every 15 minutes."
+  back: |
+    ```bash
+    */15 * * * * root /opt/app/sync.sh
+    ```
+    System crontabs have a user field before the command.
+- id: sys-sched-c06
+  competency: sys-sched
+  front: "Stop the user hazel from using at, without affecting other users."
+  back: |
+    ```bash
+    echo hazel | sudo tee -a /etc/at.deny
+    ```
+    Creating `/etc/at.allow` instead would block everybody not listed in it.
+- id: sys-sched-c07
+  competency: sys-sched
+  front: "Write the [Timer] and [Install] sections of a timer unit that fires every day at 03:20."
+  back: |
+    ```bash
+    [Timer]
+    OnCalendar=*-*-* 03:20:00
+    Persistent=true
+
+    [Install]
+    WantedBy=timers.target
+    ```
+- id: sys-sched-c08
+  competency: sys-sched
+  front: "After creating sweep.service and sweep.timer, make the timer active now and at every boot, and show its next run."
+  back: |
+    ```bash
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now sweep.timer
+    systemctl list-timers sweep.timer
+    ```
+- id: sys-services-c01
+  competency: sys-services
+  front: "Make the service httpd run now and start at every boot, in one command."
+  back: |
+    ```bash
+    sudo systemctl enable --now httpd
+    ```
+- id: sys-services-c02
+  competency: sys-services
+  front: "Stop the service cups and make it impossible to start until an administrator reverses it."
+  back: |
+    ```bash
+    sudo systemctl mask --now cups
+    ```
+    Reverse it with `sudo systemctl unmask cups`.
+- id: sys-services-c03
+  competency: sys-services
+  front: "Make the system boot into text mode (no graphical login) from the next boot on."
+  back: |
+    ```bash
+    sudo systemctl set-default multi-user.target
+    ```
+    Check with `systemctl get-default`.
+- id: sys-services-c04
+  competency: sys-services
+  front: "Write the /etc/chrony.conf line that uses the time server time.example.com with a fast first synchronization, and apply it."
+  back: |
+    ```bash
+    echo 'server time.example.com iburst' | sudo tee -a /etc/chrony.conf
+    sudo systemctl restart chronyd
+    ```
+- id: sys-services-c05
+  competency: sys-services
+  front: "Show which time sources chronyd uses and which one is selected."
+  back: |
+    ```bash
+    chronyc sources -v
+    ```
+    The line that starts with `^*` is the selected source.
+- id: sys-services-c06
+  competency: sys-services
+  front: "Add the kernel argument audit=1 to every boot entry."
+  back: |
+    ```bash
+    sudo grubby --update-kernel=ALL --args="audit=1"
+    ```
+    Verify with `sudo grubby --info=ALL`; `/proc/cmdline` changes only after a reboot.
+- id: sys-services-c07
+  competency: sys-services
+  front: "Remove the kernel argument quiet from the default boot entry only."
+  back: |
+    ```bash
+    sudo grubby --update-kernel=DEFAULT --remove-args="quiet"
+    ```
+- id: sys-services-c08
+  competency: sys-services
+  front: "Rebuild the GRUB configuration after changing GRUB_TIMEOUT in /etc/default/grub."
+  back: |
+    ```bash
+    sudo grub2-mkconfig -o /boot/grub2/grub.cfg
+    ```

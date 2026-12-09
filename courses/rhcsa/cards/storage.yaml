@@ -1,0 +1,125 @@
+- id: disk-part-c01
+  competency: disk-part
+  front: "Show all disks and partitions with file system type, label and UUID."
+  back: |
+    ```bash
+    lsblk -f
+    ```
+- id: disk-part-c02
+  competency: disk-part
+  front: "Give the empty disk /dev/sdb a new GPT partition table without being asked questions."
+  back: |
+    ```bash
+    sudo parted -s /dev/sdb mklabel gpt
+    ```
+    Only on an empty disk: this destroys an existing table.
+- id: disk-part-c03
+  competency: disk-part
+  front: "Create a 2 GiB partition named data at the start of the GPT disk /dev/sdb with parted."
+  back: |
+    ```bash
+    sudo parted -s /dev/sdb mkpart data ext4 1MiB 2049MiB
+    ```
+    The last two values are start and end, not a size.
+- id: disk-part-c04
+  competency: disk-part
+  front: "Show the partition table of /dev/sdb in MiB, including the free space."
+  back: |
+    ```bash
+    sudo parted /dev/sdb unit MiB print free
+    ```
+- id: disk-part-c05
+  competency: disk-part
+  front: "Print only the UUID of the file system on /dev/sdb1."
+  back: |
+    ```bash
+    sudo blkid -o value -s UUID /dev/sdb1
+    ```
+- id: disk-part-c06
+  competency: disk-part
+  front: "Make /dev/sdb2 swap space and activate it now."
+  back: |
+    ```bash
+    sudo mkswap /dev/sdb2
+    sudo swapon /dev/sdb2
+    ```
+    Check with `swapon --show`.
+- id: disk-part-c07
+  competency: disk-part
+  front: "Add the swap partition /dev/sdb2 to /etc/fstab by UUID and activate everything listed there."
+  back: |
+    ```bash
+    echo "UUID=$(sudo blkid -o value -s UUID /dev/sdb2) none swap defaults 0 0" | sudo tee -a /etc/fstab
+    sudo swapon -a
+    ```
+- id: disk-part-c08
+  competency: disk-part
+  front: "After editing /etc/fstab, test it the way the boot would, without rebooting."
+  back: |
+    ```bash
+    sudo systemctl daemon-reload
+    sudo mount -a
+    ```
+    `sudo findmnt --verify` also checks the file for mistakes.
+- id: disk-lvm-c01
+  competency: disk-lvm
+  front: "Create the volume group vg_data on the empty disk /dev/sdb."
+  back: |
+    ```bash
+    sudo vgcreate vg_data /dev/sdb
+    ```
+    This runs `pvcreate` on the disk for you.
+- id: disk-lvm-c02
+  competency: disk-lvm
+  front: "Create a 2 GiB logical volume lv_app in the volume group vg_data."
+  back: |
+    ```bash
+    sudo lvcreate -L 2G -n lv_app vg_data
+    ```
+- id: disk-lvm-c03
+  competency: disk-lvm
+  front: "Create a logical volume lv_ext of exactly 120 extents in vg_data."
+  back: |
+    ```bash
+    sudo lvcreate -l 120 -n lv_ext vg_data
+    ```
+    Lower-case `-l` counts extents, upper-case `-L` takes a size.
+- id: disk-lvm-c04
+  competency: disk-lvm
+  front: "Create a volume group vg_fast on /dev/sdc with an extent size of 16 MiB."
+  back: |
+    ```bash
+    sudo vgcreate -s 16M vg_fast /dev/sdc
+    ```
+- id: disk-lvm-c05
+  competency: disk-lvm
+  front: "Add the disk /dev/sdc to the existing volume group vg_data."
+  back: |
+    ```bash
+    sudo vgextend vg_data /dev/sdc
+    ```
+- id: disk-lvm-c06
+  competency: disk-lvm
+  front: "Show the extent size and the number of free extents of the volume group vg_data."
+  back: |
+    ```bash
+    sudo vgs -o +vg_extent_size,vg_free_count vg_data
+    ```
+    `sudo vgdisplay vg_data` shows the same as PE Size and Free PE.
+- id: disk-lvm-c07
+  competency: disk-lvm
+  front: "Create a logical volume lv_rest that uses all the free space left in vg_data."
+  back: |
+    ```bash
+    sudo lvcreate -l 100%FREE -n lv_rest vg_data
+    ```
+- id: disk-lvm-c08
+  competency: disk-lvm
+  front: "Remove the unmounted logical volume lv_app, then its volume group vg_data, then the physical volume on /dev/sdb."
+  back: |
+    ```bash
+    sudo lvremove -y vg_data/lv_app
+    sudo vgremove vg_data
+    sudo pvremove /dev/sdb
+    ```
+    Delete its `/etc/fstab` line first.

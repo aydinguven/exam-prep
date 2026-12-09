@@ -1,0 +1,67 @@
+- id: dev-git-c01
+  competency: dev-git
+  front: Clone the repository at /opt/rhce/dev-git-01/origin.git into a directory named tungsten.
+  back: |
+    ```bash
+    git clone /opt/rhce/dev-git-01/origin.git tungsten
+    ```
+- id: dev-git-c02
+  competency: dev-git
+  front: Set the author name and address for the current repository only.
+  back: |
+    ```bash
+    git config user.name "Lab User"
+    git config user.email "lab-user@example.com"
+    ```
+    With `--global` it applies to all repositories of the user.
+- id: dev-git-c03
+  competency: dev-git
+  front: Add the new file site.yml to the repository and record it with a message.
+  back: |
+    ```bash
+    git add site.yml
+    git commit -m "Add site playbook"
+    ```
+- id: dev-git-c04
+  competency: dev-git
+  front: Send your commits to the remote and confirm that it has them.
+  back: |
+    ```bash
+    git push
+    git log --oneline origin/main
+    ```
+- id: dev-git-c05
+  competency: dev-git
+  front: Show which files are new, changed or staged, and what exactly changed.
+  back: |
+    ```bash
+    git status
+    git diff
+    git diff --staged
+    ```
+- id: dev-git-c06
+  competency: dev-git
+  front: Keep the file vault-pass.txt out of the repository for good.
+  back: |
+    ```bash
+    echo 'vault-pass.txt' >> .gitignore
+    git add .gitignore
+    git commit -m "Ignore the vault password file"
+    ```
+- id: dev-git-c07
+  competency: dev-git
+  front: Your push is rejected because the remote has newer commits; fix it.
+  back: |
+    ```bash
+    git pull
+    git push
+    ```
+- id: dev-git-c08
+  competency: dev-git
+  front: Stage every new and changed file, then take secrets.txt out of the staging area again.
+  back: |
+    ```bash
+    git add .
+    git restore --staged secrets.txt
+    ```
+    The edit itself stays in the working tree.

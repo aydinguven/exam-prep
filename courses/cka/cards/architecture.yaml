@@ -1,0 +1,334 @@
+- id: arch-rbac-c01
+  competency: arch-rbac
+  front: Create a Role named pod-reader in namespace shop that allows get, list and watch on Pods.
+  back: |
+    ```bash
+    kubectl -n shop create role pod-reader --verb=get,list,watch --resource=pods
+    ```
+- id: arch-rbac-c02
+  competency: arch-rbac
+  front: Bind the Role pod-reader in namespace shop to the ServiceAccount reporter of the same namespace.
+  back: |
+    ```bash
+    kubectl -n shop create rolebinding read-pods --role=pod-reader --serviceaccount=shop:reporter
+    ```
+    The ServiceAccount is always written `namespace:name`.
+- id: arch-rbac-c03
+  competency: arch-rbac
+  front: Check whether the ServiceAccount reporter in namespace shop may list Pods there.
+  back: |
+    ```bash
+    kubectl auth can-i list pods -n shop --as=system:serviceaccount:shop:reporter
+    ```
+- id: arch-rbac-c04
+  competency: arch-rbac
+  front: Create a ClusterRole node-viewer that allows get, list and watch on nodes, and grant it cluster-wide to user jane.
+  back: |
+    ```bash
+    kubectl create clusterrole node-viewer --verb=get,list,watch --resource=nodes
+    kubectl create clusterrolebinding jane-nodes --clusterrole=node-viewer --user=jane
+    ```
+- id: arch-rbac-c05
+  competency: arch-rbac
+  front: Give user jane the built-in read-only ClusterRole, but only inside namespace shop.
+  back: |
+    ```bash
+    kubectl -n shop create rolebinding jane-view --clusterrole=view --user=jane
+    ```
+    A RoleBinding to a ClusterRole applies only in the RoleBinding's namespace.
+- id: arch-rbac-c06
+  competency: arch-rbac
+  front: List everything user jane is allowed to do in namespace shop.
+  back: |
+    ```bash
+    kubectl auth can-i --list -n shop --as=jane
+    ```
+- id: arch-rbac-c07
+  competency: arch-rbac
+  front: Approve the CertificateSigningRequest named jane and save the issued certificate to jane.crt.
+  back: |
+    ```bash
+    kubectl certificate approve jane
+    kubectl get csr jane -o jsonpath='{.status.certificate}' | base64 -d > jane.crt
+    ```
+- id: arch-infra-c01
+  competency: arch-infra
+  front: Turn swap off on a node now and keep it off after a reboot.
+  back: |
+    ```bash
+    sudo swapoff -a
+    sudo sed -i '/swap/ s/^/#/' /etc/fstab
+    ```
+    Verify with `swapon --show` (no output).
+- id: arch-infra-c02
+  competency: arch-infra
+  front: Enable IPv4 forwarding on a node so that it survives a reboot, and load it now.
+  back: |
+    ```bash
+    echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/k8s.conf
+    sudo sysctl --system
+    ```
+- id: arch-infra-c03
+  competency: arch-infra
+  front: Write the containerd 2.x setting that makes it use the systemd cgroup driver, and say what to run afterwards.
+  back: |
+    In `/etc/containerd/config.toml`:
+    ```toml
+    [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runc.options]
+      SystemdCgroup = true
+    ```
+    Then `sudo systemctl restart containerd`.
+- id: arch-kubeadm-c01
+  competency: arch-kubeadm
+  front: Print a fresh, complete join command for a new worker node.
+  back: |
+    ```bash
+    sudo kubeadm token create --print-join-command
+    ```
+- id: arch-kubeadm-c02
+  competency: arch-kubeadm
+  front: Initialise a control plane with Pod network 10.244.0.0/16.
+  back: |
+    ```bash
+    sudo kubeadm init --pod-network-cidr=10.244.0.0/16
+    ```
+    Then copy `/etc/kubernetes/admin.conf` to `~/.kube/config` and install a network add-on.
+- id: arch-kubeadm-c03
+  competency: arch-kubeadm
+  front: Show the configuration (version, Pod and Service subnets) that the cluster was initialised with.
+  back: |
+    ```bash
+    kubectl -n kube-system get cm kubeadm-config -o yaml
+    ```
+- id: arch-kubeadm-c04
+  competency: arch-kubeadm
+  front: List the bootstrap tokens of the cluster with their expiry times.
+  back: |
+    ```bash
+    sudo kubeadm token list
+    ```
+- id: arch-kubeadm-c05
+  competency: arch-kubeadm
+  front: Remove worker w2 from the cluster cleanly (three commands, say where each one runs).
+  back: |
+    ```bash
+    kubectl drain w2 --ignore-daemonsets --delete-emptydir-data   # on cp1
+    sudo kubeadm reset                                            # on w2
+    kubectl delete node w2                                        # on cp1
+    ```
+- id: arch-lifecycle-c01
+  competency: arch-lifecycle
+  front: Save an etcd snapshot to /opt/backup/etcd.db on a kubeadm control plane node.
+  back: |
+    ```bash
+    sudo etcdctl --endpoints=https://127.0.0.1:2379 \
+      --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+      --cert=/etc/kubernetes/pki/etcd/server.crt \
+      --key=/etc/kubernetes/pki/etcd/server.key \
+      snapshot save /opt/backup/etcd.db
+    ```
+- id: arch-lifecycle-c02
+  competency: arch-lifecycle
+  front: Restore the snapshot /opt/backup/etcd.db into the new data directory /var/lib/etcd-restore.
+  back: |
+    ```bash
+    sudo etcdutl --data-dir /var/lib/etcd-restore snapshot restore /opt/backup/etcd.db
+    ```
+    Then set the `etcd-data` hostPath in `/etc/kubernetes/manifests/etcd.yaml` to the new directory.
+- id: arch-lifecycle-c03
+  competency: arch-lifecycle
+  front: Verify that the file /opt/backup/etcd.db is a valid etcd snapshot and show its revision and key count.
+  back: |
+    ```bash
+    sudo etcdutl snapshot status /opt/backup/etcd.db --write-out=table
+    ```
+- id: arch-lifecycle-c04
+  competency: arch-lifecycle
+  front: Upgrade the kubeadm package to 1.37.3 on Ubuntu, keeping it on hold afterwards.
+  back: |
+    ```bash
+    sudo apt-mark unhold kubeadm && \
+    sudo apt-get update && sudo apt-get install -y kubeadm='1.37.3-*' && \
+    sudo apt-mark hold kubeadm
+    ```
+- id: arch-lifecycle-c05
+  competency: arch-lifecycle
+  front: With the new kubeadm installed, upgrade the first control plane node to v1.37.3 (two commands).
+  back: |
+    ```bash
+    sudo kubeadm upgrade plan
+    sudo kubeadm upgrade apply v1.37.3
+    ```
+    Then drain, upgrade kubelet and kubectl, restart the kubelet, uncordon.
+- id: arch-lifecycle-c06
+  competency: arch-lifecycle
+  front: Which kubeadm command upgrades a worker node (or an additional control plane node)?
+  back: |
+    ```bash
+    sudo kubeadm upgrade node
+    ```
+    `upgrade apply` is only for the first control plane node.
+- id: arch-lifecycle-c07
+  competency: arch-lifecycle
+  front: Show when the control plane certificates expire, then renew only the API server certificate.
+  back: |
+    ```bash
+    sudo kubeadm certs check-expiration
+    sudo kubeadm certs renew apiserver
+    ```
+    Restart the kube-apiserver static Pod afterwards.
+- id: arch-ha-c01
+  competency: arch-ha
+  front: Initialise the first node of a highly available control plane behind the endpoint k8s-api.example.com:6443.
+  back: |
+    ```bash
+    sudo kubeadm init --control-plane-endpoint "k8s-api.example.com:6443" --upload-certs
+    ```
+- id: arch-ha-c02
+  competency: arch-ha
+  front: Which two flags turn a worker join command into a control plane join command?
+  back: |
+    ```bash
+    sudo kubeadm join k8s-api.example.com:6443 --token <token> \
+      --discovery-token-ca-cert-hash sha256:<hash> \
+      --control-plane --certificate-key <key>
+    ```
+    Get a new key (valid 2 hours) with `sudo kubeadm init phase upload-certs --upload-certs`.
+- id: arch-ha-c03
+  competency: arch-ha
+  front: How many etcd members can fail in a cluster of 3, of 4 and of 5, and what is the quorum for each?
+  back: |
+    | Members | Quorum | May fail |
+    |---|---|---|
+    | 3 | 2 | 1 |
+    | 4 | 3 | 1 |
+    | 5 | 3 | 2 |
+
+    Quorum is more than half. Even numbers add no tolerance.
+- id: arch-helm-kustomize-c01
+  competency: arch-helm-kustomize
+  front: Add the chart repository https://traefik.github.io/charts under the name traefik and search it for charts.
+  back: |
+    ```bash
+    helm repo add traefik https://traefik.github.io/charts
+    helm repo update
+    helm search repo traefik
+    ```
+- id: arch-helm-kustomize-c02
+  competency: arch-helm-kustomize
+  front: Install chart traefik/traefik as release web into a new namespace web, with service.type set to NodePort.
+  back: |
+    ```bash
+    helm install web traefik/traefik -n web --create-namespace --set service.type=NodePort
+    ```
+- id: arch-helm-kustomize-c03
+  competency: arch-helm-kustomize
+  front: Show the values you can set on a chart, and the values a release named web in namespace web was given.
+  back: |
+    ```bash
+    helm show values traefik/traefik
+    helm -n web get values web
+    ```
+- id: arch-helm-kustomize-c04
+  competency: arch-helm-kustomize
+  front: Show the revision history of release web in namespace web and roll it back to revision 1.
+  back: |
+    ```bash
+    helm -n web history web
+    helm -n web rollback web 1
+    ```
+- id: arch-helm-kustomize-c05
+  competency: arch-helm-kustomize
+  front: Print what the kustomization in overlays/prod produces, then apply it.
+  back: |
+    ```bash
+    kubectl kustomize overlays/prod
+    kubectl apply -k overlays/prod
+    ```
+- id: arch-helm-kustomize-c06
+  competency: arch-helm-kustomize
+  front: Write an overlay kustomization.yaml that uses ../../base, prefixes names with prod- and sets the nginx image tag to 1.28.
+  back: |
+    ```yaml
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    resources:
+    - ../../base
+    namePrefix: prod-
+    images:
+    - name: nginx
+      newTag: "1.28"
+    ```
+- id: arch-interfaces-c01
+  competency: arch-interfaces
+  front: Name the two directories on a node that hold the CNI configuration and the CNI plugin binaries.
+  back: |
+    ```text
+    /etc/cni/net.d/    configuration (first file in alphabetical order is used)
+    /opt/cni/bin/      plugin binaries
+    ```
+- id: arch-interfaces-c02
+  competency: arch-interfaces
+  front: List all containers on a node, including exited ones, without using kubectl.
+  back: |
+    ```bash
+    sudo crictl ps -a
+    ```
+    crictl reads its runtime endpoint from `/etc/crictl.yaml`.
+- id: arch-interfaces-c03
+  competency: arch-interfaces
+  front: Show which container runtime each node uses, and which CSI drivers are installed in the cluster.
+  back: |
+    ```bash
+    kubectl get nodes -o wide      # CONTAINER-RUNTIME column
+    kubectl get csidrivers
+    ```
+- id: arch-crd-c01
+  competency: arch-crd
+  front: List all CustomResourceDefinitions, and show the resource names and short names of API group operator.tigera.io.
+  back: |
+    ```bash
+    kubectl get crd
+    kubectl api-resources --api-group=operator.tigera.io
+    ```
+- id: arch-crd-c02
+  competency: arch-crd
+  front: Show the fields allowed under spec of the custom resource kind Installation.
+  back: |
+    ```bash
+    kubectl explain installation.spec
+    ```
+    Add `--recursive` for the whole tree.
+- id: arch-crd-c03
+  competency: arch-crd
+  front: Find out which version of the CRD installations.operator.tigera.io is the storage version.
+  back: |
+    ```bash
+    kubectl get crd installations.operator.tigera.io \
+      -o jsonpath='{range .spec.versions[*]}{.name} storage={.storage}{"\n"}{end}'
+    ```
+- id: arch-crd-c04
+  competency: arch-crd
+  front: Write the skeleton of a namespaced CRD for kind Backup, plural backups, in group example.com, version v1.
+  back: |
+    ```yaml
+    apiVersion: apiextensions.k8s.io/v1
+    kind: CustomResourceDefinition
+    metadata:
+      name: backups.example.com
+    spec:
+      group: example.com
+      scope: Namespaced
+      names:
+        plural: backups
+        singular: backup
+        kind: Backup
+      versions:
+      - name: v1
+        served: true
+        storage: true
+        schema:
+          openAPIV3Schema:
+            type: object
+            x-kubernetes-preserve-unknown-fields: true
+    ```
