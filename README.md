@@ -1,21 +1,48 @@
 # Exam prep
 
-A local study app for hands-on certification exams, paired with three real practice machines that it creates for you (see [Lab platforms](#lab-platforms)). One app and one core serve every course; a course is a folder of content.
+A study app for hands-on certification exams that runs on your own PC, paired with three real practice machines it creates for you. You read a lesson, solve an exam-style task on a real system against the clock, and a script checks your work.
 
-Courses today:
+![The dashboard of a course in progress: readiness, progress per exam domain, today's plan and what to do next](docs/screenshots/dashboard.png)
 
-| Course | Folder | Command on `cp1` |
-|---|---|---|
-| CKA Trainer (Certified Kubernetes Administrator) | `courses/cka` | `cka` |
-| CKAD Trainer (Certified Kubernetes Application Developer) | `courses/ckad` | `ckad` |
-| RHCSA Trainer (Red Hat Certified System Administrator, EX200) | `courses/rhcsa` | `rhcsa` |
-| RHCE Trainer (Red Hat Certified Engineer in Ansible, EX294) | `courses/rhce` | `rhce` |
+## Courses
 
-The two Kubernetes courses share one three-node cluster on Ubuntu 24.04. The two Red Hat courses share three machines without Kubernetes, running AlmaLinux 10, Rocky Linux 10 or Red Hat Enterprise Linux 10 (chosen in Lab setup; RHEL needs your own image file and a registered subscription). **The Red Hat courses were written without a RHEL-family machine to run them on: their lab scripts and every task are untried.**
+| Course | Exam | Lessons | Practice tasks | Mock exams | Speed cards | Run on a real lab |
+|---|---|---|---|---|---|---|
+| CKA Trainer | Certified Kubernetes Administrator | 32 | 76 | 2 | 180 | yes |
+| CKAD Trainer | Certified Kubernetes Application Developer | 28 | 78 | 2 | 204 | yes |
+| RHCSA Trainer | Red Hat Certified System Administrator (EX200, RHEL 10) | 20 | 42 | 1 | 157 | not yet |
+| RHCE Trainer | Red Hat Certified Engineer in Ansible (EX294) | 13 | 32 | 1 | 103 | not yet |
+
+The two Kubernetes courses share one three-node cluster on Ubuntu 24.04. The two Red Hat courses share three machines running AlmaLinux 10, Rocky Linux 10 or Red Hat Enterprise Linux 10. **The Red Hat courses were written from documentation and have not been run on real machines yet**: expect to fix things the first time.
+
+## What it does
+
+- **Lessons** for every competency on the exam's published list, each ending in commands to try on your lab.
+- **Practice tasks** worded like the exam. A script prepares the lab (sometimes by breaking it on purpose), you solve the task against a time budget, and a second script checks each requirement.
+- **Mock exams** with the real exam's length and domain weights, and no hints until you finish.
+- **Speed cards** with spaced repetition for the commands you must know by heart.
+- **A study plan** laid out day by day from your exam date, and a readiness score weighted like the exam.
+- **A lab it builds for you** on Proxmox, Hyper-V or VMware, or on machines you bring. It starts and stops the VMs and takes snapshots, so a broken machine is one click from fixed.
+- **Everything stays on your PC.** No account and no server; progress lives in your browser and can be exported to a file.
+
+## A look at the app
+
+| | |
+|---|---|
+| ![Course picker with the four courses](docs/screenshots/courses.png) | ![A practice task: setup command, timer, task text, hints and the check step](docs/screenshots/task.png) |
+| **Pick a course.** Each keeps its own progress, plan and lab settings. | **A task.** Set up, solve it on the lab against the clock, then check. |
+| ![A lesson on Kubernetes RBAC](docs/screenshots/lesson.png) | ![The study plan, one topic per day up to the exam date](docs/screenshots/study-plan.png) |
+| **A lesson.** The idea first, then the fastest commands and the exam traps. | **The study plan.** One block per day, counted back from your exam date. |
+
+![Lab setup: choose where the VMs live and which system they run, enter your network, then run four steps](docs/screenshots/lab-setup.png)
+
+**Lab setup.** Choose where the three VMs live, fill in your network, and run the steps. The first step only checks and changes nothing.
+
+The progress in these pictures is sample data.
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 22 or newer. For the practice tasks you also need a place to run three small VMs: a Proxmox host, Hyper-V, VMware, or machines of your own.
+You need [Node.js](https://nodejs.org) 22 or newer. For the practice tasks you also need a place to run three small VMs (12 GB of memory in total): a Proxmox host, Hyper-V, VMware, or machines of your own.
 
 ```powershell
 git clone https://github.com/aydinguven/exam-prep.git
@@ -43,9 +70,48 @@ Open http://localhost:5173, pick a course, and follow **Lab setup** in the sideb
 
 `npm run check-setup` tells you what this PC is missing (Node.js version, ssh, an ssh key, the tools some lab platforms need) and changes nothing.
 
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph pc["Your PC"]
+    browser["Browser<br/>lessons, tasks, timer, progress"]
+    app["npm start<br/>the app and its lab bridge"]
+    browser --- app
+  end
+  subgraph lab["The lab: three VMs"]
+    cp1["cp1<br/>you work here"]
+    w1["w1"]
+    w2["w2"]
+    cp1 --- w1
+    cp1 --- w2
+  end
+  host["Proxmox, Hyper-V<br/>or VMware"]
+  app -- "ssh: set up, check, reset a task" --> cp1
+  app -- "create, start, stop, snapshot" --> host
+  host -.- lab
+```
+
+Grading happens on the lab, not in the browser. Each task has a `setup.sh`, a `check.sh` and a `reset.sh` that run on the lab itself, so a pass means the system really is in the state the task asked for.
+
+## What has been tested
+
+| | Status |
+|---|---|
+| CKA and CKAD courses | Run on a real cluster. |
+| RHCSA and RHCE courses | Written from documentation; never run on real machines. Tasks whose author was unsure of a command say so in their solution. |
+| Proxmox VE | Run against a real host, with the Kubernetes courses. |
+| Hyper-V, vCenter, ESXi, own machines | Written from the vendors' documentation and checked by tests of the commands they generate. Never run against the real thing. |
+
+Found something that does not work? The **Check** step in Lab setup and `sudo <course> doctor` on `cp1` are the places to start.
+
+---
+
+The rest of this page is reference for people who change the project or add a course.
+
 ## Using the app
 
-The course is part of the address (`#/cka/...`, `#/ckad/...`), and the sidebar has a switch. The course is part of the address (`#/cka/...`, `#/ckad/...`), and the sidebar has a switch. Each course keeps its own progress, study plan and lab settings in the browser; export them from Settings.
+The course is part of the address (`#/cka/...`, `#/ckad/...`), and the sidebar has a switch. Each course keeps its own progress, study plan and lab settings in the browser; export them from Settings.
 
 ## How it fits together
 
