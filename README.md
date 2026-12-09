@@ -13,17 +13,39 @@ Courses today:
 
 The two Kubernetes courses share one three-node cluster on Ubuntu 24.04. The two Red Hat courses share three machines without Kubernetes, running AlmaLinux 10, Rocky Linux 10 or Red Hat Enterprise Linux 10 (chosen in Lab setup; RHEL needs your own image file and a registered subscription). **The Red Hat courses were written without a RHEL-family machine to run them on: their lab scripts and every task are untried.**
 
-## Start the app
+## Quick start
+
+You need [Node.js](https://nodejs.org) 22 or newer. For the practice tasks you also need a place to run three small VMs: a Proxmox host, Hyper-V, VMware, or machines of your own.
+
+```powershell
+git clone https://github.com/aydinguven/exam-prep.git
+```
+
+```powershell
+cd exam-prep
+```
 
 ```powershell
 npm install
 ```
 
 ```powershell
-npm run dev
+npm run check-setup
 ```
 
-Open http://localhost:5173 and pick a course. The course is part of the address (`#/cka/...`, `#/ckad/...`), and the sidebar has a switch. Each course keeps its own progress, study plan and lab settings in the browser; export them from Settings.
+```powershell
+npm start
+```
+
+Open http://localhost:5173, pick a course, and follow **Lab setup** in the sidebar to create the practice machines.
+
+**New here? [INSTALL.md](INSTALL.md) is the step-by-step guide**, from installing Node.js to your first task, with a troubleshooting table.
+
+`npm run check-setup` tells you what this PC is missing (Node.js version, ssh, an ssh key, the tools some lab platforms need) and changes nothing.
+
+## Using the app
+
+The course is part of the address (`#/cka/...`, `#/ckad/...`), and the sidebar has a switch. The course is part of the address (`#/cka/...`, `#/ckad/...`), and the sidebar has a switch. Each course keeps its own progress, study plan and lab settings in the browser; export them from Settings.
 
 ## How it fits together
 
@@ -78,8 +100,8 @@ Lab setup starts with "Where the lab VMs live". The choice is saved per course w
 
 **Only Proxmox has been run against a real host.** The vCenter, ESXi, Hyper-V and own-machines code was written from the vendors' documentation and checked by tests of the commands it generates. Expect to fix details the first time you use one; the Check step is read-only and is the place to start.
 
-- **Created VMs** are Ubuntu 24.04 cloud images with 2 vCPU, 4 GB memory and a 30 GB disk, the user `ubuntu`, and this PC's ssh key. Outside Proxmox they are called `<command>-cp1` and so on (`cka-cp1`), carry the course's tag in their notes, and no VM without that tag (on ESXi: outside the lab's own datastore folder) is ever started, stopped, restored or removed.
-- **Your own machines** need Ubuntu 24.04, a fixed address, a user that can use sudo without a password, and this PC's ssh key. The app renames them to `cp1`, `w1`, `w2` unless they already run Kubernetes.
+- **Created VMs** are cloud images of the course's system (Ubuntu 24.04 with the user `ubuntu` for the Kubernetes courses; see [what a course can ask of the lab](#what-a-course-can-ask-of-the-lab) for the Red Hat ones) with 2 vCPU, 4 GB memory and a 30 GB disk, and this PC's ssh key. Outside Proxmox they are called `<command>-cp1` and so on (`cka-cp1`), carry the course's tag in their notes, and no VM without that tag (on ESXi: outside the lab's own datastore folder) is ever started, stopped, restored or removed.
+- **Your own machines** need the course's system (Ubuntu 24.04, or a RHEL 10 family system for the Red Hat courses), a fixed address, a user that can use sudo without a password, and this PC's ssh key. The app renames them to `cp1`, `w1`, `w2` unless they already run Kubernetes.
 - **Logging in.** Proxmox and ESXi take this PC's ssh key by default, or the root password; vCenter always needs a password. A password is typed into Lab setup and handed to the dev server, which keeps it in memory until it stops. It is never stored in the browser, in the progress export or on disk, and reaches `ssh` and `govc` through their environment, not their command line.
 - **A create run** on Proxmox lives on the host. On the other platforms it runs inside `npm run dev`: you can leave the page, but stopping the dev server stops the run (running it again finishes what is missing).
 
