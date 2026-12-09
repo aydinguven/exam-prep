@@ -38,7 +38,33 @@ The two Kubernetes courses share one three-node cluster on Ubuntu 24.04. The two
 
 **Lab setup.** Choose where the three VMs live, fill in your network, and run the steps. The first step only checks and changes nothing.
 
-The progress in these pictures is sample data.
+## The terminal is built in
+
+You do not need a separate ssh window. The app opens shells on the lab machines right beside what you are reading, over the same ssh key the lab setup uses.
+
+![The Build the cluster guide on the left, and a terminal docked on the right with tabs for cp1, w1 and w2](docs/screenshots/terminal-guide.png)
+
+- **One tab per machine.** Open `cp1`, `w1` and `w2` next to each other, up to three shells at once.
+- **Put it where you like.** Dock it on the right or at the bottom, or float it as a window you can drag and resize.
+- **It stays open.** Move between lessons, tasks and guides and the shells keep running; hide the terminal and they are still there when you bring it back.
+- **Copy and paste** with Ctrl+Shift+C and Ctrl+Shift+V, as in a Linux terminal.
+
+![A task page with the terminal docked at the bottom](docs/screenshots/terminal-task.png)
+
+**Docked under a task.** The task text stays in view while you work, and **Run setup on cp1** runs the task's setup for you.
+
+## Work in the app, not around it
+
+| | |
+|---|---|
+| ![A task with the first hint shown and the list of checks open](docs/screenshots/task-hints.png) | ![A speed card with its answer shown and four grading buttons](docs/screenshots/cards.png) |
+| **Hints and checks.** Reveal hints one at a time; each is recorded with your attempt. **Run check on cp1** runs the check on the lab and records what passed, or tick the checks by hand. | **Speed cards.** Say the command, reveal it, grade yourself with keys 1 to 4. Cards you miss come back sooner. |
+
+![The start screen of a mock exam: snapshot, prepare all tasks, then start the clock](docs/screenshots/exams.png)
+
+**Mock exams.** One button prepares every task on the lab, another checks the cluster's health first, and the clock keeps running if you close the page.
+
+The terminal pictures were taken on a real lab before its cluster was built. The progress shown in the pictures is sample data.
 
 ## Quick start
 
