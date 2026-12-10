@@ -1,0 +1,241 @@
+- id: rai-practices-q01
+  competency: rai-practices
+  difficulty: 2
+  stem: |
+    An insurance company is building a customer chatbot on Amazon Bedrock. The chatbot must refuse any
+    request for legal advice, however the customer phrases it. Customers describe legal questions in many
+    different words.
+
+    Which Amazon Bedrock Guardrails policy meets this requirement?
+  options:
+    - text: A word filter that lists legal terms such as lawsuit, attorney and liability.
+      why: Word filters match exact words and phrases, so a legal question asked in other words passes through.
+    - text: A denied topic that describes legal advice in plain language.
+      correct: true
+      why: A denied topic is defined by a natural-language description and example phrases, so the guardrail detects the subject however it is worded.
+    - text: A content filter on the Misconduct category set to high strength.
+      why: Content filters detect predefined harmful categories. Asking for legal advice is not harmful content and would not be caught.
+    - text: A sensitive information filter with a custom regular expression for legal terms.
+      why: Sensitive information filters find PII and patterns to block or mask. A regular expression still matches fixed patterns, not a subject.
+  explain: |
+    To keep an application away from a subject, use a denied topic. Word filters are for exact words such as profanity or competitor names.
+  docs:
+    - label: Amazon Bedrock Guardrails policies
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-components.html
+- id: rai-practices-q02
+  competency: rai-practices
+  difficulty: 2
+  stem: |
+    A call center uses a foundation model on Amazon Bedrock to summarize recorded conversations for
+    supervisors. Summaries must keep the content of each call but must not show customers' names, phone
+    numbers or addresses.
+
+    Which solution meets these requirements?
+  options:
+    - text: Add a denied topic that describes personal data to the guardrail.
+      why: A denied topic blocks the whole response, so supervisors would get no summary at all.
+    - text: Set the Insults and Hate content filters to high strength.
+      why: Content filters look for harmful categories. Names and phone numbers are not harmful content.
+    - text: Add a contextual grounding check to the guardrail.
+      why: Grounding checks compare a response with its source to catch hallucinations. They do not remove personal data.
+    - text: Add a sensitive information filter set to mask PII.
+      correct: true
+      why: The sensitive information filter detects PII types such as name, phone and address and can mask them, so the rest of the summary is kept.
+  explain: |
+    Sensitive information filters either block or mask PII. Choose mask when the response is still useful without the personal data.
+  docs:
+    - label: Sensitive information filters
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html
+- id: rai-practices-q03
+  competency: rai-practices
+  difficulty: 3
+  stem: |
+    A company's HR assistant uses retrieval augmented generation (RAG) to answer questions from policy
+    documents. Testers find answers that include details that appear nowhere in the retrieved passages.
+    The company wants to detect and block these answers at run time without writing a set of formal rules.
+
+    Which Amazon Bedrock Guardrails feature meets these requirements?
+  options:
+    - text: Contextual grounding checks with a grounding threshold.
+      correct: true
+      why: The check scores how well each response is supported by the retrieved source and blocks responses below the threshold, with no rules to write.
+    - text: Automated Reasoning checks with a policy built from the documents.
+      why: Automated Reasoning validates responses against a policy of logical rules that must be created and maintained, which the company wants to avoid.
+    - text: A content filter on the Prompt Attack category.
+      why: Prompt attack filtering looks at user inputs that try to override instructions. It does not compare answers with the retrieved passages.
+    - text: A word filter that blocks the most frequent invented details.
+      why: Invented details change from answer to answer, so a fixed list of words cannot catch them.
+  explain: |
+    Contextual grounding checks compare a response with the source and the query, and block it when the grounding or relevance score is under your threshold. Automated Reasoning checks validate against rules you define.
+  docs:
+    - label: Contextual grounding checks
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html
+- id: rai-practices-q04
+  competency: rai-practices
+  difficulty: 2
+  stem: |
+    A bank's loan approval model is accurate overall, but it rejects many more qualified applicants from
+    rural areas than from cities. An analysis shows that rural applicants make up a very small share of the
+    training data.
+
+    What should the bank do FIRST to address the cause?
+  options:
+    - text: Train the same model for more epochs on the current dataset.
+      why: Longer training on the same data learns the same skew. The rural group is still underrepresented.
+    - text: Replace the model with a larger one that has more parameters.
+      why: A bigger model fits the data it is given more closely, including its imbalance. It does not add rural examples.
+    - text: Collect more rural examples so the data is representative.
+      correct: true
+      why: The cause is unrepresentative, unbalanced data. Adding rural examples gives the model enough cases to learn that group well.
+    - text: Put an Amazon Bedrock guardrail in front of the model's responses.
+      why: Guardrails filter generative AI inputs and outputs. They do not change how a trained model scores loan applications.
+  explain: |
+    Bias that comes from an underrepresented group is fixed in the data: make the dataset balanced and representative of the people the model serves.
+  docs:
+    - label: Validate the representativeness of datasets
+      url: https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/raidp02-bp01.html
+- id: rai-practices-q05
+  competency: rai-practices
+  difficulty: 2
+  stem: |
+    A retailer trained a model that ranks job applications. Before launch, the HR director wants evidence
+    that the model treats applicants of different age groups fairly and that the historical labels it learned
+    from are trustworthy.
+
+    Which actions provide this evidence?
+  options:
+    - text: Compare selection and error rates for each age group.
+      correct: true
+      why: Subgroup analysis shows whether one age group gets worse outcomes, which an overall metric can hide.
+    - text: Report the model's overall accuracy on the test set.
+      why: A single overall number does not show how each age group is treated.
+    - text: Raise the number of training epochs until accuracy stops improving.
+      why: This changes how the model is trained. It produces no evidence about fairness or label quality.
+    - text: Have reviewers audit a sample of the historical labels.
+      correct: true
+      why: Label quality analysis checks whether the outcomes the model learned from were correct and consistent, or carry past bias.
+    - text: Turn on logging of every prediction once the model is in production.
+      why: Logging stores predictions for later. It gives no evidence before launch and analyzes nothing by itself.
+  explain: |
+    Subgroup analysis tests fairness across groups. Label quality analysis and human audits test whether the data and outputs can be trusted.
+  docs:
+    - label: Measure fairness across stakeholder groups
+      url: https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/rairc03-bp02.html
+- id: rai-practices-q06
+  competency: rai-practices
+  difficulty: 1
+  stem: |
+    A model that predicts product returns is 98% accurate on its training data and 71% accurate on held-out
+    test data collected in the same period.
+
+    Which term describes this model?
+  options:
+    - text: Underfitting, because the model is too simple.
+      why: An underfit model performs poorly on the training data as well. This model does very well on it.
+    - text: Overfitting, because the model has high variance.
+      correct: true
+      why: Excellent training results with much worse results on new data mean the model memorized the training data instead of learning general patterns.
+    - text: Bias drift, because production data has changed.
+      why: Drift happens after deployment when live data changes. The test data here comes from the same period as the training data.
+    - text: Hallucination, because the model invents its outputs.
+      why: Hallucination describes generative models producing unsupported content, not a gap between training and test accuracy.
+  explain: |
+    Good on training data, poor on new data: overfitting (high variance). Poor on both: underfitting (high bias).
+  docs:
+    - label: What is overfitting?
+      url: https://aws.amazon.com/what-is/overfitting/
+- id: rai-practices-q07
+  competency: rai-practices
+  difficulty: 1
+  stem: |
+    A marketing team uses an image generation model to create campaign artwork. A reviewer notices that
+    several images closely copy the style and characters of a well-known comic series.
+
+    Which legal risk of generative AI does this create MOST directly?
+  options:
+    - text: A hallucination claim, because the images show events that never happened.
+      why: Hallucination is about false or unsupported content. The concern here is copying protected work, not accuracy.
+    - text: A biased output claim, because the images favor one group of customers.
+      why: Nothing in the scenario treats a group of people differently.
+    - text: An intellectual property infringement claim from the owner of the series.
+      correct: true
+      why: Output that reproduces protected characters or artwork can lead the rights holder to claim infringement.
+    - text: A data residency claim, because the images were generated in another Region.
+      why: Data residency is about where data is stored and processed, not about what the output resembles.
+  explain: |
+    Generated text, code or images that reproduce protected work create intellectual property infringement risk. Review output before publishing it.
+  docs:
+    - label: Responsible AI Lens
+      url: https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/responsible-ai-lens.html
+- id: rai-practices-q08
+  competency: rai-practices
+  difficulty: 2
+  stem: |
+    A company evaluates three foundation models for summarizing support tickets. The smallest model meets
+    the company's quality target. The largest model scores slightly higher but needs much more compute per
+    request. The company has a sustainability goal.
+
+    Which choice is the MOST responsible?
+  options:
+    - text: Use the largest model, because the highest score is always the safest option.
+      why: The extra quality is not required, and the larger model uses far more compute for every request.
+    - text: Pre-train a new model on the company's own tickets.
+      why: Training from scratch uses a great deal of energy and data, which is the opposite of the sustainability goal.
+    - text: Run the largest model on dedicated capacity around the clock.
+      why: Reserved capacity that sits idle outside busy hours wastes energy and still uses the heaviest model.
+    - text: Use the smallest model, because it meets the target with less compute.
+      correct: true
+      why: A right-sized model meets the business requirement and uses less energy per request.
+  explain: |
+    Responsible model selection weighs environmental impact: pick the smallest model that meets the requirement and avoid training from scratch when a pre-trained model works.
+  docs:
+    - label: Generative AI Lens sustainability
+      url: https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/sustainability.html
+- id: rai-practices-q09
+  competency: rai-practices
+  difficulty: 2
+  stem: |
+    A company runs one foundation model through Amazon Bedrock and another on its own Amazon SageMaker AI
+    endpoint. Both must apply the same content filters and PII masking, and the company wants to maintain
+    one set of policies.
+
+    Which approach meets these requirements with the LEAST effort?
+  options:
+    - text: Use one guardrail and call the ApplyGuardrail API for the SageMaker AI model.
+      correct: true
+      why: ApplyGuardrail evaluates any text against a guardrail without invoking a Bedrock model, so one guardrail serves both models.
+    - text: Fine-tune both models on examples of safe answers without personal data.
+      why: Fine-tuning gives no guarantee that harmful content or PII is filtered, and two training jobs are more effort than one guardrail.
+    - text: Write and maintain custom filtering code in each application that calls a model.
+      why: Custom code must be built and kept in step in two places, which is the effort the company wants to avoid.
+    - text: Run an Amazon Bedrock model evaluation job against both models every week.
+      why: Evaluation measures model quality on a dataset. It does not filter live requests and responses.
+  explain: |
+    Amazon Bedrock Guardrails can protect models outside Bedrock through the ApplyGuardrail API, so one set of policies covers every model.
+  docs:
+    - label: Amazon Bedrock Guardrails
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html
+- id: rai-practices-q10
+  competency: rai-practices
+  difficulty: 3
+  stem: |
+    A company trains a model to shortlist job candidates. The labels are past hiring decisions made by
+    managers. The training data contains equal numbers of candidates from each demographic group, yet the
+    model still favors one group, just as the past decisions did.
+
+    Which action addresses the cause of this bias?
+  options:
+    - text: Rebalance the dataset so that each group has the same number of examples.
+      why: The data is already balanced by count. The problem is in what the labels say, not in how many examples each group has.
+    - text: Add ten years of older hiring decisions to enlarge the dataset.
+      why: More decisions made the same way repeat the same prejudice and can make the skew stronger.
+    - text: Analyze the label quality and correct labels that reflect past bias.
+      correct: true
+      why: The model learned from biased historical labels. Reviewing and correcting them removes the source of the unfair outcomes.
+    - text: Add an Amazon Bedrock Guardrails content filter for Hate.
+      why: Content filters check generated text for harmful categories. They do not change how a classifier ranks candidates.
+  explain: |
+    Balanced counts are not enough: when labels encode past human bias, the model learns it. Label quality analysis and curated labels fix the source.
+  docs:
+    - label: Validate the quality of labels
+      url: https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/raidp02-bp03.html

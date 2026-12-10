@@ -1,0 +1,45 @@
+- id: rai-explain-c01
+  competency: rai-explain
+  front: Transparency against explainability?
+  back: |
+    **Transparency**: openness about the system (AI is in use, data, intended use, limits). **Explainability**: why the system produced a particular output.
+- id: rai-explain-c02
+  competency: rai-explain
+  front: Name two model types that are interpretable by design.
+  back: |
+    **Linear (or logistic) regression and decision trees.** You can read the feature weights or follow the path. Deep neural networks and foundation models are opaque.
+- id: rai-explain-c03
+  competency: rai-explain
+  front: What does a feature attribution such as a SHAP value tell you?
+  back: |
+    **How much each input feature pushed a prediction up or down.** Local: one prediction. Global: the model across all inputs.
+- id: rai-explain-c04
+  competency: rai-explain
+  front: Where do you document your own model's intended use, risk rating and evaluation results?
+  back: |
+    **Amazon SageMaker Model Cards.** Risk rating is unknown, low, medium or high; cards can be exported to PDF.
+- id: rai-explain-c05
+  competency: rai-explain
+  front: Where do you read the intended use cases and limitations of an AWS AI service such as Amazon Polly?
+  back: |
+    **AWS AI Service Cards**, written by AWS. A model card is what you write about your own model.
+- id: rai-explain-c06
+  competency: rai-explain
+  front: Which Amazon Bedrock feature compares foundation models for accuracy, robustness and toxicity on your prompts?
+  back: |
+    **Amazon Bedrock Model Evaluation**: automatic metrics, a judge model, or human workers.
+- id: rai-explain-c07
+  competency: rai-explain
+  front: What is the interpretability and performance tradeoff?
+  back: |
+    **The most interpretable models can be less accurate on complex data, and the most accurate ones are often opaque.** Decide by how much each decision must be explained.
+- id: rai-explain-c08
+  competency: rai-explain
+  front: Name three human-centered design practices for explainable AI.
+  back: |
+    **Tell users they deal with AI, show why a decision was made (factors, sources, confidence), and collect user feedback.** Add human review for consequential decisions.
+- id: rai-explain-c09
+  competency: rai-explain
+  front: What does the AWS Responsible AI Policy require when AI services are used for consequential decisions such as lending or hiring?
+  back: |
+    **Evaluate the risks and implement appropriate human oversight, testing and other safeguards.**

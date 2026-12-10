@@ -1,0 +1,241 @@
+- id: rai-explain-q01
+  competency: rai-explain
+  difficulty: 2
+  stem: |
+    A lender is building a model that approves or refuses small business loans from tabular application
+    data. A regulator requires that every refusal can be explained to the applicant in terms of the input
+    factors. In testing, a simple model reaches the accuracy the lender needs.
+
+    Which type of model BEST meets these requirements?
+  options:
+    - text: A deep neural network, because it reaches the highest accuracy.
+      why: Its reasoning is not directly visible, and the extra accuracy is not required because the simple model already meets the target.
+    - text: A large language model that writes a reason for each decision.
+      why: A generated reason is text the model produces, not a reliable account of which inputs drove the decision.
+    - text: A decision tree, because each decision follows readable rules.
+      correct: true
+      why: An interpretable model shows exactly which factors led to each outcome, and its accuracy is acceptable here.
+    - text: A large ensemble of many models whose votes are combined.
+      why: Combining many models makes the result harder to explain, which works against the regulator's requirement.
+  explain: |
+    When each decision must be explained and a simple model is accurate enough, choose a model that is interpretable by design, such as a decision tree or linear model.
+  docs:
+    - label: Machine learning model interpretability with AWS
+      url: https://docs.aws.amazon.com/prescriptive-guidance/latest/ml-model-interpretability/overview.html
+- id: rai-explain-q02
+  competency: rai-explain
+  difficulty: 2
+  stem: |
+    A data science team has trained a churn prediction model in Amazon SageMaker AI. The risk team needs one
+    document per model that records its intended use, a risk rating, training details and evaluation results,
+    and that can be shared with auditors as a PDF.
+
+    Which solution meets these requirements?
+  options:
+    - text: Create an Amazon SageMaker Model Card for the model.
+      correct: true
+      why: Model cards record intended use, risk rating, training details and evaluation results in one place and can be exported to PDF.
+    - text: Download the AWS AI Service Card for Amazon SageMaker AI.
+      why: AI Service Cards are written by AWS about its own services. They say nothing about the team's churn model.
+    - text: Run an Amazon Bedrock model evaluation job.
+      why: An evaluation job measures model quality. It does not hold the intended use, risk rating or training details.
+    - text: Turn on AWS CloudTrail for the SageMaker AI account.
+      why: CloudTrail records API activity, such as who created a training job. It is not documentation of the model.
+  explain: |
+    SageMaker Model Cards document your own model for governance and audits. AI Service Cards document AWS services.
+  docs:
+    - label: Amazon SageMaker Model Cards
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html
+- id: rai-explain-q03
+  competency: rai-explain
+  difficulty: 1
+  stem: |
+    A product manager plans to use Amazon Polly in a customer-facing application. Before the design review,
+    she wants AWS's own description of the service's intended use cases, limitations and responsible AI
+    design choices.
+
+    Where should she look?
+  options:
+    - text: Amazon SageMaker Model Cards in her AWS account.
+      why: Model cards are documents a team writes about its own models. AWS does not publish them for its services.
+    - text: AWS Artifact compliance reports.
+      why: AWS Artifact provides compliance reports such as SOC and ISO, not descriptions of a service's intended use and limitations.
+    - text: AWS Trusted Advisor checks.
+      why: Trusted Advisor recommends improvements for cost, security and resilience of your account, not responsible AI information.
+    - text: The AWS AI Service Card for Amazon Polly.
+      correct: true
+      why: AI Service Cards give one place for intended use cases, limitations, responsible AI design choices and best practices.
+  explain: |
+    AWS AI Service Cards are AWS's transparency documents for its AI services and models.
+  docs:
+    - label: AWS AI Service Cards
+      url: https://aws.amazon.com/ai/responsible-ai/resources/
+- id: rai-explain-q04
+  competency: rai-explain
+  difficulty: 2
+  stem: |
+    A loan officer must tell a refused applicant which of the applicant's own details contributed most to the
+    model's decision. The model is a gradient-boosted ensemble that cannot be read directly.
+
+    Which explanation meets this requirement?
+  options:
+    - text: The global feature importance of the model across all applications.
+      why: Global importance describes the model on average. It does not say what drove this applicant's result.
+    - text: Local feature attributions, such as SHAP values, for this prediction.
+      correct: true
+      why: A local attribution scores how much each of this applicant's features pushed this particular prediction.
+    - text: The model's accuracy, precision and recall on the test set.
+      why: These metrics describe how often the model is right, not why it decided this case.
+    - text: The list of features that were used to train the model.
+      why: A list of inputs does not say which of them mattered for this decision or in which direction.
+  explain: |
+    A local explanation explains one prediction; a global explanation describes the model as a whole. Post hoc attributions such as SHAP explain opaque models.
+  docs:
+    - label: Machine learning model interpretability with AWS
+      url: https://docs.aws.amazon.com/prescriptive-guidance/latest/ml-model-interpretability/overview.html
+- id: rai-explain-q05
+  competency: rai-explain
+  difficulty: 2
+  stem: |
+    A company must choose among three foundation models on Amazon Bedrock for a public chatbot. Before
+    choosing, it wants comparable scores for toxicity and robustness of each model on the company's own
+    prompt dataset.
+
+    Which solution meets these requirements?
+  options:
+    - text: Attach Amazon Bedrock Guardrails content filters to each model.
+      why: Guardrails filter live inputs and outputs. They do not produce comparable scores for choosing a model.
+    - text: Read the AWS AI Service Card of each model.
+      why: Service cards describe intended use and design choices in general. They are not results on the company's own prompts.
+    - text: Run Amazon Bedrock Model Evaluation jobs on the three models.
+      correct: true
+      why: Model evaluation runs your prompt dataset against each model and computes metrics such as toxicity and robustness.
+    - text: Create an Amazon SageMaker Model Card for each model.
+      why: A model card records information and results. It does not run tests to produce them.
+  explain: |
+    Amazon Bedrock Model Evaluation compares models with automatic metrics, a judge model or human workers before you choose one.
+  docs:
+    - label: Evaluate Amazon Bedrock resources
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html
+- id: rai-explain-q06
+  competency: rai-explain
+  difficulty: 2
+  stem: |
+    A bank is launching a generative AI assistant that answers customer questions about its accounts and
+    fees. The design team wants to follow human-centered design principles for explainable AI.
+
+    Which practices should the team include?
+  options:
+    - text: Hide confidence information so that customers are not confused by it.
+      why: Showing how certain the system is helps users decide when to trust an answer. Hiding it reduces transparency.
+    - text: Tell customers at the start that they are talking to an AI assistant.
+      correct: true
+      why: Users can only make informed choices about an AI system if they know it is there.
+    - text: Raise the temperature so that answers sound more natural.
+      why: Temperature changes how varied the wording is. It explains nothing and can make answers less consistent.
+    - text: Remove the option to reach a human agent so that answers stay consistent.
+      why: An escalation path to people is part of human-centered design, especially for decisions that matter to customers.
+    - text: Show the source documents behind each answer and let customers rate it.
+      correct: true
+      why: Sources show why the answer was given, and ratings create a feedback loop that improves the system.
+  explain: |
+    Human-centered explainable AI discloses that AI is in use, shows why an output was produced, and collects user feedback, with a path to a human.
+  docs:
+    - label: Guide users on how to understand system outputs
+      url: https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/raigt01-bp04.html
+- id: rai-explain-q07
+  competency: rai-explain
+  difficulty: 3
+  stem: |
+    A hospital compares two models that score patient readmission risk. A logistic regression model is easy
+    to explain but falls below the minimum accuracy the clinical team set. A deep learning model meets the
+    accuracy target but cannot be read directly. Clinicians must see which factors drove each patient's score.
+
+    Which approach meets BOTH requirements?
+  options:
+    - text: Use the logistic regression model, because explainability matters more than accuracy.
+      why: It fails the minimum accuracy that the clinical team set, which is a stated requirement.
+    - text: Use the deep learning model and show clinicians only the risk score.
+      why: A bare score does not show which factors drove it, so the explanation requirement is not met.
+    - text: Use the deep learning model and publish its weights to the clinicians.
+      why: Millions of weights are not an explanation a clinician can use for one patient.
+    - text: Use the deep learning model and show per-patient feature attributions.
+      correct: true
+      why: The model meets the accuracy target, and post hoc local attributions show the factors behind each score.
+  explain: |
+    When an interpretable model is not accurate enough, use the more accurate model and add post hoc explanations, and validate them with domain experts.
+  docs:
+    - label: Incorporate explainability mechanisms
+      url: https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/raisp02-bp07.html
+- id: rai-explain-q08
+  competency: rai-explain
+  difficulty: 2
+  stem: |
+    An insurer uses a model to decide whether to pay small claims automatically. Company policy says no claim
+    may be paid or refused on a low-confidence prediction without a staff member's decision. Staff must
+    understand why the model scored each claim as it did.
+
+    Which design meets these requirements?
+  options:
+    - text: Send low-confidence predictions and their main factors to a staff reviewer.
+      correct: true
+      why: Low-confidence claims get a human decision, and the reviewer sees the factors behind each score.
+    - text: Pay all claims automatically and have staff review a random sample each month.
+      why: Low-confidence claims are paid before anyone looks at them, which breaks the policy.
+    - text: Refuse every low-confidence claim automatically and let customers appeal.
+      why: The refusal is made without a staff decision, which the policy forbids.
+    - text: Retrain the model every week so that fewer predictions have low confidence.
+      why: Retraining may raise confidence, but low-confidence claims would still be decided without a person.
+  explain: |
+    Human-in-the-loop review sends low-confidence or high-impact predictions to people and gives them the explanation and confidence they need to decide.
+  docs:
+    - label: Identify human oversight opportunities
+      url: https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/raiuc04-bp02.html
+- id: rai-explain-q09
+  competency: rai-explain
+  difficulty: 3
+  stem: |
+    A company wants to be open with customers about the generative AI assistant on its website. The security
+    team warns that some disclosures could help attackers bypass the assistant's safeguards, and the legal
+    team must protect customer privacy.
+
+    Which disclosure BEST balances transparency with safety and privacy?
+  options:
+    - text: Publish the full training and fine-tuning dataset, including past customer conversations.
+      why: Past conversations contain personal data, so publishing them breaks the privacy requirement.
+    - text: Publish a system card with intended use, limitations and evaluation approach.
+      correct: true
+      why: A system card informs customers about what the assistant is for and where it fails, without exposing private data or safeguard details.
+    - text: Publish the exact guardrail configuration, denied topic definitions and filter thresholds.
+      why: Exact safeguard settings show attackers what to work around, which is the security team's concern.
+    - text: Publish nothing, because any disclosure creates risk.
+      why: Customers then cannot make informed choices about using the assistant, so the transparency goal fails.
+  explain: |
+    Transparency is balanced against other goals: disclose intended use, limitations and evaluation approach, not personal data or the details that would let someone defeat the safeguards.
+  docs:
+    - label: Create a system card
+      url: https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/raigt01-bp02.html
+- id: rai-explain-q10
+  competency: rai-explain
+  difficulty: 2
+  stem: |
+    A research team wants a foundation model whose weights it can download and test in depth. The company
+    will sell a product built on the model, so the legal team must confirm that commercial use is allowed and
+    know what data the model was trained on.
+
+    Which choice meets these requirements?
+  options:
+    - text: A proprietary model that is available only through an API and has the best benchmark scores.
+      why: The weights of an API-only model cannot be downloaded or inspected, which the team requires.
+    - text: Any open-weight model, because open weights always allow commercial use.
+      why: Open weights do not decide the terms. The model's license states whether commercial use is allowed.
+    - text: An open-weight model whose license allows commercial use and whose training data is documented.
+      correct: true
+      why: Open weights allow deep testing, the license settles commercial use, and documented data shows where the model's knowledge came from.
+    - text: A low-cost community fine-tune of a popular model that has no published license or data sources.
+      why: Without a license or data documentation, the legal team cannot confirm either requirement.
+  explain: |
+    Transparency of a model comes from three things: access to the model (open weights), documentation of its data, and a clear license.
+  docs:
+    - label: Responsible AI Lens
+      url: https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/responsible-ai-lens.html

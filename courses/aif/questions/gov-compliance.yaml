@@ -1,0 +1,238 @@
+- id: gov-compliance-q01
+  competency: gov-compliance
+  difficulty: 1
+  stem: |
+    A financial services company is preparing for an external audit of its AI platform on AWS. The auditor
+    asks for AWS's SOC 2 report covering the AWS services the company uses.
+
+    Where can the company get this report?
+  options:
+    - text: AWS CloudTrail
+      why: CloudTrail records API activity in the company's own account. It does not provide AWS's audit reports.
+    - text: AWS Artifact
+      correct: true
+      why: AWS Artifact provides on-demand downloads of AWS security and compliance reports such as SOC and ISO.
+    - text: AWS Config
+      why: AWS Config evaluates the configuration of the company's resources. It does not hold AWS's reports.
+    - text: AWS Trusted Advisor
+      why: Trusted Advisor gives best-practice recommendations for the account, not third-party audit reports.
+  explain: |
+    AWS Artifact is where you download AWS's compliance reports and accept agreements with AWS.
+  docs:
+    - label: What is AWS Artifact?
+      url: https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html
+- id: gov-compliance-q02
+  competency: gov-compliance
+  difficulty: 2
+  stem: |
+    A company's governance policy says that every Amazon S3 bucket holding training data must use default
+    encryption with AWS KMS. The security team wants buckets that break the rule flagged automatically and a
+    history of how each bucket's settings changed over time.
+
+    Which service meets these requirements?
+  options:
+    - text: AWS CloudTrail
+      why: CloudTrail records API calls. It does not evaluate whether each bucket's settings comply with a rule.
+    - text: Amazon Inspector
+      why: Inspector scans compute workloads for software vulnerabilities, not bucket encryption settings.
+    - text: AWS Artifact
+      why: Artifact provides AWS's compliance documents, not checks on the company's resources.
+    - text: AWS Config
+      correct: true
+      why: AWS Config rules flag noncompliant resources, and Config keeps the configuration history of each resource.
+  explain: |
+    AWS Config answers "is this resource configured as our rules require, and how did it change?"
+  docs:
+    - label: What is AWS Config?
+      url: https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html
+- id: gov-compliance-q03
+  competency: gov-compliance
+  difficulty: 2
+  stem: |
+    A generative AI application runs on AWS Lambda functions and on container images stored in Amazon Elastic
+    Container Registry (Amazon ECR). The security team must continually find known software vulnerabilities
+    in this code and its packages.
+
+    Which service meets this requirement?
+  options:
+    - text: Amazon Inspector
+      correct: true
+      why: Inspector automatically discovers and continually scans Lambda functions, ECR container images and EC2 instances for software vulnerabilities.
+    - text: Amazon Macie
+      why: Macie finds sensitive data in Amazon S3. It does not scan code or packages for vulnerabilities.
+    - text: AWS Config
+      why: Config evaluates resource configuration against rules. It does not look for vulnerable software packages.
+    - text: AWS Trusted Advisor
+      why: Trusted Advisor checks account-level best practices. It does not scan container images or function code.
+  explain: |
+    Vulnerability management for the compute behind an AI application is Amazon Inspector.
+  docs:
+    - label: What is Amazon Inspector?
+      url: https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html
+- id: gov-compliance-q04
+  competency: gov-compliance
+  difficulty: 2
+  stem: |
+    Yesterday someone deleted an Amazon Bedrock guardrail that a production chatbot used. The governance team
+    must find out which IAM identity made the call and at what time.
+
+    Which service provides this information?
+  options:
+    - text: Amazon Bedrock model invocation logging
+      why: Invocation logging records model requests and responses. Deleting a guardrail is not a model invocation.
+    - text: Amazon CloudWatch metrics
+      why: Metrics show counts and rates over time. They do not record which identity made a specific call.
+    - text: AWS CloudTrail
+      correct: true
+      why: CloudTrail records API calls with the identity that made them, the time and the source.
+    - text: AWS Artifact
+      why: Artifact provides AWS's compliance documents. It has no record of activity in the account.
+  explain: |
+    "Who did what and when" through the AWS API is always AWS CloudTrail.
+  docs:
+    - label: Monitor Amazon Bedrock API calls using CloudTrail
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html
+- id: gov-compliance-q05
+  competency: gov-compliance
+  difficulty: 2
+  stem: |
+    An insurance company fine-tunes a foundation model in Amazon Bedrock with its own claims data and uses
+    the resulting custom model in an internal application.
+
+    In which scope of the Generative AI Security Scoping Matrix does this use case fall?
+  options:
+    - text: Scope 2, enterprise app
+      why: Scope 2 is a third-party business application with generative AI features. The company builds its own application here.
+    - text: Scope 3, pre-trained models
+      why: Scope 3 uses an existing model without changing it. Fine-tuning creates a new, specialized model.
+    - text: Scope 4, fine-tuned models
+      correct: true
+      why: Refining an existing foundation model with the company's own data to create a specialized model is scope 4.
+    - text: Scope 5, self-trained models
+      why: Scope 5 means training a model from scratch. The company started from an existing model.
+  explain: |
+    Scope 3 builds on an unchanged model (RAG included); scope 4 fine-tunes it; scope 5 trains from scratch.
+  docs:
+    - label: Generative AI Security Scoping Matrix
+      url: https://aws.amazon.com/ai/generative-ai/security/scoping-matrix/
+- id: gov-compliance-q06
+  competency: gov-compliance
+  difficulty: 3
+  stem: |
+    A company's sales team uses a third-party customer relationship management (CRM) application. The vendor
+    has added generative AI features that draft follow-up emails, and the company has an enterprise contract
+    with the vendor. The company does not build or train any model.
+
+    In which scope of the Generative AI Security Scoping Matrix does this use case fall?
+  options:
+    - text: Scope 1, consumer app
+      why: Scope 1 is a public consumer service used under its general terms. Here the company has a business relationship and enterprise terms with the vendor.
+    - text: Scope 2, enterprise app
+      correct: true
+      why: Using a third-party enterprise application with embedded generative AI under an enterprise agreement is scope 2.
+    - text: Scope 3, pre-trained models
+      why: In scope 3 the company builds its own application on a model's API. Here the vendor built the application.
+    - text: Scope 4, fine-tuned models
+      why: Nobody in the company fine-tunes a model, so scope 4 does not apply.
+  explain: |
+    Scopes 1 and 2 consume someone else's application: a public consumer service (1) or an enterprise application under a business agreement (2).
+  docs:
+    - label: Generative AI Security Scoping Matrix
+      url: https://aws.amazon.com/ai/generative-ai/security/scoping-matrix/
+- id: gov-compliance-q07
+  competency: gov-compliance
+  difficulty: 2
+  stem: |
+    A European company uses a foundation model in Amazon Bedrock and needs more throughput than one Region
+    provides. Its data residency policy requires that customer prompts are processed only in EU Regions.
+
+    Which solution meets these requirements?
+  options:
+    - text: Use a global cross-Region inference profile.
+      why: A global profile can route requests to any supported commercial Region in the world, which breaks the residency policy.
+    - text: Move the workload to one large US Region.
+      why: Processing in a US Region breaks the requirement that prompts stay in the EU.
+    - text: Encrypt prompts with an AWS KMS key created in an EU Region.
+      why: Encryption protects data but does not decide where the request is processed.
+    - text: Use an EU geographic cross-Region inference profile.
+      correct: true
+      why: A geographic profile spreads requests across Regions within that geography only, which adds throughput and keeps data in the EU.
+  explain: |
+    For data residency, choose the Region, and with cross-Region inference choose a geographic profile rather than a global one.
+  docs:
+    - label: Cross-Region inference
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html
+- id: gov-compliance-q08
+  competency: gov-compliance
+  difficulty: 2
+  stem: |
+    A company stores transcripts of its AI assistant's conversations in Amazon S3. Regulations require them
+    to be kept for seven years and then deleted. Transcripts older than 90 days are rarely read and should
+    cost less to store.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: S3 Lifecycle rules that transition to S3 Glacier and expire after seven years.
+      correct: true
+      why: Lifecycle rules apply the retention policy automatically, both the cheaper storage and the deletion, with no code to run.
+    - text: A scheduled AWS Lambda function that moves and deletes objects based on their age.
+      why: It can work, but it is custom code to build and maintain for something S3 Lifecycle does by configuration.
+    - text: S3 Versioning on the bucket so that every transcript is kept.
+      why: Versioning keeps more copies, not fewer. It neither lowers cost nor deletes data after seven years.
+    - text: A CloudWatch Logs log group for the transcripts with retention set to never expire.
+      why: Logs that never expire are never deleted, so the seven-year limit is not met.
+  explain: |
+    Data lifecycle and retention policies on S3 are implemented with Lifecycle rules: transition to cheaper storage classes, then expiration.
+  docs:
+    - label: Managing the lifecycle of objects
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html
+- id: gov-compliance-q09
+  competency: gov-compliance
+  difficulty: 2
+  stem: |
+    A company is setting up governance for generative AI use across its business units. The chief risk
+    officer wants practices that keep the program effective as models and use cases change.
+
+    Which practices should the company adopt?
+  options:
+    - text: Review new use cases before approval, more deeply when risk is higher.
+      correct: true
+      why: A risk-based review strategy puts the most scrutiny where the potential harm is greatest.
+    - text: Review each model once at launch and not again unless a customer complains.
+      why: Models, data and prompts change. Governance needs a regular review cadence, not a single check.
+    - text: Let each business unit set its own undocumented rules for AI use.
+      why: Undocumented, inconsistent rules cannot be audited and defeat the purpose of a governance program.
+    - text: Train employees on the AI policies before they get access to AI tools.
+      correct: true
+      why: Team training requirements make sure people know the rules and risks before they use or build AI.
+    - text: Rely on AWS's ISO/IEC 42001 certificate as the company's AI governance.
+      why: AWS's certificate covers AWS's own AI management. Customers are not certified by association.
+  explain: |
+    Governance processes include policies, a risk-based review strategy, a regular review cadence, transparency standards and team training.
+  docs:
+    - label: ISO/IEC 42001 at AWS
+      url: https://aws.amazon.com/compliance/iso-42001-faqs/
+- id: gov-compliance-q10
+  competency: gov-compliance
+  difficulty: 3
+  stem: |
+    A company wants an AI assistant that answers customers' questions using their account history. Privacy
+    law gives customers the right to have their personal data erased on request, and the company must be able
+    to honor each request quickly and at low cost.
+
+    Which design meets these requirements?
+  options:
+    - text: Fine-tune the model every month on all customer account histories.
+      why: Data built into a model can only be fully removed by retraining without it, which is slow and costly.
+    - text: Pre-train a dedicated model on all customer data the company holds.
+      why: Personal data inside a self-trained model has the same erasure problem at an even higher cost.
+    - text: Keep account histories in a data store and retrieve them with RAG.
+      correct: true
+      why: Erasing a customer's records from the data store removes them from future answers, with no retraining.
+    - text: Fine-tune the model, then tell it in the system prompt to ignore erased customers.
+      why: The data stays inside the model, and a prompt instruction does not remove it.
+  explain: |
+    The only fully effective way to remove data from a trained model is to retrain without it. Supply personal or changing data at inference time instead.
+  docs:
+    - label: Generative AI Security Scoping Matrix
+      url: https://aws.amazon.com/ai/generative-ai/security/scoping-matrix/

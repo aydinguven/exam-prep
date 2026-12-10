@@ -1,0 +1,45 @@
+- id: gov-security-c01
+  competency: gov-security
+  front: Does Amazon Bedrock use your prompts and responses to improve its base models?
+  back: |
+    **No.** Your content is not used to improve the base models and is not shared with any model providers. A fine-tuned model is a private copy.
+- id: gov-security-c02
+  competency: gov-security
+  front: Calls from a VPC to Amazon Bedrock must not cross the public internet. What do you use?
+  back: |
+    **An interface VPC endpoint powered by AWS PrivateLink.** SageMaker AI API and Runtime support the same.
+- id: gov-security-c03
+  competency: gov-security
+  front: Which service finds PII in training data stored in Amazon S3?
+  back: |
+    **Amazon Macie.** It discovers sensitive data in S3 with machine learning and pattern matching and reports findings.
+- id: gov-security-c04
+  competency: gov-security
+  front: CloudTrail against model invocation logging in Amazon Bedrock?
+  back: |
+    **CloudTrail**: who called which API, when, from where. **Model invocation logging** (off by default): the full prompts and responses, to CloudWatch Logs or S3.
+- id: gov-security-c05
+  competency: gov-security
+  front: Which AgentCore feature gives an agent its own identity and stores OAuth tokens and API keys for third-party services?
+  back: |
+    **Amazon Bedrock AgentCore Identity.** It manages workload identities for agents and a token vault for credentials.
+- id: gov-security-c06
+  competency: gov-security
+  front: Which AgentCore feature allows an agent to call a refund tool only for amounts under a limit?
+  back: |
+    **Policy in AgentCore.** Deterministic Cedar policies, checked at the AgentCore Gateway before each tool call, outside the agent's code.
+- id: gov-security-c07
+  competency: gov-security
+  front: Indirect prompt injection?
+  back: |
+    **Instructions hidden in content the model reads**, such as a retrieved document or web page, that try to change its behavior. Treat retrieved content as untrusted.
+- id: gov-security-c08
+  competency: gov-security
+  front: Data poisoning?
+  back: |
+    **Manipulated data added to training data or a knowledge base to change the model's behavior.** Defend with write access control, source validation and lineage.
+- id: gov-security-c09
+  competency: gov-security
+  front: How do you force every Bedrock model call in an account to use the approved guardrail?
+  back: |
+    **An IAM policy with the `bedrock:GuardrailIdentifier` condition key**, which denies inference requests that do not include that guardrail.

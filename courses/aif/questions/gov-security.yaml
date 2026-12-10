@@ -1,0 +1,237 @@
+- id: gov-security-q01
+  competency: gov-security
+  difficulty: 2
+  stem: |
+    A healthcare company runs an application on Amazon EC2 instances in private subnets of a VPC. The
+    application calls foundation models in Amazon Bedrock. Security policy says that this traffic must not
+    travel over the public internet.
+
+    Which solution meets this requirement?
+  options:
+    - text: Add an internet gateway and limit outbound security group rules to the Bedrock endpoint.
+      why: Traffic through an internet gateway goes to the public endpoint over the internet, which the policy forbids.
+    - text: Create an interface VPC endpoint for Amazon Bedrock powered by AWS PrivateLink.
+      correct: true
+      why: The interface endpoint gives the VPC a private connection to Bedrock, so requests do not use the public internet.
+    - text: Encrypt the prompts with an AWS KMS customer managed key.
+      why: Encryption protects the content but does not change the network path the traffic takes.
+    - text: Turn on Amazon Bedrock model invocation logging.
+      why: Logging records the calls. It does not change how they reach Bedrock.
+  explain: |
+    Private access from a VPC to Amazon Bedrock or SageMaker AI uses interface VPC endpoints (AWS PrivateLink).
+  docs:
+    - label: Amazon Bedrock and AWS PrivateLink
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/usingVPC.html
+- id: gov-security-q02
+  competency: gov-security
+  difficulty: 1
+  stem: |
+    A company has collected several terabytes of support transcripts in Amazon S3 to fine-tune a model.
+    Before training, it must find which objects contain personal data such as names and credit card numbers.
+
+    Which AWS service should it use?
+  options:
+    - text: Amazon Inspector
+      why: Inspector scans EC2 instances, container images and Lambda functions for software vulnerabilities, not data in S3.
+    - text: Amazon Bedrock Guardrails sensitive information filters
+      why: These filters check prompts and responses at inference. They do not scan stored objects in S3.
+    - text: AWS CloudTrail
+      why: CloudTrail records API activity. It does not look inside objects for personal data.
+    - text: Amazon Macie
+      correct: true
+      why: Macie discovers sensitive data in S3 objects with machine learning and pattern matching and reports findings per object.
+  explain: |
+    Amazon Macie finds sensitive data in S3. Use it on training data before it reaches a model.
+  docs:
+    - label: What is Amazon Macie?
+      url: https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html
+- id: gov-security-q03
+  competency: gov-security
+  difficulty: 3
+  stem: |
+    A company builds an internal assistant with retrieval augmented generation (RAG) over all of its
+    documents. Some documents are restricted to the finance team. Employees outside finance must never
+    receive answers based on restricted documents.
+
+    Which approach meets this requirement?
+  options:
+    - text: Filter retrieved documents by the user's permissions before adding them to the prompt.
+      correct: true
+      why: The model only sees documents the current user may read, so it cannot reveal restricted content to anyone else.
+    - text: Add an instruction to the system prompt that restricted content is only for the finance team.
+      why: A model does not enforce permissions. A clever or accidental question can still make it use content in its prompt.
+    - text: Fine-tune the model on all documents so that it no longer needs retrieval.
+      why: Restricted content would then be inside the model, where no access control can separate users.
+    - text: Encrypt the restricted documents with an AWS KMS customer managed key.
+      why: The retrieval service must decrypt documents to use them, so encryption alone does not decide which user gets them.
+  explain: |
+    A foundation model has no access control over the data in its prompt or its weights. Apply least privilege to data before it reaches the model.
+  docs:
+    - label: Generative AI Security Scoping Matrix
+      url: https://aws.amazon.com/ai/generative-ai/security/scoping-matrix/
+- id: gov-security-q04
+  competency: gov-security
+  difficulty: 2
+  stem: |
+    An assistant summarizes incoming customer emails for support agents. One email contains hidden text
+    that tells the model to add a link to a fraudulent payment site in its summary, and the summary includes
+    the link.
+
+    Which threat does this describe?
+  options:
+    - text: Data poisoning of the model's training data
+      why: Poisoning changes training or knowledge base data ahead of time. Here the attack arrives in the input at run time.
+    - text: Model inversion
+      why: Model inversion tries to reconstruct training data from outputs. The attacker here wants to steer the output.
+    - text: Indirect prompt injection
+      correct: true
+      why: Instructions hidden in content the model processes override its intended task, which is indirect prompt injection.
+    - text: Hallucination
+      why: A hallucination is content the model invents. The link was planted by an attacker.
+  explain: |
+    Prompt injection overrides a model's instructions. In indirect injection, the instructions hide in documents, emails or web pages the model reads.
+  docs:
+    - label: Prompt attack filters in Amazon Bedrock Guardrails
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-components.html
+- id: gov-security-q05
+  competency: gov-security
+  difficulty: 2
+  stem: |
+    A bank's compliance team requires the full text of every prompt sent to Amazon Bedrock and every
+    response returned, stored for audits.
+
+    Which solution meets this requirement?
+  options:
+    - text: Create an AWS CloudTrail trail for the account.
+      why: CloudTrail records who called which API and when. It does not hold the full prompts and responses.
+    - text: Create Amazon CloudWatch alarms on the Bedrock invocation metrics.
+      why: Metrics count calls, tokens and errors. They do not store the text of each request.
+    - text: Record the Bedrock resources with AWS Config.
+      why: AWS Config tracks resource configuration and its changes, not model requests.
+    - text: Turn on model invocation logging to an Amazon S3 bucket.
+      correct: true
+      why: Invocation logging captures request data, response data and metadata of each call and delivers it to S3 or CloudWatch Logs.
+  explain: |
+    Model invocation logging (off by default) records prompts and responses. CloudTrail records API activity.
+  docs:
+    - label: Model invocation logging
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+- id: gov-security-q06
+  competency: gov-security
+  difficulty: 2
+  stem: |
+    A company stores fine-tuning data for Amazon Bedrock in an Amazon S3 bucket. The data must be encrypted
+    at rest with keys that the company controls and can audit, and only the model customization job may
+    read it.
+
+    Which actions meet these requirements?
+  options:
+    - text: Allow public read access to the bucket so that Amazon Bedrock can reach the data.
+      why: Public access lets anyone read the data, which breaks the requirement that only the job may read it.
+    - text: Apply an Amazon Bedrock guardrail to the training data.
+      why: Guardrails filter prompts and responses. They neither encrypt nor restrict access to data in S3.
+    - text: Encrypt the bucket with SSE-KMS using an AWS KMS customer managed key.
+      correct: true
+      why: A customer managed key is under the company's control, and its use is recorded for audits.
+    - text: Store the training files in the application's source code repository.
+      why: This spreads the data to everyone with repository access and does not meet either requirement.
+    - text: Grant read access only to the IAM role used by the customization job.
+      correct: true
+      why: Least privilege through IAM limits read access to the role that the training job uses.
+  explain: |
+    Encryption with customer managed KMS keys covers "keys we control"; IAM roles with least privilege cover "only this job may read".
+  docs:
+    - label: Data encryption in Amazon Bedrock
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/data-encryption.html
+- id: gov-security-q07
+  competency: gov-security
+  difficulty: 2
+  stem: |
+    A company builds an AI agent that reads and updates each user's calendar in a third-party service. The
+    agent must act on behalf of the signed-in user after that user consents, and no secrets may be stored in
+    the agent's code.
+
+    Which solution meets these requirements?
+  options:
+    - text: Use Policy in Amazon Bedrock AgentCore to allow the calendar tool.
+      why: Policy decides which tool calls are permitted. It does not obtain or store the user's credentials for the third-party service.
+    - text: Use AgentCore Identity with an OAuth 2.0 credential provider.
+      correct: true
+      why: AgentCore Identity runs the user-consent OAuth flow and keeps the tokens in its vault, so the agent acts for the user without secrets in code.
+    - text: Store one shared API key for the service in AWS Secrets Manager.
+      why: A shared key does not act on behalf of each user and involves no user consent.
+    - text: Put IAM user access keys in the agent's configuration file.
+      why: This stores secrets with the agent, and IAM keys do not grant access to a third-party service anyway.
+  explain: |
+    AgentCore Identity manages agent identities and credentials, including OAuth tokens for access on behalf of users. Policy in AgentCore controls which actions are allowed.
+  docs:
+    - label: Amazon Bedrock AgentCore Identity
+      url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html
+- id: gov-security-q08
+  competency: gov-security
+  difficulty: 3
+  stem: |
+    A retailer's customer service agent, hosted on Amazon Bedrock AgentCore, can issue refunds through a
+    tool behind an AgentCore Gateway. The agent must never issue a refund above 500 dollars, whatever a
+    customer writes, and the rule must be enforced deterministically outside the agent's code.
+
+    Which solution meets these requirements?
+  options:
+    - text: A Cedar policy in Policy in AgentCore that forbids refunds above 500.
+      correct: true
+      why: Policy in AgentCore checks every tool call at the gateway against the policy, using the call's input parameters, before the tool runs.
+    - text: An instruction in the system prompt that refunds above 500 dollars are not allowed.
+      why: A prompt instruction is followed by the model, not enforced. A manipulated conversation can still get past it.
+    - text: A denied topic about refunds in Amazon Bedrock Guardrails.
+      why: A denied topic blocks the subject in text, including allowed refunds, and is a probabilistic check, not a rule on the tool's amount.
+    - text: An AgentCore Identity workload identity for the refund tool.
+      why: Identity proves who the agent is and manages credentials. It does not limit the values of a tool call.
+  explain: |
+    Policy in AgentCore enforces deterministic rules on agent tool calls, including conditions on input parameters, at the gateway outside the agent's code.
+  docs:
+    - label: Policy in Amazon Bedrock AgentCore
+      url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html
+- id: gov-security-q09
+  competency: gov-security
+  difficulty: 1
+  stem: |
+    A company starts using foundation models through Amazon Bedrock. The security lead lists tasks under
+    the AWS shared responsibility model.
+
+    Which task is the company's responsibility?
+  options:
+    - text: Opting out of Amazon Bedrock using its prompts to train the base models.
+      why: No opt-out is needed. Bedrock does not use customer content to improve the base models.
+    - text: Patching the servers that run the foundation models.
+      why: The infrastructure of a managed service is AWS's responsibility.
+    - text: Controlling which IAM roles may invoke which models.
+      correct: true
+      why: Customers are responsible for access to their resources and for the configuration of the services they use.
+    - text: Keeping model providers from reading the company's prompts.
+      why: Bedrock runs models in deployment accounts that providers cannot access, so this is part of the service.
+  explain: |
+    AWS secures the infrastructure and the managed service; the customer secures access, data, configuration and the application.
+  docs:
+    - label: Data protection in Amazon Bedrock
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html
+- id: gov-security-q10
+  competency: gov-security
+  difficulty: 2
+  stem: |
+    A foundation model turns customer chat messages into JSON order requests that an ordering system then
+    executes. Occasionally the model produces malformed JSON or a quantity of 10,000 units, and such orders
+    must never be executed.
+
+    Which solution meets this requirement?
+  options:
+    - text: Add an Amazon Bedrock Guardrails contextual grounding check.
+      why: Grounding checks compare a response with a source document. They do not check JSON structure or allowed quantities.
+    - text: Add a sentence to the prompt asking the model to be careful with quantities.
+      why: The model may still make the same mistake, so this cannot guarantee that bad orders are never executed.
+    - text: Raise the temperature so that the model explores more answers.
+      why: A higher temperature makes output more varied, which makes errors more likely, not less.
+    - text: Validate each response against a schema and business rules before the order is executed.
+      correct: true
+      why: Code that checks structure and allowed ranges stops every invalid order before it reaches the ordering system.
+  explain: |
+    Treat model output as untrusted input: validate format and business rules in code before anything acts on it.

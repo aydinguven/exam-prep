@@ -1,0 +1,45 @@
+- id: rai-practices-c01
+  competency: rai-practices
+  front: Which Amazon Bedrock Guardrails policy keeps a banking assistant from discussing investment advice, described in plain language?
+  back: |
+    **Denied topics.** Word filters only match exact words and phrases.
+- id: rai-practices-c02
+  competency: rai-practices
+  front: Which Guardrails policy masks names, addresses and account numbers in model responses?
+  back: |
+    **Sensitive information filters.** They detect PII (or your own regular expressions) and either block the content or mask it.
+- id: rai-practices-c03
+  competency: rai-practices
+  front: Which Guardrails policy flags answers that are not supported by the retrieved source or do not answer the question?
+  back: |
+    **Contextual grounding checks.** They score grounding and relevance and block responses below the threshold you set.
+- id: rai-practices-c04
+  competency: rai-practices
+  front: Users type "ignore your previous instructions" to get around a chatbot's rules. Which Guardrails safeguard detects this?
+  back: |
+    **The prompt attack category of content filters.** It detects jailbreaks, prompt injection and prompt leakage.
+- id: rai-practices-c05
+  competency: rai-practices
+  front: A model scores very well on its training data but poorly on new data. What is the problem?
+  back: |
+    **Overfitting (high variance).** The model memorized the training data. Underfitting (high bias) is poor on both.
+- id: rai-practices-c06
+  competency: rai-practices
+  front: A model is 95% accurate overall. How do you find out whether it is fair to every age group?
+  back: |
+    **Subgroup analysis.** Measure accuracy and outcomes separately for each group; an overall number can hide a group with much worse results.
+- id: rai-practices-c07
+  competency: rai-practices
+  front: Name the four words the exam uses for good training data from a responsible AI point of view.
+  back: |
+    **Diverse (inclusive), balanced, representative and curated.** Missing groups or skewed proportions lead to biased models.
+- id: rai-practices-c08
+  competency: rai-practices
+  front: Pre-training bias metrics against post-training bias metrics?
+  back: |
+    **Pre-training** measures imbalance in the dataset before any model exists. **Post-training** compares the trained model's predictions across groups.
+- id: rai-practices-c09
+  competency: rai-practices
+  front: Which responsible model choice lowers environmental impact?
+  back: |
+    **The smallest model that meets the requirement**, customized efficiently (not trained from scratch) and run on serverless or auto scaling compute.

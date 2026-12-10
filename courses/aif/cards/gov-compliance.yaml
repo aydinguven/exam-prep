@@ -1,0 +1,45 @@
+- id: gov-compliance-c01
+  competency: gov-compliance
+  front: An auditor asks for AWS's SOC and ISO reports. Where do you download them?
+  back: |
+    **AWS Artifact.** It also holds agreements with AWS, such as a HIPAA Business Associate Addendum.
+- id: gov-compliance-c02
+  competency: gov-compliance
+  front: Which service evaluates resource configurations against your rules and keeps their configuration history?
+  back: |
+    **AWS Config** (rules and conformance packs). Who made a change through which API call is in CloudTrail.
+- id: gov-compliance-c03
+  competency: gov-compliance
+  front: Which service scans EC2 instances, container images and Lambda functions for software vulnerabilities?
+  back: |
+    **Amazon Inspector.** Not to be confused with Macie, which finds sensitive data in S3.
+- id: gov-compliance-c04
+  competency: gov-compliance
+  front: Name the five scopes of the Generative AI Security Scoping Matrix.
+  back: |
+    **1 Consumer app, 2 Enterprise app, 3 Pre-trained models, 4 Fine-tuned models, 5 Self-trained models**, from least to most ownership.
+- id: gov-compliance-c05
+  competency: gov-compliance
+  front: A company builds a chatbot with RAG on a foundation model in Amazon Bedrock. Which Scoping Matrix scope?
+  back: |
+    **Scope 3, pre-trained models.** The model's weights are not changed. Fine-tuning would make it scope 4.
+- id: gov-compliance-c06
+  competency: gov-compliance
+  front: Which service gives best-practice checks for cost, security, fault tolerance, performance, service limits and operational excellence?
+  back: |
+    **AWS Trusted Advisor.** It recommends; it does not enforce your own rules (that is AWS Config).
+- id: gov-compliance-c07
+  competency: gov-compliance
+  front: AWS is certified to ISO/IEC 42001. Is your AI application certified too?
+  back: |
+    **No.** Customers are not certified by association; AWS's certificate (in AWS Artifact) can only make your own certification easier.
+- id: gov-compliance-c08
+  competency: gov-compliance
+  front: Bedrock inference must stay within the EU. Which cross-Region inference option fits?
+  back: |
+    **A geographic (EU) cross-Region inference profile.** A global profile can route to any commercial Region.
+- id: gov-compliance-c09
+  competency: gov-compliance
+  front: What is the only fully effective way to remove a person's data from a trained model?
+  back: |
+    **Delete it from the training data and train the model again.** Data that may need deletion fits better in RAG at inference time.
