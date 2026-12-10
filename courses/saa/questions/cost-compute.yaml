@@ -161,9 +161,9 @@
   options:
     - text: Stop the instance at night and start it in the morning.
       why: After a normal stop the memory is empty, so every morning starts with the 25-minute load.
-    - text: Enable hibernation and hibernate the instance at night.
+    - text: Relaunch the instance with hibernation enabled and hibernate it at night.
       correct: true
-      why: Hibernation saves the memory to the EBS root volume, charges nothing for the instance while stopped, and resumes the loaded processes.
+      why: Hibernation must be enabled at launch. It then saves the memory to the EBS root volume, charges nothing for the instance while stopped, and resumes the loaded processes.
     - text: Keep the instance running and buy a Savings Plan for it.
       why: The company still pays for nights and weekends, which is what it wants to avoid.
     - text: Run the application on a Spot Instance.
