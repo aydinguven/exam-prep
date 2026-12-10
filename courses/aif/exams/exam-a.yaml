@@ -1045,7 +1045,7 @@ questions:
     stem: |
       A bank's loan approval model rejects qualified applicants from one region far more often than applicants from other regions. The training data contains few past applications from that region.
 
-      Which actions help reduce this bias?
+      Which actions help the bank detect and reduce this bias?
     options:
       - text: "Collect more data so that the region is well represented in training"
         correct: true
