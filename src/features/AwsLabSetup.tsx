@@ -2,7 +2,6 @@
 // account and profile, a budget alert, what the labs left in the account, and a complete cleanup.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { course } from '../course';
 import { taskById } from '../content';
 import { LabLog, type LabLogStatus } from '../components/LabRunner';
 import { useLabBridge } from '../lib/labClient';
@@ -371,9 +370,10 @@ export function AwsLabSetup() {
         <h2>Complete cleanup</h2>
         <p>
           Deletes everything the AWS labs of this app created in account <strong>{aws.account || '(not confirmed yet)'}</strong>:
-          it runs the reset of every task of {course.name} and the other AWS course, then deletes whatever is still named{' '}
-          <code>examprep-...</code> (stacks, buckets with their contents, queues, topics, tables, functions, roles, policies,
-          security groups, endpoints, alarms, log groups, guardrails, prompts, trails), in{' '}
+          it runs the reset of every task of every AWS course in this app, then deletes whatever is still named{' '}
+          <code>examprep-...</code> (Auto Scaling groups, launch templates, functions, alarms, log groups, guardrails, prompts,
+          trails, topics, queues, tables, endpoints, security groups, stacks, VPCs, buckets with their contents, roles,
+          instance profiles and policies), in{' '}
           {labRegions(aws).join(', ') || 'your Region'}. Then it looks again and lists anything left.
         </p>
         <p className="muted small">

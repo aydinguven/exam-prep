@@ -74,20 +74,27 @@ for (const course of loadAwsCourses()) {
 
 // The complete cleanup finds what a task left when its reset was never run.
 if (!only.length) {
-  const ids = [];
-  for (const course of loadAwsCourses()) {
-    for (const id of listAwsTaskIds(course).filter((t) => !SKIP[t] && SOLUTIONS[t])) {
-      await runAwsTaskAction(course, { action: 'setup', id }, settings, quiet, { exec });
-      const task = await loadAwsTask(course, id);
-      await SOLUTIONS[id](createLab({ course, task, settings, exec, log: quiet }));
-      ids.push(id);
+  try {
+    const ids = [];
+    for (const course of loadAwsCourses()) {
+      for (const id of listAwsTaskIds(course).filter((t) => !SKIP[t] && SOLUTIONS[t])) {
+        const setup = await runAwsTaskAction(course, { action: 'setup', id }, settings, quiet, { exec });
+        assert.ok(setup.ok, `setup of ${id} failed:\n${setup.stderr}`);
+        const task = await loadAwsTask(course, id);
+        await SOLUTIONS[id](createLab({ course, task, settings, exec, log: quiet }));
+        ids.push(id);
+      }
     }
-  }
-  const { scan, errors } = await cleanupAws(loadAwsCourses(), settings, [settings.region], quiet, { exec });
-  if (scan.found.length || errors.length) {
+    const { scan, errors } = await cleanupAws(loadAwsCourses(), settings, [settings.region], quiet, { exec });
+    // The reset of a task the emulator cannot run fails there for the same reason; that is not the cleanup's fault.
+    const real = errors.filter((e) => !Object.keys(SKIP).some((id) => e.includes(` ${id}:`)));
+    assert.deepEqual(scan.found.map((f) => `${f.kind} ${f.name}`), [], 'the cleanup left resources behind');
+    assert.deepEqual(real, [], 'the cleanup reported errors');
+    console.log(`PASS complete cleanup after ${ids.length} solved tasks`);
+  } catch (err) {
     failed++;
-    console.log(`FAIL complete cleanup left: ${JSON.stringify(scan.found)} errors: ${errors.join('; ')}`);
-  } else console.log(`PASS complete cleanup after ${ids.length} solved tasks`);
+    console.log(`FAIL complete cleanup\n  ${String(err.message).split('\n').join('\n  ')}`);
+  }
 }
 
 if (failed) {

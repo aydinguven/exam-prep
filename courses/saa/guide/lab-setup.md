@@ -13,7 +13,7 @@ Three rules keep the bill near zero:
 
 1. **Reset each task when you are done with it.** Reset deletes everything the task built. The app lists the tasks you set up and did not reset, with how long their resources have been in your account.
 2. **Run the complete cleanup** at the end of each study session, or whenever you are not sure what is left. It deletes everything any lab task of any AWS course in this app made, in every Region you used, and then scans the account again to show you that nothing is left.
-3. **Create the budget alert** in step 3 below. It e-mails you when your month's spending passes half of a limit you choose, when it passes the limit, and when AWS forecasts that it will. Budget alerts are free of charge.
+3. **Create the budget alert** in step 3 above. It e-mails you when your month's spending passes half of a limit you choose, when it passes the limit, and when AWS forecasts that it will. Budget alerts are free of charge.
 
 What a cleanup cannot do: it cannot undo charges that a resource already ran up while it existed, and it does not touch anything the labs did not make.
 
@@ -31,7 +31,7 @@ What a cleanup cannot do: it cannot undo charges that a resource already ran up 
 3. **Check in AWS** reads what you built and marks each check passed or failed, with what it found and what it expected.
 4. **Reset in AWS** deletes everything the task made.
 
-Before every action the app asks AWS who the profile is, and **refuses to run if the account is not the one you confirmed** in step 2 below. Everything the tasks make has a name that starts with `examprep-` and, where AWS allows tags, the tag `exam-prep-lab`. Task text shows your account ID and Region in place of the `{{account}}` and `{{region}}` placeholders.
+Before every action the app asks AWS who the profile is, and **refuses to run if the account is not the one you confirmed** in step 2 above. Everything the tasks make has a name that starts with `examprep-` and, where AWS allows tags, the tag `exam-prep-lab`. Task text shows your account ID and Region in place of the `{{account}}` and `{{region}}` placeholders.
 
 ## Set it up
 

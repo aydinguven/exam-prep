@@ -414,6 +414,8 @@ button.link {
 select,
 input[type='text'],
 input[type='date'],
+input[type='email'],
+input[type='number'],
 textarea {
   font: inherit;
   padding: 0.4rem 0.6rem;
