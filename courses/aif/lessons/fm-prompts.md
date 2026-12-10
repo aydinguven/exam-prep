@@ -23,7 +23,7 @@ A prompt is the input that tells a foundation model what to do. Prompt engineeri
 
 A **system prompt** holds instructions that apply to the whole conversation: a role or persona, tone, allowed topics, format. User prompts carry the individual requests.
 
-A **negative prompt** says what to leave out. Image models such as Amazon Nova Canvas take it as a separate parameter (`negativeText`), for example "clouds, waves". These models do not understand negation: "a beach with no clouds" can add clouds. List the unwanted items, without "no", in the negative prompt. In a text prompt, state exclusions plainly ("Do not include prices").
+A **negative prompt** says what to leave out. Many image generation models take it as a separate parameter, for example "clouds, waves". These models do not understand negation: "a beach with no clouds" can add clouds. List the unwanted items, without "no", in the negative prompt. In a text prompt, state exclusions plainly ("Do not include prices").
 
 ## Techniques
 

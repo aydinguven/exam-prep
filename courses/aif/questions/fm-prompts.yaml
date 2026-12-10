@@ -71,24 +71,25 @@
   competency: fm-prompts
   difficulty: 3
   stem: |
-    A marketing team creates product images with Amazon Nova Canvas. Brand rules forbid people in the
-    background, but many images show crowds. The team does not want to train a model.
+    A marketing team creates product images with an image generation model on Amazon Bedrock that accepts
+    a negative prompt. Brand rules forbid people in the background, but many images show crowds. The team
+    does not want to train a model.
 
     Which change should the team make?
   options:
     - text: Add "with no people in the background" to the main text prompt.
       why: Image generation models do not understand negation, so words like "no" can make people more likely to appear.
-    - text: Put "people, crowd" in the negative prompt (`negativeText`).
+    - text: Put "people, crowd" in the negative prompt.
       correct: true
       why: The negative prompt lists what to exclude, and it should name the items without negation words.
-    - text: Put "no people, no crowd" in the negative prompt (`negativeText`).
+    - text: Put "no people, no crowd" in the negative prompt.
       why: The negative prompt is the right place, but the documentation says to omit negation words from negative prompts too.
-    - text: Fine-tune Amazon Nova Canvas on approved brand images without people.
+    - text: Fine-tune the image model on approved brand images without people.
       why: This trains a custom model, which the team ruled out, for a problem a negative prompt solves.
   explain: |
     To keep something out of a generated image, name it in the negative prompt. Do not use "no" or "without", in either prompt.
   docs:
-    - label: Negative prompts for Amazon Nova Canvas
+    - label: Negative prompts (Amazon Nova documentation)
       url: https://docs.aws.amazon.com/nova/latest/userguide/prompting-image-negative.html
 - id: fm-prompts-q05
   competency: fm-prompts

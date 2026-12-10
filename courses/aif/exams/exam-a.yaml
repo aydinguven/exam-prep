@@ -14,7 +14,7 @@ questions:
         why: "A fine-tuned model cannot point to the document an answer came from, and weekly retraining adds cost and work."
       - text: "Use continued pre-training on the documents so that the model learns the product vocabulary."
         why: "It teaches domain language but gives no source references, and the model is out of date after each weekly update."
-      - text: "Create an Amazon Bedrock knowledge base on the bucket and generate answers with source citations."
+      - text: "Create an Amazon Bedrock knowledge base on the bucket and answer with source citations."
         correct: true
         why: "The knowledge base retrieves current passages at question time and returns citations to the source documents. A sync of the data source picks up the weekly changes."
       - text: "Load all the documents into the system prompt and turn on prompt caching to reduce the cost."
@@ -191,9 +191,6 @@ questions:
         why: "RLHF needs people to rate or rank model responses. It aligns behavior with preferences rather than teaching a domain's vocabulary."
     explain: |
       Unlabeled domain text points to continued pre-training. Labeled prompt and response pairs point to fine-tuning.
-    docs:
-      - label: "Customize your model in Amazon Bedrock"
-        url: https://docs.aws.amazon.com/bedrock/latest/userguide/custom-models.html
   - id: xa-10
     competency: gen-value
     difficulty: 1
@@ -226,7 +223,7 @@ questions:
       - text: "AWS CloudTrail"
         why: "CloudTrail records API activity in the account. It does not describe what a model is for or how it was evaluated."
       - text: "Amazon Bedrock Model Evaluation"
-        why: "Evaluation jobs produce results that can feed the record, but they do not hold intended uses and risk ratings, and they evaluate Bedrock models, not these SageMaker AI models."
+        why: "Evaluation jobs produce results that can feed the record, but they do not document intended uses and risk ratings or keep a versioned record per model."
       - text: "Amazon SageMaker Model Cards"
         correct: true
         why: "Model cards document intended uses, risk rating, training details and evaluation results in one place, export to PDF, and keep versions when edited."
@@ -244,7 +241,7 @@ questions:
       Which approach meets these requirements?
     options:
       - text: "An Amazon Bedrock model evaluation job that uses human workers"
-        why: "Human evaluation gives rich judgments, but it needs a review team and far more time for 5,000 responses."
+        why: "Human evaluation gives rich judgments, but it needs your own team of reviewers and far more time for 5,000 responses."
       - text: "A BLEU score for each response against a reference answer"
         why: "BLEU counts word overlap with a reference. It needs reference answers, does not judge helpfulness and gives no explanation."
       - text: "An Amazon Bedrock model evaluation job that uses an LLM as a judge"
@@ -329,7 +326,7 @@ questions:
         why: "OpenSearch Service is a strong vector store, but it is one more service to run, which the team wants to avoid."
       - text: "Store the embeddings as item attributes in an Amazon DynamoDB table."
         why: "DynamoDB would be another database to operate, and it does not run similarity searches over vectors by itself."
-      - text: "Enable the pgvector extension on the existing Aurora PostgreSQL cluster."
+      - text: "Enable the pgvector extension on the existing Aurora cluster."
         correct: true
         why: "pgvector adds a vector data type and similarity search to PostgreSQL, so the embeddings live next to the application data."
       - text: "Create an Amazon Neptune Analytics graph to hold the embeddings."
@@ -368,7 +365,7 @@ questions:
     options:
       - text: "A swarm in which the agents decide among themselves who handles the claim next"
         why: "In a swarm the agents hand off to each other on their own, so the path can differ from claim to claim, which the auditors do not accept."
-      - text: "A sequential workflow that calls the agents in a fixed order and passes each result on"
+      - text: "A sequential workflow that runs the agents in a fixed order and passes results on"
         correct: true
         why: "A fixed sequence gives the same, predictable path for every claim and hands each output to the next step."
       - text: "A single agent that has all three agents' tools and decides the order by itself"
@@ -438,7 +435,7 @@ questions:
       - text: "Kiro with spec-driven development"
         why: "Kiro is an AI development environment for software developers, not an analytics workspace for business users."
       - text: "Amazon SageMaker Canvas"
-        why: "Canvas lets analysts build ML models without code, but it is not a workspace for chatting with documents, dashboards and task automation."
+        why: "Canvas lets analysts build ML models and predictions without code, but it does not provide the dashboards and task automation that the managers need."
       - text: "Amazon Bedrock AgentCore Runtime"
         why: "AgentCore Runtime hosts agents that developers build. The managers would need someone to build the application first."
     explain: |
@@ -522,7 +519,7 @@ questions:
     options:
       - text: "The BERTScore of the assistant's answers against reference answers"
         why: "BERTScore measures how close generated text is in meaning to reference text. It says nothing about sales."
-      - text: "Conversion rate of sessions with the assistant versus sessions without"
+      - text: "Conversion rate of sessions with the assistant versus those without"
         correct: true
         why: "Conversion rate shows how many visits end in a purchase, so the comparison measures the assistant's effect on sales."
       - text: "The average number of output tokens in each assistant response"
@@ -583,14 +580,14 @@ questions:
 
       Which option BEST meets these transparency requirements?
     options:
-      - text: "An open model with published weights, documented training data and a license that allows changes"
+      - text: "An open model with published weights, documented training data and an open license"
         correct: true
         why: "Open weights, documented training data and a permissive license let the researchers inspect, understand and adapt the model."
       - text: "The proprietary model with the highest benchmark scores, used through an API"
         why: "High scores say nothing about the weights or training data, and the researchers cannot inspect or change an API-only model."
       - text: "A proprietary model used through an API, protected by Amazon Bedrock Guardrails"
         why: "Guardrails add safety filters to inputs and outputs, but they do not make the model's weights or data open to inspection."
-      - text: "A proprietary model whose provider publishes a model card but not the weights"
+      - text: "A proprietary model whose provider publishes a model card but not the model weights"
         why: "A model card helps transparency, but without the weights the researchers can neither inspect nor modify the model."
     explain: |
       Transparency comes from open models (published weights, training data documentation, licensing), model cards and published evaluations. A closed model served through an API may perform well but cannot be inspected.
@@ -645,12 +642,12 @@ questions:
     options:
       - text: "Move the model endpoint to larger instances"
         why: "More compute makes predictions faster, but they are still based on patterns that no longer hold."
-      - text: "Monitor production inputs for drift and retrain on recent data in a repeatable pipeline"
+      - text: "Monitor for drift and retrain on recent data in a repeatable pipeline"
         correct: true
         why: "Monitoring shows when the live data moves away from the training data, and an automated, repeatable pipeline retrains, evaluates and redeploys the model without weeks of manual work."
       - text: "Run more hyperparameter tuning on the original training data"
         why: "Tuning on the same old data does not teach the model the new travel habits."
-      - text: "Record the model's limitations in a model card and keep it running"
+      - text: "Record the model's known limitations in a model card and keep it in service"
         why: "Documentation is good governance, but it does not restore the accuracy of the predictions."
     explain: |
       Model quality decays when the world changes. MLOps monitors production data and model quality and retrains through repeatable, automated pipelines (for example Amazon SageMaker Pipelines) instead of one-off manual work.
@@ -750,9 +747,9 @@ questions:
 
       What is the BEST response?
     options:
-      - text: "Train a regression model, because it can learn the deductions from past payslips."
+      - text: "Train a regression model, because it can learn the deductions from past payslip data."
         why: "A model gives an estimate learned from data, so some results would be wrong, and the law requires exact results."
-      - text: "Implement the rules in conventional code, because the rules are known and must be exact."
+      - text: "Implement the rules in conventional code, because they are known and must be exact."
         correct: true
         why: "When the logic is fully specified and an exact, repeatable outcome is required, rule-based code is exact, auditable and cheaper. ML adds error and cost."
       - text: "Use a foundation model with a low temperature to calculate the deductions."
@@ -812,7 +809,7 @@ questions:
     options:
       - text: "Add an instruction to the system prompt that refunds must not exceed $500."
         why: "A prompt instruction influences the model but is not deterministic, and prompt injection can override it."
-      - text: "Use Policy in AgentCore to forbid refund tool calls with an amount above $500."
+      - text: "Use Policy in AgentCore to forbid refund calls with an amount above $500."
         correct: true
         why: "Policy in AgentCore checks every tool call that passes through the gateway against deterministic rules, including input values, before the tool runs."
       - text: "Configure a denied topic for large refunds in Amazon Bedrock Guardrails."
@@ -851,7 +848,7 @@ questions:
 
       Which approach meets these requirements?
     options:
-      - text: "Amazon Bedrock Model Distillation, with the large model as the teacher"
+      - text: "Amazon Bedrock Model Distillation with the large model as teacher"
         correct: true
         why: "Distillation uses the teacher's responses to fine-tune a smaller, faster and cheaper student model for the use case, and it can take its data from invocation logs."
       - text: "Continued pre-training of a small model on the bank's documents"
@@ -1135,10 +1132,10 @@ questions:
 
       Which solution meets this requirement?
     options:
-      - text: "Enable Amazon Bedrock model invocation logging to Amazon S3 with a retention policy"
+      - text: "Enable Amazon Bedrock model invocation logging to S3 with a retention policy"
         correct: true
         why: "Model invocation logging records the input and output of each model call in S3 or CloudWatch Logs, where retention can be set to the required period."
-      - text: "Create an AWS CloudTrail trail that records all Amazon Bedrock API calls"
+      - text: "Create an AWS CloudTrail trail that records every Amazon Bedrock API call in the account"
         why: "CloudTrail records who called which API and when, but not the full text of prompts and responses."
       - text: "Turn on AWS Config recording for all Amazon Bedrock resources"
         why: "Config records resource configurations and their changes, not the content of model calls."
@@ -1219,7 +1216,7 @@ questions:
         why: "A negative prompt tells an image model what to leave out, which targets the unwanted elements directly."
       - text: "Use chain-of-thought prompting for the image request."
         why: "Step-by-step reasoning helps text models with multi-step problems. It does not remove elements from images."
-      - text: "Add more adjectives that describe the room to the prompt."
+      - text: "Add more adjectives that describe the furnished room to the prompt."
         why: "Describing more of what to include does not reliably stop the model from adding things that it should leave out."
       - text: "Fine-tune the model on many photos of empty rooms."
         why: "Fine-tuning costs far more and takes longer than a prompt change, so it is not the most direct step."
@@ -1302,7 +1299,7 @@ questions:
       - text: "Enable a contextual grounding check in Amazon Bedrock Guardrails."
         correct: true
         why: "The contextual grounding check scores whether a response is grounded in the source passages and relevant to the query, and blocks it below a threshold."
-      - text: "Add a denied topic for medication in Amazon Bedrock Guardrails."
+      - text: "Add a denied topic for medication questions in Amazon Bedrock Guardrails."
         why: "A denied topic blocks the whole subject, including correct answers from the leaflets."
       - text: "Turn on model invocation logging and review the logs every month."
         why: "Logging keeps responses for later review, but it does not detect or block them at run time."
