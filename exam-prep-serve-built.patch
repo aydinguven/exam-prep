@@ -1,0 +1,319 @@
+From 1c15f1a915c9503f74786a615e221b51a8eefd92 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 13:02:45 +0000
+Subject: [PATCH] Serve the built app with its lab server (npm run serve)
+
+scripts/serve-built.mjs serves dist/ and mounts the same lab bridge as
+the Vite dev server, so lab machines, the terminal and AWS lab tasks work
+in a built copy of the app, such as the Windows package with its own
+node.exe. It listens on 127.0.0.1 only and refuses requests addressed to
+any other host name, so a web page cannot reach the lab by rebinding its
+own name to 127.0.0.1.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G7Hw5kBiQZVinn2aqukzvs
+---
+ INSTALL.md                     |   2 +-
+ README.md                      |   4 +
+ courses/aif/guide/lab-setup.md |   2 +-
+ courses/saa/guide/lab-setup.md |   2 +-
+ package.json                   |   3 +-
+ scripts/serve-built.mjs        | 171 +++++++++++++++++++++++++++++++++
+ src/features/AwsLabSetup.tsx   |   4 +-
+ src/features/SettingsPage.tsx  |   4 +-
+ src/features/TaskPage.tsx      |   3 +-
+ 9 files changed, 186 insertions(+), 9 deletions(-)
+ create mode 100644 scripts/serve-built.mjs
+
+diff --git a/INSTALL.md b/INSTALL.md
+index d776183..8d386a6 100644
+--- a/INSTALL.md
++++ b/INSTALL.md
+@@ -4,7 +4,7 @@ From nothing to your first practice task, step by step. Plan about 15 minutes fo
+ 
+ You can stop after step 4 and still use the lessons, speed cards and study plan. The practice tasks and mock exams need the lab (steps 5 to 8).
+ 
+-The AWS courses (SAA Trainer and AIF Trainer) have no lab machines: their exams are made of questions, and their practice questions and mock exams run in the app. For those courses you are done after step 4, and you need neither ssh nor a place for VMs. Their optional lab tasks run in your own AWS account instead: they need the [AWS CLI version 2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) on this PC and a profile that signs in to an account you may use for practice, **and the resources they build cost money while they exist**. Open **Guides > AWS lab setup** in the app for the cost warning, the profile, a budget alert and the complete cleanup. The packaged Windows build cannot run these tasks; run the app from source as described here.
++The AWS courses (SAA Trainer and AIF Trainer) have no lab machines: their exams are made of questions, and their practice questions and mock exams run in the app. For those courses you are done after step 4, and you need neither ssh nor a place for VMs. Their optional lab tasks run in your own AWS account instead: they need the [AWS CLI version 2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) on this PC and a profile that signs in to an account you may use for practice, **and the resources they build cost money while they exist**. Open **Guides > AWS lab setup** in the app for the cost warning, the profile, a budget alert and the complete cleanup. Like the lab machines, they need the app's local server: run it as described here, or use the Windows package (see the README).
+ 
+ ## What you need
+ 
+diff --git a/README.md b/README.md
+index d6de584..08aef65 100644
+--- a/README.md
++++ b/README.md
+@@ -106,6 +106,10 @@ npm start
+ 
+ Open http://localhost:5173, pick a course, and follow **Lab setup** in the sidebar to create the practice machines.
+ 
++### Built version and Windows package
++
++`npm run build` followed by `npm run serve` runs the built app on the same address, with the same lab server as `npm start` (lab machines, terminal and AWS lab tasks), without Vite. The Windows package is that build with its own `node.exe`: unzip it, double-click **Start Exam Prep.cmd**, and nothing else needs installing for the questions, lessons and mock exams. Labs still need what they always need on this PC: the OpenSSH client and an ssh key for lab machines (and Windows started elevated for Hyper-V, with **Start Exam Prep as administrator.cmd**), or the AWS CLI v2 for AWS lab tasks. The server only answers requests addressed to `127.0.0.1` or `localhost`.
++
+ **New here? [INSTALL.md](INSTALL.md) is the step-by-step guide**, from installing Node.js to your first task, with a troubleshooting table.
+ 
+ `npm run check-setup` tells you what this PC is missing (Node.js version, ssh, an ssh key, the tools some lab platforms need) and changes nothing.
+diff --git a/courses/aif/guide/lab-setup.md b/courses/aif/guide/lab-setup.md
+index ba94f4d..c4f033f 100644
+--- a/courses/aif/guide/lab-setup.md
++++ b/courses/aif/guide/lab-setup.md
+@@ -22,7 +22,7 @@ What a cleanup cannot do: it cannot undo charges that a resource already ran up
+ - **An AWS account you may use for practice.** Best is a separate account for learning only, for example a member account in your own AWS Organizations organization. **Never use an account of your employer or a production account.** The tasks create and delete IAM roles, Amazon Bedrock settings and other resources; they only touch resources whose names start with `examprep-`, but a mistake in a practice account costs nothing important.
+ - **Permissions to create what the tasks build**, including IAM roles. An administrator in a practice account has them. Do not use the root user: sign in as an IAM Identity Center user or an IAM user.
+ - **AWS CLI version 2** on this PC, with a profile that signs in to that account. The app runs the `aws` command with the profile you choose; it never sees or stores your keys.
+-- **The app running from its source** (`npm run dev`, see the README). The packaged Windows build only serves the pages and cannot run lab tasks.
++- **The app running with its lab server**: `npm start` from the source, `npm run serve` after a build, or the Windows package (see the README). A copy of the app served as plain web pages cannot run lab tasks.
+ 
+ ## How a task runs
+ 
+diff --git a/courses/saa/guide/lab-setup.md b/courses/saa/guide/lab-setup.md
+index 6d93c72..1f61dc6 100644
+--- a/courses/saa/guide/lab-setup.md
++++ b/courses/saa/guide/lab-setup.md
+@@ -22,7 +22,7 @@ What a cleanup cannot do: it cannot undo charges that a resource already ran up
+ - **An AWS account you may use for practice.** Best is a separate account for learning only, for example a member account in your own AWS Organizations organization. **Never use an account of your employer or a production account.** The tasks create and delete IAM roles, security groups and other resources; they only touch resources whose names start with `examprep-`, but a mistake in a practice account costs nothing important.
+ - **Permissions to create what the tasks build**, including IAM roles. An administrator in a practice account has them. Do not use the root user: sign in as an IAM Identity Center user or an IAM user.
+ - **AWS CLI version 2** on this PC, with a profile that signs in to that account. The app runs the `aws` command with the profile you choose; it never sees or stores your keys.
+-- **The app running from its source** (`npm run dev`, see the README). The packaged Windows build only serves the pages and cannot run lab tasks.
++- **The app running with its lab server**: `npm start` from the source, `npm run serve` after a build, or the Windows package (see the README). A copy of the app served as plain web pages cannot run lab tasks.
+ 
+ ## How a task runs
+ 
+diff --git a/package.json b/package.json
+index 0d162e8..049d120 100644
+--- a/package.json
++++ b/package.json
+@@ -19,7 +19,8 @@
+     "test": "node --test tests/*.test.mjs",
+     "test:checks": "node tests/check-corpus.mjs",
+     "test:aws": "node tests/aws-e2e.mjs",
+-    "preview": "vite preview"
++    "preview": "vite preview",
++    "serve": "node scripts/serve-built.mjs"
+   },
+   "dependencies": {
+     "@xterm/addon-fit": "^0.11.0",
+diff --git a/scripts/serve-built.mjs b/scripts/serve-built.mjs
+new file mode 100644
+index 0000000..a9328d6
+--- /dev/null
++++ b/scripts/serve-built.mjs
+@@ -0,0 +1,171 @@
++// The built app with its lab: serves dist/ on http://127.0.0.1:5173/ and answers /__lab/* with the
++// same lab bridge `npm start` uses, so lab machines and AWS lab tasks work without Vite.
++//
++//   npm run build && npm run serve
++//
++// The Windows package runs this file with its own node.exe. Options (environment):
++//   EXAM_PREP_NO_BROWSER=1   do not open the browser
++//   EXAM_PREP_PORT=5180      another port (progress is stored per address in the browser)
++import http from 'node:http';
++import { existsSync, readFileSync, statSync } from 'node:fs';
++import { dirname, extname, join, resolve, sep } from 'node:path';
++import { spawn } from 'node:child_process';
++import { fileURLToPath } from 'node:url';
++import { labBridgePlugin } from './lab-bridge.mjs';
++
++const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
++const DIST = join(ROOT, 'dist');
++const HOST = '127.0.0.1';
++const PORT = Number(process.env.EXAM_PREP_PORT) || 5173;
++const ORIGIN = `http://${HOST}:${PORT}/`;
++// Requests must name this server: a page on another site that points its own name at 127.0.0.1
++// (DNS rebinding) is refused before it reaches the lab.
++const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
++
++if (!existsSync(join(DIST, 'index.html'))) {
++  console.log(`No built app in ${DIST}. Run npm run build first.`);
++  process.exit(1);
++}
++
++// ---- A minimal connect: what the lab bridge needs from Vite's dev server ----------------------
++
++const stack = [];
++const middlewares = {
++  use(path, fn) {
++    stack.push({ path: path.replace(/\/+$/, ''), fn });
++  },
++};
++
++/** Runs the middlewares mounted on the request's path, in order, like connect (mount path stripped). */
++function runStack(req, res, done) {
++  const original = req.url ?? '/';
++  const pathname = original.split('?')[0];
++  let i = 0;
++  const next = (err) => {
++    req.url = original;
++    if (err) return fail(res, err);
++    while (i < stack.length) {
++      const { path, fn } = stack[i++];
++      if (pathname !== path && !pathname.startsWith(`${path}/`)) continue;
++      const rest = original.slice(path.length);
++      req.url = rest.startsWith('/') ? rest : `/${rest}`;
++      req.originalUrl = original;
++      try {
++        const out = fn(req, res, next);
++        if (out && typeof out.catch === 'function') out.catch(next);
++      } catch (e) {
++        next(e);
++      }
++      return;
++    }
++    done();
++  };
++  next();
++}
++
++function fail(res, err) {
++  console.error(err);
++  if (res.headersSent) return res.end();
++  res.writeHead(500, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
++  res.end(JSON.stringify({ ok: false, error: String(err?.message ?? err) }));
++}
++
++// ---- Static files -------------------------------------------------------------------------------
++
++const TYPES = {
++  '.html': 'text/html; charset=utf-8',
++  '.js': 'text/javascript; charset=utf-8',
++  '.css': 'text/css; charset=utf-8',
++  '.json': 'application/json',
++  '.svg': 'image/svg+xml',
++  '.png': 'image/png',
++  '.ico': 'image/x-icon',
++  '.woff2': 'font/woff2',
++  '.txt': 'text/plain; charset=utf-8',
++};
++
++function serveStatic(req, res) {
++  if (req.method !== 'GET' && req.method !== 'HEAD') {
++    res.writeHead(405);
++    return res.end();
++  }
++  let name;
++  try {
++    name = decodeURIComponent(new URL(req.url ?? '/', ORIGIN).pathname).replace(/^\/+/, '');
++  } catch {
++    res.writeHead(400);
++    return res.end();
++  }
++  let file = resolve(DIST, name || 'index.html');
++  const inside = file === DIST || file.startsWith(DIST + sep);
++  const isFile = inside && existsSync(file) && statSync(file).isFile();
++  if (!isFile) {
++    // The app routes in the browser: any page path gets index.html, a missing asset gets 404.
++    if (name.startsWith('__lab/') || extname(name)) {
++      res.writeHead(404, { 'Content-Type': 'text/plain' });
++      return res.end('Not found');
++    }
++    file = join(DIST, 'index.html');
++  }
++  res.writeHead(200, {
++    'Content-Type': TYPES[extname(file)] || 'application/octet-stream',
++    'Cache-Control': file.includes(`${sep}assets${sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache',
++    'X-Content-Type-Options': 'nosniff',
++  });
++  res.end(req.method === 'HEAD' ? undefined : readFileSync(file));
++}
++
++// ---- Server -------------------------------------------------------------------------------------
++
++const httpServer = http.createServer((req, res) => {
++  if (!HOSTS.has(String(req.headers.host ?? '').toLowerCase())) {
++    res.writeHead(403, { 'Content-Type': 'text/plain' });
++    return res.end(`Open the app at ${ORIGIN}`);
++  }
++  runStack(req, res, () => serveStatic(req, res));
++});
++// Answers of the lab (a VM create, a complete cleanup) can stream for many minutes.
++httpServer.requestTimeout = 0;
++httpServer.headersTimeout = 60_000;
++
++labBridgePlugin(ROOT).configureServer({ middlewares, httpServer });
++
++function openBrowser() {
++  if (process.env.EXAM_PREP_NO_BROWSER) return;
++  const [cmd, args] =
++    process.platform === 'win32' ? ['cmd.exe', ['/c', 'start', '""', ORIGIN]] : process.platform === 'darwin' ? ['open', [ORIGIN]] : ['xdg-open', [ORIGIN]];
++  try {
++    spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).on('error', () => {}).unref();
++  } catch {
++    /* the address is printed anyway */
++  }
++}
++
++function waitForKey() {
++  if (!process.stdin.isTTY) return setTimeout(() => process.exit(1), 15000);
++  console.log('Press Enter to close this window.');
++  process.stdin.once('data', () => process.exit(1));
++}
++
++httpServer.on('error', (err) => {
++  if (err.code === 'EADDRINUSE') {
++    console.log(`Port ${PORT} is already in use.`);
++    console.log('Exam prep may already be running (this window or `npm start`): opening it in the browser.');
++    console.log('If the page does not load, close the program that uses the port and start this one again.');
++    openBrowser();
++  } else {
++    console.log(`Could not start: ${err.message}`);
++  }
++  waitForKey();
++});
++
++httpServer.listen(PORT, HOST, () => {
++  console.log(`Exam prep is running at ${ORIGIN}`);
++  console.log('Keep this window open while you study and while lab actions run. Close it to stop the app.');
++  console.log('Your progress is stored in the browser, not in this program.');
++  openBrowser();
++});
++
++const stop = () => httpServer.close(() => process.exit(0));
++process.on('SIGINT', stop);
++process.on('SIGTERM', stop);
+diff --git a/src/features/AwsLabSetup.tsx b/src/features/AwsLabSetup.tsx
+index e820aa2..1d93768 100644
+--- a/src/features/AwsLabSetup.tsx
++++ b/src/features/AwsLabSetup.tsx
+@@ -53,8 +53,8 @@ export function AwsLabSetup() {
+       <section className="card">
+         <h2>AWS lab</h2>
+         <p className="muted">
+-          The AWS lab runs through the dev server. Start the app with <code>npm start</code> (see INSTALL.md) to set it up
+-          from this page. The built version of the app cannot reach AWS.
++          The AWS lab runs through the app's local server, and this copy of the app has none. Start it with{' '}
++          <code>npm start</code> (see INSTALL.md), <code>npm run serve</code> after a build, or the Windows package.
+         </p>
+       </section>
+     );
+diff --git a/src/features/SettingsPage.tsx b/src/features/SettingsPage.tsx
+index 38836c5..2d45dc5 100644
+--- a/src/features/SettingsPage.tsx
++++ b/src/features/SettingsPage.tsx
+@@ -81,8 +81,8 @@ function LabConnection() {
+         </>
+       ) : (
+         <p className="muted small">
+-          Direct SSH actions are active when running the local dev server (<code>npm run dev</code>). In static
+-          builds, copy commands from each task page as usual.
++          Direct SSH actions need the app's local server (<code>npm start</code>, <code>npm run serve</code> or the
++          Windows package). Without it, copy commands from each task page as usual.
+         </p>
+       )}
+     </section>
+diff --git a/src/features/TaskPage.tsx b/src/features/TaskPage.tsx
+index 830cebe..2898319 100644
+--- a/src/features/TaskPage.tsx
++++ b/src/features/TaskPage.tsx
+@@ -577,7 +577,8 @@ function AwsSetupNote({ task, configured, available, live }: { task: Task; confi
+       {live && <p className="small">Set up {live} ago and not reset yet: setting up again starts the task over.</p>}
+       {!available && (
+         <p className="muted">
+-          The AWS lab needs the dev server: start the app with <code>npm start</code>.
++          The AWS lab needs the app's local server: start the app with <code>npm start</code>, <code>npm run serve</code> or
++          the Windows package.
+         </p>
+       )}
+       {available && !configured && (
+-- 
+2.43.0
+
