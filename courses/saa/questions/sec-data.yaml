@@ -1,0 +1,247 @@
+- id: sec-data-q01
+  competency: sec-data
+  difficulty: 1
+  stem: |
+    A company has hundreds of Amazon S3 buckets in one AWS account, and developers create new
+    buckets every week. After an incident, the security team requires that no bucket in the
+    account can be made public, whatever bucket policy or ACL a developer writes.
+
+    Which solution meets this requirement with the LEAST operational overhead?
+  options:
+    - text: Add a bucket policy that denies anonymous access to every existing bucket.
+      why: New buckets are not covered, and a developer can change the policy of a bucket.
+    - text: Turn on all S3 Block Public Access settings at the account level.
+      correct: true
+      why: The account-level settings override public policies and ACLs on all current and future buckets.
+    - text: Enable Amazon Macie and review its findings about publicly accessible buckets.
+      why: Macie reports public buckets. It does not prevent a bucket from being made public.
+    - text: Enable default encryption with AWS KMS keys on every bucket in the account.
+      why: Encryption does not control who is allowed to request the objects, and new buckets are not covered.
+  explain: |
+    S3 Block Public Access at the account level is the guardrail that overrides any policy or ACL that would make a bucket public.
+  docs:
+    - label: Blocking public access to your Amazon S3 storage
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html
+- id: sec-data-q02
+  competency: sec-data
+  difficulty: 2
+  stem: |
+    A company serves product images from an Amazon S3 bucket through an Amazon CloudFront
+    distribution. A review shows that the images can also be downloaded with the S3 object URLs.
+    All requests must go through CloudFront, and the bucket must not be public.
+
+    Which solution meets these requirements?
+  options:
+    - text: Enable static website hosting on the bucket and allow requests only when the Referer header contains the company domain.
+      why: The website endpoint needs public read access, and a Referer header is easy to forge.
+    - text: Add a bucket policy that allows access only from the published IP address ranges of CloudFront.
+      why: Every CloudFront distribution of any AWS customer uses those ranges, so others could reach the bucket.
+    - text: Generate S3 presigned URLs for all images and configure them as the origin paths of the distribution.
+      why: Presigned URLs expire and give direct access to S3, which is what must be stopped.
+    - text: Create an origin access control for the distribution and allow only that distribution in the bucket policy.
+      correct: true
+      why: The bucket stays private and accepts only requests that CloudFront signs for this distribution.
+  explain: |
+    To make CloudFront the only way to a private S3 bucket, use origin access control (OAC) and a bucket policy for the CloudFront service principal of your distribution.
+  docs:
+    - label: Restrict access to an Amazon S3 origin
+      url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html
+- id: sec-data-q03
+  competency: sec-data
+  difficulty: 1
+  stem: |
+    A web application sells research reports that are stored in a private Amazon S3 bucket. After
+    a purchase, the customer must be able to download the report for 15 minutes. Customers have
+    no AWS identities, and the bucket must stay private.
+
+    Which solution meets these requirements?
+  options:
+    - text: Have the application generate an S3 presigned URL for the object that expires after 15 minutes.
+      correct: true
+      why: A presigned URL gives time-limited access to one object without AWS credentials and without making anything public.
+    - text: Set a public-read ACL on the purchased object and remove the ACL after 15 minutes.
+      why: The object is public for 15 minutes to everyone, and the bucket no longer stays private.
+    - text: Create an IAM user for each customer with a policy that allows reading the purchased object.
+      why: Customers would need long-lived AWS credentials, and the access would not end after 15 minutes.
+    - text: Create an S3 access point that is restricted to the application's VPC and send its alias to the customer.
+      why: A VPC-only access point cannot be reached by customers on the internet.
+  explain: |
+    Temporary access to a private object for someone without AWS credentials is a presigned URL.
+  docs:
+    - label: Download and upload objects with presigned URLs
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html
+- id: sec-data-q04
+  competency: sec-data
+  difficulty: 3
+  stem: |
+    A financial company must store trade records in Amazon S3 for 7 years. A regulator requires
+    that during this time no user, including the root user of the account, can delete or
+    overwrite a record or shorten its retention.
+
+    Which solution meets these requirements?
+  options:
+    - text: Enable S3 Versioning and MFA delete on the bucket and add a lifecycle rule that expires objects after 7 years.
+      why: The root user can still delete versions permanently by supplying the MFA code.
+    - text: Enable S3 Object Lock with a default retention of 7 years in governance mode and deny the bypass permission in IAM policies.
+      why: Governance mode can be bypassed by any principal that has or regains the bypass permission, so it is not absolute.
+    - text: Enable S3 Object Lock on the bucket with a default retention of 7 years in compliance mode.
+      correct: true
+      why: In compliance mode no user, including the root user, can delete the version or shorten the retention period.
+    - text: Add a bucket policy that denies all delete actions and replicate the bucket to a second AWS account.
+      why: An administrator, or the root user, can change the bucket policy and then delete the records.
+  explain: |
+    "Nobody, including the root user" is the wording for Object Lock compliance mode. Governance mode allows an override with a special permission.
+  docs:
+    - label: Locking objects with Object Lock
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html
+- id: sec-data-q05
+  competency: sec-data
+  difficulty: 2
+  stem: |
+    A company stores contracts in an Amazon S3 bucket that has S3 Object Lock enabled. A court
+    orders the company to preserve 200 specific contracts until a lawsuit ends. Nobody knows
+    when that will be. After the lawsuit, the contracts must again follow the normal lifecycle
+    rules of the bucket.
+
+    Which solution meets these requirements?
+  options:
+    - text: Apply a compliance mode retention period of 10 years to the 200 objects.
+      why: A compliance mode period cannot be shortened, so the objects stay locked long after the lawsuit ends.
+    - text: Place an Object Lock legal hold on the 200 objects and remove it when the lawsuit ends.
+      correct: true
+      why: A legal hold has no end date and protects the objects until an authorized user removes it.
+    - text: Copy the 200 objects to a bucket in another AWS account with Cross-Region Replication.
+      why: A copy does not stop anyone from deleting the objects, and replication does not select 200 existing objects.
+    - text: Move the 200 objects to the S3 Glacier Deep Archive storage class with a lifecycle rule.
+      why: A storage class changes cost and retrieval time. It does not prevent deletion.
+  explain: |
+    A retention period has a fixed end date. A legal hold has none and is removed by hand, which fits an investigation of unknown length.
+  docs:
+    - label: Locking objects with Object Lock
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html
+- id: sec-data-q06
+  competency: sec-data
+  difficulty: 2
+  stem: |
+    A company writes audit files to an Amazon S3 bucket in eu-west-1. A compliance rule requires
+    that every new object is copied automatically to a bucket in eu-central-1 that belongs to a
+    separate security account.
+
+    Which combination of steps meets this requirement?
+  options:
+    - text: Enable S3 Versioning on the source bucket and on the destination bucket.
+      correct: true
+      why: S3 Replication requires versioning on both buckets.
+    - text: Enable S3 Transfer Acceleration on the destination bucket and write through the accelerate endpoint.
+      why: Transfer Acceleration speeds up uploads from distant clients. It does not copy objects between buckets.
+    - text: Add an S3 Lifecycle rule to the source bucket that transitions new objects to the destination bucket.
+      why: Lifecycle rules change the storage class or expire objects. They cannot move objects to another bucket.
+    - text: Create a replication rule on the source bucket and allow its IAM role in the destination bucket policy.
+      correct: true
+      why: The rule performs Cross-Region Replication, and the destination account must grant the replication role access.
+    - text: Enable S3 Object Lock in governance mode on the source bucket before the first object is written.
+      why: Object Lock protects versions from deletion. It is not needed for replication and copies nothing.
+  explain: |
+    S3 Replication needs versioning on both buckets, a replication rule with an IAM role, and for another account a destination bucket policy that allows the role.
+  docs:
+    - label: Requirements and considerations for replication
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-requirements.html
+- id: sec-data-q07
+  competency: sec-data
+  difficulty: 3
+  stem: |
+    A company in AWS Organizations runs Amazon RDS databases, Amazon EFS file systems and Amazon
+    DynamoDB tables in several accounts. To prepare for ransomware, the security team requires
+    one central backup schedule, a copy of every backup in a dedicated backup account, and
+    copies that nobody can delete before the retention ends, including administrators of the
+    backup account.
+
+    Which solution meets these requirements?
+  options:
+    - text: Use AWS Backup plans that copy recovery points to a vault in the backup account, and lock that vault with AWS Backup Vault Lock in governance mode.
+      why: In governance mode, users with sufficient IAM permissions can remove the lock, so administrators could still delete backups.
+    - text: Use Amazon Data Lifecycle Manager policies with cross-account sharing to the backup account.
+      why: Data Lifecycle Manager handles EBS snapshots and AMIs only, not RDS, EFS or DynamoDB.
+    - text: Use the native snapshot features of each service and copy the snapshots to the backup account with scheduled AWS Lambda functions.
+      why: This is not one central schedule, and administrators of the backup account can delete the copied snapshots.
+    - text: Use AWS Backup plans that copy recovery points to a vault in the backup account, and lock that vault with AWS Backup Vault Lock in compliance mode.
+      correct: true
+      why: AWS Backup covers all three services centrally, and a vault locked in compliance mode cannot be changed by anyone after the grace time.
+  explain: |
+    AWS Backup is the central, cross-account backup service. Vault Lock in compliance mode makes the vault immutable; governance mode can be removed by privileged users.
+  docs:
+    - label: AWS Backup Vault Lock
+      url: https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html
+- id: sec-data-q08
+  competency: sec-data
+  difficulty: 2
+  stem: |
+    A faulty deployment at 14:20 corrupted several tables of an Amazon RDS for MySQL DB instance.
+    Automated backups are enabled with a retention period of 7 days. The instance has one read
+    replica, and the last manual snapshot is 6 days old. The company wants the data as it was
+    at 14:15 with as little data loss as possible.
+
+    Which action meets this requirement?
+  options:
+    - text: Promote the read replica to a standalone DB instance and point the application to it.
+      why: The replica has already applied the same changes, so its tables are corrupted too.
+    - text: Restore the manual snapshot to a new DB instance and point the application to it.
+      why: This loses 6 days of data, far more than a restore to 14:15.
+    - text: Restore the DB instance to 14:15 as a new DB instance and point the application to it.
+      correct: true
+      why: Automated backups with transaction logs allow a restore to a chosen time in the retention period, always as a new instance.
+    - text: Restore the existing DB instance in place to 14:15 so that the endpoint stays the same.
+      why: Amazon RDS cannot restore into an existing DB instance. A restore always creates a new one.
+  explain: |
+    Point-in-time restore comes from RDS automated backups and always creates a new DB instance with a new endpoint. A read replica is not a backup.
+  docs:
+    - label: Restoring a DB instance to a specified time
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html
+- id: sec-data-q09
+  competency: sec-data
+  difficulty: 2
+  stem: |
+    A company delivers AWS CloudTrail logs to an Amazon S3 bucket. For a forensic investigation,
+    an auditor asks for proof that no log file was modified or deleted after CloudTrail
+    delivered it.
+
+    Which solution provides this proof?
+  options:
+    - text: Enable CloudTrail log file integrity validation and check the logs against the digest files.
+      correct: true
+      why: CloudTrail delivers signed digest files with a hash of every log file, which reveal a changed or missing file.
+    - text: Encrypt the log files with server-side encryption with AWS KMS keys (SSE-KMS) and restrict the key policy.
+      why: Encryption protects confidentiality. It does not show whether a file was replaced or deleted.
+    - text: Enable S3 server access logging on the log bucket and store the access logs in a second bucket.
+      why: Access logs list requests to the bucket on a best-effort basis. They are not proof that a file is unchanged.
+    - text: Send the trail's events to Amazon CloudWatch Logs as well as to the bucket.
+      why: This creates a second copy for monitoring. It proves nothing about the files in the bucket.
+  explain: |
+    Log file integrity validation produces hourly digest files, hashed with SHA-256 and digitally signed, so tampering with delivered log files can be detected.
+  docs:
+    - label: Validating CloudTrail log file integrity
+      url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html
+- id: sec-data-q10
+  competency: sec-data
+  difficulty: 2
+  stem: |
+    A company has about 300 Amazon S3 buckets that many teams fill with files. A new data
+    protection officer needs to know which buckets contain personal data such as names with
+    passport numbers or credit card numbers. The check must repeat as new objects arrive.
+
+    Which solution meets this requirement with the LEAST operational overhead?
+  options:
+    - text: Enable Amazon GuardDuty S3 Protection for the account.
+      why: GuardDuty detects suspicious access to buckets. It does not classify the content of objects.
+    - text: Enable Amazon Inspector for the account.
+      why: Inspector scans EC2 instances, container images and Lambda functions for vulnerabilities, not S3 objects for personal data.
+    - text: Enable Amazon Macie with automated sensitive data discovery.
+      correct: true
+      why: Macie inspects S3 objects with managed data identifiers for personal and financial data and keeps evaluating the buckets.
+    - text: Run Amazon Athena queries with regular expressions over all buckets every week.
+      why: The team would have to write and maintain patterns for every file format, which is far more work.
+  explain: |
+    Discovering and classifying sensitive data in Amazon S3 is the purpose of Amazon Macie.
+  docs:
+    - label: What is Amazon Macie?
+      url: https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html

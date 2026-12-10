@@ -1,0 +1,246 @@
+- id: sec-vpc-q01
+  competency: sec-vpc
+  difficulty: 1
+  stem: |
+    A company runs web servers in one public subnet. The security team sees repeated malicious
+    requests from a single IPv4 range and wants to stop all traffic from that range before it
+    reaches any instance in the subnet.
+
+    Which action meets this requirement?
+  options:
+    - text: Add an inbound deny rule for the range to the security group that is attached to the web servers.
+      why: Security groups contain allow rules only. A deny rule cannot be created.
+    - text: Add an inbound deny rule for the range to the network ACL of the subnet, before the allow rules.
+      correct: true
+      why: Network ACLs support deny rules and are evaluated in rule number order, so the deny matches before any allow.
+    - text: Enable VPC Flow Logs for the subnet and publish the records to Amazon CloudWatch Logs for analysis.
+      why: Flow logs record traffic metadata. They do not block anything.
+    - text: Remove the route to the internet gateway from the route table of the public subnet.
+      why: This cuts off every client, not only the malicious range.
+  explain: |
+    To block an address range at the subnet, use a network ACL deny rule. Security groups can only allow.
+  docs:
+    - label: Network ACLs
+      url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html
+- id: sec-vpc-q02
+  competency: sec-vpc
+  difficulty: 2
+  stem: |
+    An application tier runs on Amazon EC2 instances in an Auto Scaling group. The instances share
+    two private subnets with instances of other workloads. A MySQL database on Amazon RDS must
+    accept connections on port 3306 from the application tier only. The rule must keep working
+    when Auto Scaling replaces instances.
+
+    Which solution meets these requirements?
+  options:
+    - text: In the database security group, allow port 3306 from the CIDR blocks of the two private subnets.
+      why: The other workloads in the same subnets could also connect, which the requirement forbids.
+    - text: In the database security group, allow port 3306 from the current private IP addresses of the application instances.
+      why: The addresses change when Auto Scaling replaces instances, so the rule stops matching.
+    - text: In the network ACL of the database subnets, allow port 3306 from the CIDR blocks of the two private subnets.
+      why: A network ACL works on CIDR ranges, so the other workloads in those subnets are allowed too.
+    - text: In the database security group, allow port 3306 from the security group that is attached to the application instances.
+      correct: true
+      why: The rule follows group membership, so it covers new instances and excludes every other workload.
+  explain: |
+    A security group rule can name another security group as its source. That is the way to allow one tier and nothing else, without depending on IP addresses.
+  docs:
+    - label: Security group rules
+      url: https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html
+- id: sec-vpc-q03
+  competency: sec-vpc
+  difficulty: 2
+  stem: |
+    A company connects its data center to a VPC with AWS Direct Connect and a private virtual
+    interface. On-premises backup servers must upload to an Amazon S3 bucket. The traffic must
+    use the private connection and private IP addresses from the VPC address range.
+
+    Which solution meets these requirements?
+  options:
+    - text: Create an interface VPC endpoint for Amazon S3 and use its DNS name on the backup servers.
+      correct: true
+      why: An interface endpoint has private IP addresses in the VPC and is reachable from on-premises over Direct Connect.
+    - text: Create a gateway VPC endpoint for Amazon S3 and add it to the route tables of the VPC subnets.
+      why: A gateway endpoint serves only traffic that originates inside the VPC. On-premises traffic cannot use it.
+    - text: Create a public virtual interface on the Direct Connect connection and use the public S3 endpoint.
+      why: This reaches S3 on public IP addresses, not on private addresses from the VPC range.
+    - text: Create a NAT gateway in a public subnet and route the on-premises S3 traffic through it.
+      why: The traffic would leave through the internet gateway to the public S3 endpoint, not stay on private addresses.
+  explain: |
+    Gateway endpoints work only from inside the VPC. For private access to S3 from on-premises, from a peered VPC or from another Region, use an interface endpoint.
+  docs:
+    - label: AWS PrivateLink for Amazon S3
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html
+- id: sec-vpc-q04
+  competency: sec-vpc
+  difficulty: 3
+  stem: |
+    Amazon EC2 instances in private subnets process confidential files in an Amazon S3 bucket.
+    The subnets have no route to the internet and must not get one. The security team also
+    requires that the bucket rejects every request that does not come from this VPC, even when
+    the caller has valid IAM permissions.
+
+    Which solution meets these requirements?
+  options:
+    - text: "Create an S3 gateway endpoint. Add a bucket policy that denies requests unless aws:SourceIp is within the CIDR block of the VPC."
+      why: "The aws:SourceIp key cannot be used for requests that pass through a VPC endpoint, so the policy would deny the instances as well."
+    - text: Create an S3 gateway endpoint. Attach an endpoint policy that allows access to this bucket only.
+      why: The endpoint policy limits what the VPC can reach. It does not stop callers outside the VPC from using the bucket.
+    - text: "Create an S3 gateway endpoint. Add a bucket policy that denies requests unless aws:sourceVpce is the ID of the endpoint."
+      correct: true
+      why: The endpoint gives a private path with no internet route, and the bucket policy refuses every request that does not arrive through it.
+    - text: Create a NAT gateway. Add a bucket policy that denies requests unless they come from the Elastic IP address of the NAT gateway.
+      why: A NAT gateway requires a route to the internet, which the subnets must not have.
+  explain: |
+    Two different controls: an endpoint policy restricts what goes out through the endpoint, and a bucket policy with aws:sourceVpce restricts what the bucket lets in. The aws:SourceIp key does not work for requests through a VPC endpoint.
+  docs:
+    - label: Gateway endpoints for Amazon S3
+      url: https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
+- id: sec-vpc-q05
+  competency: sec-vpc
+  difficulty: 2
+  stem: |
+    Administrators need shell access to Linux instances in private subnets. A new security policy
+    states that no instance may have an inbound port open for administration, that no SSH keys
+    may be distributed, and that every session must be logged.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Deploy a bastion host in a public subnet and allow port 22 only from the office IP address range.
+      why: The bastion needs an inbound port and SSH keys, and the company must patch and audit it.
+    - text: Create an AWS Site-to-Site VPN connection to the office and connect to the instances with SSH key pairs.
+      why: SSH keys are still distributed and port 22 stays open on the instances.
+    - text: Assign Elastic IP addresses to the instances and allow port 22 in the network ACL from the office range only.
+      why: This opens an inbound port, exposes the instances to the internet and keeps the SSH keys.
+    - text: Use AWS Systems Manager Session Manager with an instance profile that grants Systems Manager permissions.
+      correct: true
+      why: Session Manager needs no inbound port and no keys. IAM controls access and sessions can be logged.
+  explain: |
+    Session Manager replaces bastion hosts: the agent connects outbound, IAM decides who may start a session, and session activity can be logged to Amazon S3 or CloudWatch Logs.
+  docs:
+    - label: AWS Systems Manager Session Manager
+      url: https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html
+- id: sec-vpc-q06
+  competency: sec-vpc
+  difficulty: 2
+  stem: |
+    A solutions architect replaces the default network ACL of a public subnet with a custom
+    network ACL. The subnet contains web servers that serve HTTPS to clients on the internet.
+    The web servers do not start any outbound connections. The security groups are already
+    correct, and the custom network ACL has no rules yet.
+
+    Which rules must the architect add so that clients can use the website?
+  options:
+    - text: An inbound rule that allows TCP port 443 from 0.0.0.0/0.
+      correct: true
+      why: A custom network ACL denies everything until rules are added, so the client requests need an inbound allow.
+    - text: An outbound rule that allows TCP port 443 to 0.0.0.0/0.
+      why: Replies go to the client's ephemeral port, not to port 443. This rule is for connections that the servers start.
+    - text: An outbound rule that allows TCP ports 1024 to 65535 to 0.0.0.0/0.
+      correct: true
+      why: Network ACLs are stateless, so the replies to the clients' ephemeral ports need their own outbound allow.
+    - text: An inbound rule that allows TCP ports 1024 to 65535 from 0.0.0.0/0.
+      why: This is needed only for replies to connections that the servers start, and they start none.
+    - text: An outbound rule that allows TCP port 443 to the CIDR block of the VPC.
+      why: The clients are on the internet, and their replies do not go to port 443 or to VPC addresses.
+  explain: |
+    A network ACL is stateless. For an inbound service you need the inbound rule for the service port and an outbound rule for the clients' ephemeral ports.
+  docs:
+    - label: Custom network ACLs
+      url: https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html
+- id: sec-vpc-q07
+  competency: sec-vpc
+  difficulty: 2
+  stem: |
+    Application servers in private subnets must download operating system patches from a vendor
+    website on the internet over IPv4. The servers must never accept connections that start
+    from the internet.
+
+    Which solution meets these requirements?
+  options:
+    - text: Create a NAT gateway in a public subnet and add a default route to it in the route tables of the private subnets.
+      correct: true
+      why: The NAT gateway lets the servers start outbound connections and accepts no connections that start from the internet.
+    - text: Create a NAT gateway in one of the private subnets and add a default route to it in the public subnet's route table.
+      why: A public NAT gateway must be in a public subnet, and the route belongs in the private subnets' route tables.
+    - text: Attach an internet gateway and add a default route to it in the route tables of the private subnets.
+      why: Without public IP addresses the servers still cannot use it, and the subnets would become public subnets.
+    - text: Create a gateway VPC endpoint and add it to the route tables of the private subnets.
+      why: Gateway endpoints reach only Amazon S3 and DynamoDB, not a vendor website.
+  explain: |
+    A NAT gateway sits in a public subnet. The private subnets send 0.0.0.0/0 to the NAT gateway, and the public subnet sends 0.0.0.0/0 to the internet gateway.
+  docs:
+    - label: NAT gateways
+      url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html
+- id: sec-vpc-q08
+  competency: sec-vpc
+  difficulty: 3
+  stem: |
+    A bank sends data between its data center and a VPC over a dedicated AWS Direct Connect
+    connection. An auditor requires IPsec encryption from the on-premises router all the way to
+    the VPC. The traffic must continue to stay off the internet.
+
+    Which solution meets these requirements?
+  options:
+    - text: Enable MACsec on the Direct Connect connection between the on-premises router and the Direct Connect location.
+      why: MACsec is layer 2 encryption up to the Direct Connect location. It is not IPsec and does not extend to the VPC.
+    - text: Create an AWS Site-to-Site VPN connection that runs over the Direct Connect connection.
+      correct: true
+      why: The VPN adds IPsec tunnels between the router and AWS while the traffic stays on the private Direct Connect path.
+    - text: Create an AWS Site-to-Site VPN connection over the internet and use Direct Connect as the backup path.
+      why: The encrypted traffic would travel over the internet, which the requirement excludes.
+    - text: Keep the current design, because traffic on a dedicated Direct Connect connection is private.
+      why: Private is not encrypted. Direct Connect does not encrypt traffic by default.
+  explain: |
+    Direct Connect is private but not encrypted. Site-to-Site VPN over Direct Connect gives IPsec on the private path; MACsec encrypts only the layer 2 link to the Direct Connect location.
+  docs:
+    - label: Encryption in AWS Direct Connect
+      url: https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html
+- id: sec-vpc-q09
+  competency: sec-vpc
+  difficulty: 2
+  stem: |
+    Instances in private subnets reach the internet through a NAT gateway. After a malware
+    incident, the security team requires that outbound HTTPS traffic from the VPC is allowed
+    only to a list of approved domain names. The IP addresses behind these domains change often.
+
+    Which solution meets this requirement?
+  options:
+    - text: Add outbound security group rules that list the approved domain names as destinations.
+      why: Security group rules accept CIDR ranges, prefix lists and security groups, not domain names.
+    - text: Add outbound network ACL rules for the current IP addresses of the approved domains.
+      why: Network ACLs match addresses only, and the addresses behind the domains change often.
+    - text: Route outbound traffic through AWS Network Firewall with a domain list rule group.
+      correct: true
+      why: Network Firewall can inspect outbound traffic and allow it by domain name for the whole VPC.
+    - text: Enable VPC Flow Logs and create an alarm for traffic to addresses outside the approved list.
+      why: Flow logs only record traffic after the fact, and they contain IP addresses, not domain names.
+  explain: |
+    Security groups and network ACLs filter on addresses and ports. Filtering VPC traffic by domain name is a job for AWS Network Firewall.
+  docs:
+    - label: What is AWS Network Firewall?
+      url: https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html
+- id: sec-vpc-q10
+  competency: sec-vpc
+  difficulty: 1
+  stem: |
+    Connections from an application server to a database instance in another subnet time out.
+    An engineer wants to see whether the packets to the database network interface are accepted
+    or rejected by the VPC's security controls.
+
+    Which feature provides this information?
+  options:
+    - text: VPC Flow Logs for the database network interface.
+      correct: true
+      why: Each flow log record shows source, destination, port and whether the traffic was ACCEPT or REJECT.
+    - text: An AWS CloudTrail trail that records management events.
+      why: CloudTrail records API calls to AWS services, not packets between instances.
+    - text: AWS Config rules for the security groups.
+      why: AWS Config records how resources are configured. It does not show individual connections.
+    - text: Amazon GuardDuty findings for the VPC.
+      why: GuardDuty reports suspected threats. It does not list accepted and rejected connections.
+  explain: |
+    VPC Flow Logs are the record of network traffic metadata, including the ACCEPT or REJECT action. CloudTrail is the record of API calls.
+  docs:
+    - label: Logging IP traffic using VPC Flow Logs
+      url: https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html

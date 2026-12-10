@@ -1,0 +1,249 @@
+- id: cost-compute-q01
+  competency: cost-compute
+  difficulty: 1
+  stem: |
+    A media company transcodes video files with a fleet of Amazon EC2 instances that pull jobs from
+    an Amazon SQS queue. A job that stops halfway returns to the queue and is processed again. Jobs
+    only need to finish within 24 hours.
+
+    Which purchase option is the MOST cost-effective for the fleet?
+  options:
+    - text: On-Demand Instances.
+      why: They work, but the company pays full price for a workload that tolerates interruption.
+    - text: Dedicated Instances.
+      why: Single-tenant hardware costs more and no requirement asks for it.
+    - text: Spot Instances.
+      correct: true
+      why: The jobs are retried from the queue, so interruptions are harmless and the fleet gets the largest discount.
+    - text: Zonal Reserved Instances.
+      why: A one-year or three-year commitment for capacity that is only needed while jobs are queued wastes money.
+  explain: |
+    Fault-tolerant, queue-driven, flexible in time: this is the Spot Instances profile.
+  docs:
+    - label: Spot Instance interruption notices
+      url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html
+- id: cost-compute-q02
+  competency: cost-compute
+  difficulty: 2
+  stem: |
+    A company runs a steady workload on Amazon EC2 and will keep the same level of compute usage for
+    the next three years. During that time it plans to change instance families and to move some
+    services to containers on AWS Fargate.
+
+    Which commitment gives a discount that follows these changes?
+  options:
+    - text: A three-year Compute Savings Plan.
+      correct: true
+      why: It applies to EC2 usage in any instance family and also to Fargate, so the discount survives both planned changes.
+    - text: A three-year EC2 Instance Savings Plan.
+      why: It is tied to one instance family in one Region and does not apply to Fargate.
+    - text: Three-year Standard Reserved Instances.
+      why: They cannot be exchanged for another instance family and never apply to Fargate.
+    - text: Three-year Convertible Reserved Instances.
+      why: They can be exchanged for another family, but they do not cover Fargate usage.
+  explain: |
+    Only Compute Savings Plans span instance families, Regions, Fargate and Lambda. The price of that flexibility is a smaller discount than an EC2 Instance Savings Plan.
+  docs:
+    - label: Savings Plans types
+      url: https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html
+- id: cost-compute-q03
+  competency: cost-compute
+  difficulty: 2
+  stem: |
+    A company is moving a commercial database to Amazon EC2. It already owns licences for the
+    database that are sold per physical core, and the vendor requires the company to report the
+    cores the software runs on.
+
+    Which option lets the company keep using its licences?
+  options:
+    - text: Dedicated Instances.
+      why: They run on single-tenant hardware but give no visibility of the physical cores, which the licence terms need.
+    - text: On-Demand Capacity Reservations.
+      why: These guarantee capacity in an Availability Zone and say nothing about the underlying physical server.
+    - text: Instances in a cluster placement group.
+      why: A placement group controls how close instances are placed and still uses shared hardware.
+    - text: Dedicated Hosts.
+      correct: true
+      why: A Dedicated Host is a physical server for the company's use with visibility of sockets and cores, which per-core licences require.
+  explain: |
+    Licences bound to sockets or physical cores point to Dedicated Hosts. Dedicated Instances only answer "hardware not shared with other customers".
+  docs:
+    - label: Amazon EC2 Dedicated Hosts
+      url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-hosts-overview.html
+- id: cost-compute-q04
+  competency: cost-compute
+  difficulty: 3
+  stem: |
+    A stateless web application runs in an Auto Scaling group behind an Application Load Balancer.
+    Four instances carry the normal load all year, and the group grows to 20 instances for a few
+    hours on most days. The business requires that the capacity of four instances is never
+    reclaimed by AWS. Losing some of the extra instances during a peak is acceptable.
+
+    Which configuration is the MOST cost-effective?
+  options:
+    - text: Run all 20 instances as Spot Instances across several instance types.
+      why: The four baseline instances could be interrupted too, which breaks the stated requirement.
+    - text: Set an On-Demand base of four instances covered by a Savings Plan and use Spot Instances above that base.
+      correct: true
+      why: The baseline is protected and discounted by the commitment, and the interruptible peak capacity gets the Spot discount.
+    - text: Buy one-year Reserved Instances for all 20 instances that the group can reach.
+      why: Sixteen of the reservations would sit unused for most of every day.
+    - text: Run all instances On-Demand and cover four of them with a Savings Plan.
+      why: It meets the requirement, but the peak instances pay full price although the scenario allows them to be interrupted.
+  explain: |
+    Commit to the baseline, use Spot for the interruptible part, and let one Auto Scaling group mix both with a mixed instances policy.
+  docs:
+    - label: Auto Scaling groups with multiple instance types and purchase options
+      url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-mixed-instances-groups.html
+- id: cost-compute-q05
+  competency: cost-compute
+  difficulty: 2
+  stem: |
+    A development team uses 30 Amazon EC2 instances with Amazon EBS root volumes from 08:00 to
+    18:00 on weekdays. The instances run all week. Developers keep work in progress on the
+    volumes and must not be interrupted during the day.
+
+    Which change reduces cost the MOST?
+  options:
+    - text: Stop the instances on a schedule outside working hours.
+      correct: true
+      why: Stopped instances incur no instance charge, the EBS volumes keep the data, and the instances are unused for about 70 percent of the week.
+    - text: Buy one-year Standard Reserved Instances for the 30 instances.
+      why: A reservation is billed for every hour of the year, including the hours when nobody uses the instances.
+    - text: Replace the instances with Spot Instances from several pools.
+      why: Spot Instances can be interrupted during the working day, which the developers cannot accept.
+    - text: Move the instances to Dedicated Hosts with a reservation.
+      why: Dedicated Hosts cost more and serve licensing or isolation needs that the scenario does not have.
+  explain: |
+    Non-production that is used only in office hours is cheapest when it is stopped the rest of the time. A commitment pays off only for usage that runs most of the hours in a year.
+  docs:
+    - label: Stop and start Amazon EC2 instances
+      url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Stop_Start.html
+- id: cost-compute-q06
+  competency: cost-compute
+  difficulty: 2
+  stem: |
+    A company uses AWS Organizations with 12 member accounts. Every resource carries a
+    `department` tag. The finance team wants monthly cost per department across all accounts,
+    and an email when the forecasted spend of the organization for the month exceeds a fixed amount.
+
+    Which combination of actions meets these requirements?
+  options:
+    - text: Activate `department` as a cost allocation tag in the management account.
+      correct: true
+      why: Only activated cost allocation tags can be used to group and filter cost in the billing tools.
+    - text: Create a monitor in AWS Cost Anomaly Detection.
+      why: It reports unusual spend found by machine learning and does not alert on a fixed forecast amount.
+    - text: Create a cost budget in AWS Budgets with an alert on forecasted cost.
+      correct: true
+      why: Budgets compares forecasted cost with the amount the finance team defines and sends the notification.
+    - text: Enable AWS Compute Optimizer for the organization.
+      why: It recommends resource sizes and does not report cost per tag or send spend alerts.
+    - text: Review the cost optimization checks in AWS Trusted Advisor.
+      why: The checks point at idle or underused resources and do not break cost down by department.
+  explain: |
+    Cost per team needs activated cost allocation tags. An alert on a threshold that you define, actual or forecasted, is AWS Budgets.
+  docs:
+    - label: Organizing and tracking costs using AWS cost allocation tags
+      url: https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html
+    - label: Managing your costs with AWS Budgets
+      url: https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html
+- id: cost-compute-q07
+  competency: cost-compute
+  difficulty: 2
+  stem: |
+    An analytics application on one Amazon EC2 instance needs 25 minutes after boot to load its
+    data into memory. The application is used only on weekdays. The company wants to stop paying
+    for the instance at night and at weekends, and users must be able to work within a few minutes
+    of the instance starting.
+
+    Which solution meets these requirements?
+  options:
+    - text: Stop the instance at night and start it in the morning.
+      why: After a normal stop the memory is empty, so every morning starts with the 25-minute load.
+    - text: Enable hibernation and hibernate the instance at night.
+      correct: true
+      why: Hibernation saves the memory to the EBS root volume, charges nothing for the instance while stopped, and resumes the loaded processes.
+    - text: Keep the instance running and buy a Savings Plan for it.
+      why: The company still pays for nights and weekends, which is what it wants to avoid.
+    - text: Run the application on a Spot Instance.
+      why: A Spot interruption during the day forces another 25-minute load and the instance still runs at night.
+  explain: |
+    Hibernation is stop with the RAM preserved. It fits instances with a long warm-up that should not be billed while idle.
+  docs:
+    - label: Hibernate your Amazon EC2 instance
+      url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html
+- id: cost-compute-q08
+  competency: cost-compute
+  difficulty: 2
+  stem: |
+    A retailer will run a three-month sales campaign. During that period it must be certain that it
+    can launch 40 additional instances of one instance type in one Availability Zone at any moment.
+    After the campaign the capacity is no longer needed.
+
+    Which option meets the requirement at the LOWEST cost?
+  options:
+    - text: Buy regional Reserved Instances for 40 instances.
+      why: A regional Reserved Instance does not reserve capacity and commits the retailer for at least one year.
+    - text: Buy a Compute Savings Plan that covers 40 instances.
+      why: Savings Plans give a discount for a one-year or three-year commitment and never reserve capacity.
+    - text: Request 40 Spot Instances at the moment they are needed.
+      why: Spot capacity may be unavailable or reclaimed, so it cannot guarantee a launch.
+    - text: Create an On-Demand Capacity Reservation and cancel it after the campaign.
+      correct: true
+      why: It guarantees capacity in the Availability Zone with no term, so the retailer pays only for the three months.
+  explain: |
+    A capacity guarantee without a long commitment is an On-Demand Capacity Reservation. It is billed at the On-Demand rate, used or not, until you cancel it.
+  docs:
+    - label: Reserve compute capacity with EC2 On-Demand Capacity Reservations
+      url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-capacity-reservations.html
+- id: cost-compute-q09
+  competency: cost-compute
+  difficulty: 2
+  stem: |
+    A company packages a report generator as a container image. The job starts once every night,
+    runs for about two hours and then exits. Today it runs on an Amazon EC2 instance that is
+    powered on all day. The company wants to pay only while the job runs and does not want to
+    manage servers.
+
+    Which solution is the MOST cost-effective?
+  options:
+    - text: Run the job as an AWS Lambda function started by a schedule.
+      why: A Lambda invocation has a maximum run time of 30 minutes (15 in older material), and the job needs two hours.
+    - text: Keep the instance and buy a Reserved Instance for it.
+      why: The instance is still paid for around the clock while the job uses two hours a day.
+    - text: Run the job as a scheduled Amazon ECS task on AWS Fargate.
+      correct: true
+      why: Fargate bills for the vCPU and memory of the task only while it runs, has no time limit that affects this job, and needs no instances.
+    - text: Run the job on an Amazon EKS cluster with a managed node group.
+      why: The cluster and its nodes are billed all day and must be operated, for one job per night.
+  explain: |
+    Short scheduled work that fits within Lambda's maximum run time fits Lambda. Longer containerised jobs that should cost nothing when idle fit Fargate.
+  docs:
+    - label: AWS Fargate for Amazon ECS
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html
+- id: cost-compute-q10
+  competency: cost-compute
+  difficulty: 3
+  stem: |
+    A company runs Linux instances of the m5 family in one Region around the clock and will stay on
+    that family in that Region for three years. Instance sizes will change, and instances move
+    between Availability Zones. The company does not need reserved capacity and wants the LARGEST
+    possible discount.
+
+    Which option should the company buy?
+  options:
+    - text: A three-year Compute Savings Plan with the same hourly commitment.
+      why: It would apply, but its discount is smaller because it pays for family and Region flexibility the company does not need.
+    - text: Three-year zonal Standard Reserved Instances for the current sizes.
+      why: A zonal Reserved Instance applies to one instance size in one Availability Zone, and both will change.
+    - text: A three-year EC2 Instance Savings Plan for m5 in that Region.
+      correct: true
+      why: It offers the higher Savings Plans discount and applies to any size and Availability Zone within the committed family and Region.
+    - text: On-Demand Capacity Reservations for the current instances.
+      why: A Capacity Reservation gives no discount and is tied to an instance type and Availability Zone.
+  explain: |
+    Give up only the flexibility you do not need. Family and Region fixed, size free: an EC2 Instance Savings Plan beats a Compute Savings Plan on discount.
+  docs:
+    - label: Savings Plans types
+      url: https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html

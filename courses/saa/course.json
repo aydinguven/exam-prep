@@ -1,0 +1,124 @@
+{
+  "id": "saa",
+  "name": "SAA Trainer",
+  "certification": "AWS Certified Solutions Architect - Associate (SAA-C03)",
+  "curriculumNote": "SAA-C03 content domains, weights and task statements as published in the AWS exam guide on docs.aws.amazon.com (checked 2026-12-10). AWS reports a scaled score of 100 to 1,000 with 720 to pass and does not publish how it maps to correct answers: the 72% mark here is this app's own. The competencies split the guide's 14 task statements into 20 study topics; that split is also this app's own. Questions are written for this course from AWS documentation, not taken from the exam.",
+  "exam": {
+    "basis": "SAA-C03",
+    "minutes": 130,
+    "passMark": 72,
+    "tasksRange": "65",
+    "itemsLabel": "multiple-choice and multiple-response questions"
+  },
+  "lab": false,
+  "userBuildsCluster": false,
+  "docs": {
+    "offline": true,
+    "hosts": ["docs.aws.amazon.com", "aws.amazon.com"],
+    "allowed": ["^https://docs\\.aws\\.amazon\\.com/", "^https://aws\\.amazon\\.com/"]
+  },
+  "guides": [
+    { "id": "how-to-study", "label": "How to study" },
+    { "id": "question-technique", "label": "Question technique" },
+    { "id": "exam-day", "label": "Exam day" }
+  ],
+  "domains": [
+    {
+      "id": "secure",
+      "title": "Design secure architectures",
+      "short": "Secure",
+      "weight": 30,
+      "competencies": [
+        { "id": "sec-iam", "title": "IAM users, groups, roles and policies" },
+        { "id": "sec-accounts", "title": "Multiple accounts, federation and cross-account access" },
+        { "id": "sec-vpc", "title": "VPC security: subnets, security groups, network ACLs and endpoints" },
+        { "id": "sec-apps", "title": "Protecting applications: WAF, Shield, Cognito, secrets and threat detection" },
+        { "id": "sec-encrypt", "title": "Encryption at rest and in transit: KMS and ACM" },
+        { "id": "sec-data", "title": "Data access, retention, backup and compliance" }
+      ]
+    },
+    {
+      "id": "resilient",
+      "title": "Design resilient architectures",
+      "short": "Resilient",
+      "weight": 26,
+      "competencies": [
+        { "id": "res-decouple", "title": "Loose coupling: queues, topics, events, workflows and APIs" },
+        { "id": "res-scaling", "title": "Load balancing and Auto Scaling" },
+        { "id": "res-serverless", "title": "Serverless and containers: Lambda, Fargate, ECS and EKS" },
+        { "id": "res-ha", "title": "High availability across Availability Zones and Regions; Route 53" },
+        { "id": "res-dr", "title": "Disaster recovery: RPO, RTO, backups and the four strategies" }
+      ]
+    },
+    {
+      "id": "performing",
+      "title": "Design high-performing architectures",
+      "short": "High-performing",
+      "weight": 24,
+      "competencies": [
+        { "id": "perf-storage", "title": "Storage: S3, EBS, EFS, FSx and hybrid storage" },
+        { "id": "perf-compute", "title": "Compute: EC2 instance types, placement, scaling metrics and Lambda sizing" },
+        { "id": "perf-database", "title": "Databases: RDS, Aurora, DynamoDB, caching and read replicas" },
+        { "id": "perf-network", "title": "Networks: CloudFront, Global Accelerator, hybrid links and VPC connectivity" },
+        { "id": "perf-data", "title": "Data ingestion and analytics: Kinesis, Glue, Athena, EMR and data transfer" }
+      ]
+    },
+    {
+      "id": "cost",
+      "title": "Design cost-optimized architectures",
+      "short": "Cost-optimized",
+      "weight": 20,
+      "competencies": [
+        { "id": "cost-storage", "title": "Storage cost: S3 storage classes, lifecycle rules and EBS volume types" },
+        { "id": "cost-compute", "title": "Compute cost: Spot, Reserved Instances, Savings Plans, right-sizing and cost tools" },
+        { "id": "cost-database", "title": "Database cost: capacity modes, serverless, retention and engine choice" },
+        { "id": "cost-network", "title": "Network cost: NAT gateways, data transfer, endpoints and edge caching" }
+      ]
+    }
+  ],
+  "plan": {
+    "note": "The exam expects about a year of AWS design experience. If a service in a lesson is new to you, open its console page in a free-tier account while you read.",
+    "days": [
+      { "title": "How the exam works; IAM", "competencies": ["sec-iam"], "guides": ["how-to-study", "question-technique"] },
+      { "title": "Multiple accounts and federation", "competencies": ["sec-accounts"] },
+      { "title": "VPC security", "competencies": ["sec-vpc"] },
+      { "title": "Protecting applications", "competencies": ["sec-apps"] },
+      { "title": "Encryption", "competencies": ["sec-encrypt"] },
+      {
+        "title": "Data protection and compliance",
+        "competencies": ["sec-data"],
+        "reviewId": "week-1",
+        "review": "Redo every question from this week that you answered wrong."
+      },
+      { "title": "Loose coupling", "competencies": ["res-decouple"] },
+      { "title": "Load balancing and Auto Scaling", "competencies": ["res-scaling"] },
+      { "title": "Serverless and containers", "competencies": ["res-serverless"] },
+      { "title": "High availability and Route 53", "competencies": ["res-ha"] },
+      {
+        "title": "Disaster recovery",
+        "competencies": ["res-dr"],
+        "reviewId": "week-2",
+        "review": "Redo every question from this week that you answered wrong."
+      },
+      { "title": "Storage", "competencies": ["perf-storage"] },
+      { "title": "Compute", "competencies": ["perf-compute"] },
+      { "title": "Databases", "competencies": ["perf-database"] },
+      { "title": "Networks", "competencies": ["perf-network"] },
+      {
+        "title": "Data ingestion and analytics",
+        "competencies": ["perf-data"],
+        "reviewId": "week-3",
+        "review": "Redo every question from this week that you answered wrong."
+      },
+      { "title": "Storage cost", "competencies": ["cost-storage"] },
+      { "title": "Compute cost and cost tools", "competencies": ["cost-compute"] },
+      { "title": "Database and network cost", "competencies": ["cost-database", "cost-network"] },
+      { "title": "Mock exam A", "exam": "exam-a", "guides": ["exam-day"] },
+      {
+        "title": "Repair and light review",
+        "reviewId": "repair-exam-a",
+        "review": "Read the explanation of every mock exam question you missed, reread the lesson of your weakest domain, and clear the practice questions still open there."
+      }
+    ]
+  }
+}

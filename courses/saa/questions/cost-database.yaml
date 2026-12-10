@@ -1,0 +1,245 @@
+- id: cost-database-q01
+  competency: cost-database
+  difficulty: 1
+  stem: |
+    A startup launches a mobile game that stores player state in a new Amazon DynamoDB table. The
+    team cannot estimate the traffic, expects sudden spikes after marketing campaigns, and expects
+    almost no requests at night.
+
+    Which capacity choice is the MOST cost-effective at launch?
+  options:
+    - text: Provisioned mode sized for the expected peak.
+      why: The table would be billed for peak capacity around the clock, including the nights with almost no requests.
+    - text: On-demand mode.
+      correct: true
+      why: The company pays per request, so idle hours cost almost nothing and spikes need no capacity planning.
+    - text: Provisioned mode with three-year reserved capacity.
+      why: A long commitment on a traffic level that nobody can estimate is likely to be wasted or too small.
+    - text: Provisioned mode with the Standard-IA table class.
+      why: Standard-IA lowers storage price and raises request price, which does not address unknown throughput.
+  explain: |
+    Unknown or spiky DynamoDB traffic starts in on-demand mode. Move to provisioned capacity with auto scaling once the pattern is steady and known.
+  docs:
+    - label: DynamoDB throughput capacity
+      url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html
+- id: cost-database-q02
+  competency: cost-database
+  difficulty: 2
+  stem: |
+    A web application writes session records to an Amazon DynamoDB table. A session is useless
+    48 hours after it was created, but the records are never removed and the table has grown to
+    several terabytes.
+
+    Which solution removes old sessions at the LOWEST cost?
+  options:
+    - text: Run a scheduled AWS Lambda function that scans the table and deletes old items.
+      why: The scan consumes read capacity and every delete consumes write capacity.
+    - text: Change the table to the Standard-IA table class.
+      why: The useless sessions are kept and still billed, only at a lower storage rate.
+    - text: Export the table to Amazon S3 every week and recreate it empty.
+      why: This removes current sessions too and adds an operational procedure with downtime.
+    - text: Store an expiry timestamp in each item and enable Time to Live (TTL) on that attribute.
+      correct: true
+      why: DynamoDB deletes expired items in the background without consuming write capacity.
+  explain: |
+    Data with an end date in DynamoDB is removed with TTL. The deletes are free, and they happen within a few days of expiry.
+  docs:
+    - label: Using time to live (TTL) in DynamoDB
+      url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html
+- id: cost-database-q03
+  competency: cost-database
+  difficulty: 2
+  stem: |
+    A finance team uses an Amazon RDS for PostgreSQL DB instance for three days at the end of each
+    quarter. An administrator stopped the instance after the last quarter end, but the bill shows
+    instance hours for most of the following weeks. The data must be available again at the next
+    quarter end.
+
+    Which approach gives the LOWEST cost between quarter ends?
+  options:
+    - text: Take a final snapshot, delete the DB instance, and restore it before the next quarter end.
+      correct: true
+      why: Between quarter ends only snapshot storage is billed, and a deleted instance cannot start by itself.
+    - text: Stop the DB instance once and leave it stopped until the next quarter end.
+      why: This is what was done already. RDS starts a stopped instance automatically after seven days.
+    - text: Buy a one-year reserved DB instance with the All Upfront payment option.
+      why: The reservation is billed for every hour of the year although the database is needed for about 12 days.
+    - text: Change the DB instance to the smallest instance class between quarter ends.
+      why: A small instance still accrues instance hours for three months of no use.
+  explain: |
+    A stopped RDS DB instance restarts after seven days. For longer idle periods, snapshot and delete, or stop it again on a schedule.
+  docs:
+    - label: Stopping an Amazon RDS DB instance temporarily
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html
+- id: cost-database-q04
+  competency: cost-database
+  difficulty: 3
+  stem: |
+    An online shop reads product details from an Amazon RDS for MySQL DB instance. CPU on the
+    instance is near its limit. Analysis shows that the same few thousand product queries are
+    executed tens of thousands of times a minute, and product data changes once a day. The team
+    plans to double the instance size.
+
+    Which alternative is the MOST cost-effective?
+  options:
+    - text: Add a read replica and send the product queries to it.
+      why: It relieves the primary, but it adds a full DB instance that still executes every repeated query.
+    - text: Convert the DB instance to a Multi-AZ deployment.
+      why: The standby of a Multi-AZ DB instance serves no reads and doubles the instance cost.
+    - text: Cache the product query results in Amazon ElastiCache.
+      correct: true
+      why: Identical reads of data that changes daily are served from memory, so the database load falls without a larger or additional DB instance.
+    - text: Enable storage autoscaling on the DB instance.
+      why: The bottleneck is CPU from repeated queries, and autoscaling only adds disk space.
+  explain: |
+    Repeated identical reads of slowly changing data belong in a cache. A read replica is for read volume that a cache cannot answer, such as varied or reporting queries.
+  docs:
+    - label: Caching strategies for Amazon ElastiCache
+      url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html
+- id: cost-database-q05
+  competency: cost-database
+  difficulty: 2
+  stem: |
+    A company runs an Oracle database on premises with many stored procedures. It wants to move to
+    AWS, stop paying for commercial database licences, and keep the application online until a
+    short cutover.
+
+    Which solution meets these requirements?
+  options:
+    - text: Convert the schema with AWS Schema Conversion Tool and replicate the data to Aurora PostgreSQL with AWS DMS.
+      correct: true
+      why: Aurora PostgreSQL has no commercial licence, SCT handles the schema and procedures, and DMS keeps the target in sync until cutover.
+    - text: Migrate to Amazon RDS for Oracle with the licence-included option and replicate the data with AWS DMS.
+      why: The licence cost stays, now as part of the hourly RDS price.
+    - text: Replicate the data to Amazon Aurora PostgreSQL with AWS DMS and no schema conversion step.
+      why: DMS moves data but does not convert stored procedures, so the application's database code would be missing.
+    - text: Install Oracle on Amazon EC2 Dedicated Hosts, bring the existing licences, and copy the data with AWS DMS.
+      why: The company keeps paying for the commercial licences it wants to drop.
+  explain: |
+    Dropping a commercial licence means changing engine. Heterogeneous migrations need schema conversion (SCT) plus data migration (DMS).
+  docs:
+    - label: What is AWS Database Migration Service?
+      url: https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html
+- id: cost-database-q06
+  competency: cost-database
+  difficulty: 2
+  stem: |
+    A company has two Amazon DynamoDB tables in on-demand mode. The `orders` table has had the same
+    steady, predictable request rate for a year. The `order-history` table holds 9 TB that is read
+    a few times a month, and storage is almost all of its cost.
+
+    Which combination of changes reduces the DynamoDB bill?
+  options:
+    - text: Switch the `orders` table to provisioned capacity with auto scaling.
+      correct: true
+      why: Steady, predictable traffic costs less on provisioned capacity than per request, and it can then use reserved capacity.
+    - text: Add a DynamoDB Accelerator (DAX) cluster in front of both tables.
+      why: DAX adds node cost and helps read-heavy workloads, which neither table is described as.
+    - text: Change the `order-history` table to the Standard-IA table class.
+      correct: true
+      why: This class lowers the storage price, which is the dominant cost of a large table that is rarely read.
+    - text: Convert both tables to global tables.
+      why: Replicas in other Regions add storage and replicated write cost.
+    - text: Enable point-in-time recovery on both tables.
+      why: Continuous backups are an additional charge and reduce nothing.
+  explain: |
+    Match the capacity mode to the traffic shape and the table class to the cost driver: provisioned for steady throughput, Standard-IA when storage dominates.
+  docs:
+    - label: DynamoDB table classes
+      url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.TableClasses.html
+- id: cost-database-q07
+  competency: cost-database
+  difficulty: 2
+  stem: |
+    An internal approval tool uses a provisioned Amazon Aurora MySQL cluster sized for its busiest
+    moment. Usage comes in short bursts at unpredictable times on a few days per week, and the
+    database is idle for the rest of the time. The application must stay on Aurora MySQL.
+
+    Which change is the MOST cost-effective?
+  options:
+    - text: Buy reserved DB instances for the current instance class.
+      why: A reservation discounts capacity that is still paid for every idle hour.
+    - text: Add an Aurora Replica and enable Aurora Auto Scaling for replicas.
+      why: This adds reader instances for read scaling and leaves the oversized writer running all the time.
+    - text: Move the data to Amazon DynamoDB in on-demand mode.
+      why: The application must stay on Aurora MySQL, and a move to a NoSQL store means rewriting it.
+    - text: Change the cluster to Aurora Serverless v2.
+      correct: true
+      why: Capacity scales up for the bursts and down when idle, so the company stops paying for peak capacity around the clock.
+  explain: |
+    Intermittent or unpredictable relational load points to Aurora Serverless v2. Reserved DB instances are for databases that are busy all the time.
+  docs:
+    - label: How Aurora Serverless v2 works
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html
+- id: cost-database-q08
+  competency: cost-database
+  difficulty: 2
+  stem: |
+    A provisioned Amazon Redshift cluster with on-demand pricing is used only in the first five days
+    of each month for the financial close. Nobody queries it on the other days. The data must stay
+    in place for the next month.
+
+    Which solution reduces cost with the LEAST operational overhead?
+  options:
+    - text: Buy reserved nodes for the cluster.
+      why: Reserved nodes are billed for the whole term and suit clusters that run all month.
+    - text: Schedule the cluster to pause after the close and resume before the next one.
+      correct: true
+      why: Compute billing stops while the cluster is paused, storage keeps the data, and the schedule needs no manual work.
+    - text: Unload all tables to Amazon S3, delete the cluster, and rebuild it every month.
+      why: This could save compute, but reloading every month is far more work than pausing.
+    - text: Add nodes for the first five days and remove them afterwards.
+      why: The base cluster still runs and is billed for the 25 days when nobody uses it.
+  explain: |
+    A provisioned Redshift cluster that is idle for known periods is paused and resumed on a schedule. Only storage is billed while it is paused.
+  docs:
+    - label: Pausing and resuming a cluster in Amazon Redshift
+      url: https://docs.aws.amazon.com/redshift/latest/mgmt/rs-mgmt-pause-resume-cluster.html
+- id: cost-database-q09
+  competency: cost-database
+  difficulty: 3
+  stem: |
+    A company must keep year-end copies of an Amazon RDS for MySQL database for 7 years. Twice a
+    year, auditors run a few SQL queries against an old copy. Today the company keeps manual DB
+    snapshots and restores one to a new DB instance for every audit.
+
+    Which solution is the MOST cost-effective and still lets auditors query the data with SQL?
+  options:
+    - text: Set the automated backup retention period of the DB instance to 7 years.
+      why: Automated backups can be retained for at most 35 days.
+    - text: Copy the manual snapshots to a second Region and delete the originals.
+      why: Snapshot storage is billed in the other Region too, and each audit still needs a restored DB instance.
+    - text: Export each year-end snapshot to Amazon S3 and query the exported data with Amazon Athena.
+      correct: true
+      why: The export is stored as Parquet in S3, which can use cheap storage classes, and Athena queries it without a DB instance.
+    - text: Keep the snapshots and restore them to a smaller DB instance class for each audit.
+      why: It lowers the audit cost slightly but still pays snapshot storage for 7 years and runs an instance for every audit.
+  explain: |
+    RDS snapshots can be exported to S3 in Parquet format. For long retention with occasional SQL access, S3 plus Athena replaces snapshot storage and restores.
+  docs:
+    - label: Exporting DB snapshot data to Amazon S3
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ExportSnapshot.html
+- id: cost-database-q10
+  competency: cost-database
+  difficulty: 2
+  stem: |
+    A team is creating an Amazon RDS for PostgreSQL DB instance for a new product. The database
+    starts at about 100 GiB and nobody can predict how fast it will grow. In earlier projects the
+    team allocated several terabytes up front to avoid running out of space.
+
+    Which approach avoids paying for unused storage with the LEAST operational overhead?
+  options:
+    - text: Allocate 100 GiB and create a CloudWatch alarm so that an engineer increases storage when it fires.
+      why: It avoids overprovisioning but depends on a person reacting in time.
+    - text: Allocate storage close to the current need and enable storage autoscaling with a maximum storage threshold.
+      correct: true
+      why: RDS grows the storage on its own when free space runs low, up to the limit the team sets.
+    - text: Allocate 3 TiB now, because allocated storage can be reduced later.
+      why: Allocated RDS storage cannot be reduced, so the team would pay for the unused space from the first day.
+    - text: Use Provisioned IOPS storage so that capacity scales with IOPS.
+      why: Provisioned IOPS storage addresses performance and costs more; it does not grow capacity on demand.
+  explain: |
+    Unpredictable storage growth on RDS is handled by storage autoscaling. Start small, set a maximum, and remember that allocated storage never shrinks.
+  docs:
+    - label: Managing capacity automatically with Amazon RDS storage autoscaling
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIOPS.Autoscaling.html

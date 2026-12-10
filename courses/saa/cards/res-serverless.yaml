@@ -1,0 +1,45 @@
+- id: res-serverless-c01
+  competency: res-serverless
+  front: A latency-sensitive Lambda function suffers from cold starts. Which setting?
+  back: |
+    **Provisioned concurrency**. It keeps a number of execution environments initialised. Reserved concurrency does not pre-initialise anything.
+- id: res-serverless-c02
+  competency: res-serverless
+  front: One Lambda function must never run more than 50 copies at once, so that it does not exhaust a database's connections. Which setting?
+  back: |
+    **Reserved concurrency** of 50. It is the function's maximum, and it also guarantees that amount to the function. It costs nothing.
+- id: res-serverless-c03
+  competency: res-serverless
+  front: How often does Lambda retry an asynchronous invocation that returns an error, and where can the failed event go?
+  back: |
+    **Twice** (three attempts in total). Then to an **on-failure destination** (SQS, SNS, Lambda, EventBridge, S3) or a **dead-letter queue** (SQS or SNS). Without either, the event is dropped.
+- id: res-serverless-c04
+  competency: res-serverless
+  front: A Lambda function attached to a VPC cannot reach an external internet API. What is missing?
+  back: |
+    A route to a **NAT gateway**. The function sits in private subnets and never gets a public IP address, so an internet gateway alone does not help.
+- id: res-serverless-c05
+  competency: res-serverless
+  front: Containers must run with no EC2 instances to patch or scale. Which compute option?
+  back: |
+    **AWS Fargate**, as the launch type for Amazon ECS or with Amazon EKS. You pay for the CPU and memory of each task.
+- id: res-serverless-c06
+  competency: res-serverless
+  front: "ECS: which role gives the application in a container its AWS permissions, and what is the task execution role for?"
+  back: |
+    The **task role** is for the application code. The **task execution role** is for ECS itself: pull the image from ECR, write logs, fetch secrets for the container definition.
+- id: res-serverless-c07
+  competency: res-serverless
+  front: A team has Kubernetes manifests and Helm charts and wants to keep them on AWS. Which service?
+  back: |
+    **Amazon EKS** (managed Kubernetes). Amazon ECS would mean rewriting the manifests as task definitions and services.
+- id: res-serverless-c08
+  competency: res-serverless
+  front: How does an ECS service on Fargate follow the load?
+  back: |
+    **Service auto scaling**, which uses Application Auto Scaling to change the number of tasks, for example with target tracking on average CPU. There is no EC2 Auto Scaling group to scale.
+- id: res-serverless-c09
+  competency: res-serverless
+  front: Which sources does Lambda poll through an event source mapping, instead of being invoked by the service?
+  back: |
+    Queues and streams: **SQS, Kinesis, DynamoDB Streams**, Amazon MSK and Amazon MQ. Lambda reads batches and invokes the function with them.

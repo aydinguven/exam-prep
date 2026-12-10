@@ -1,0 +1,232 @@
+- id: res-ha-q01
+  competency: res-ha
+  difficulty: 1
+  stem: |
+    A company hosts the DNS zone `example.com` in Amazon Route 53. The website runs behind an Application Load Balancer. Visitors must reach the site at `example.com` itself, without the `www` prefix.
+
+    Which record should a solutions architect create for `example.com`?
+  options:
+    - text: A CNAME record that points to the DNS name of the load balancer.
+      why: A CNAME record cannot be created at the zone apex, which is the name the requirement asks for.
+    - text: An alias A record that points to the load balancer.
+      correct: true
+      why: An alias record is allowed at the zone apex and follows the load balancer's changing IP addresses.
+    - text: An A record that lists the current IP addresses of the load balancer.
+      why: The IP addresses of an Application Load Balancer change over time, so the record would become wrong.
+    - text: An NS record that delegates the name to the load balancer.
+      why: NS records delegate a zone to name servers. A load balancer is not a name server.
+  explain: |
+    At the zone apex use an alias record. A CNAME is not allowed there, and load balancer IP addresses are not stable.
+  docs:
+    - label: Choosing between alias and non-alias records
+      url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html
+
+- id: res-ha-q02
+  competency: res-ha
+  difficulty: 2
+  stem: |
+    An application uses a Single-AZ Amazon RDS for PostgreSQL DB instance. The company wants the database to fail over automatically if an Availability Zone fails, with the shortest failover time that RDS offers. The standby capacity must also serve read-only reporting queries. The application must not need a new write endpoint after a failover.
+
+    Which solution meets these requirements?
+  options:
+    - text: Convert the database to a Multi-AZ DB instance deployment.
+      why: Failover is automatic, but the single standby cannot serve read queries and failover takes longer than with a DB cluster.
+    - text: Create a read replica in another Availability Zone for the reports.
+      why: A read replica serves the reports, but it is not promoted automatically and has a different endpoint after promotion.
+    - text: Move the database to a larger instance class with Provisioned IOPS storage.
+      why: A larger instance is still one instance in one Availability Zone and adds no failover.
+    - text: Migrate the database to a Multi-AZ DB cluster deployment.
+      correct: true
+      why: A DB cluster has a writer and two readable standbys in three Availability Zones and fails over automatically, typically in under 35 seconds.
+  explain: |
+    Multi-AZ DB instance: one standby that takes no traffic. Multi-AZ DB cluster: two readable standbys and faster failover. Read replicas scale reads and do not fail over on their own.
+  docs:
+    - label: Multi-AZ DB cluster deployments
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/multi-az-db-clusters-concepts.html
+
+- id: res-ha-q03
+  competency: res-ha
+  difficulty: 2
+  stem: |
+    An order API runs on AWS Lambda and stores data in an Amazon RDS for MySQL Multi-AZ DB instance. During traffic peaks the functions open thousands of connections and the database rejects new ones with "too many connections". After a recent failover the functions also returned errors for several minutes.
+
+    Which solution addresses both problems with the LEAST change to the application?
+  options:
+    - text: Create an Amazon RDS Proxy for the database and point the functions to the proxy endpoint.
+      correct: true
+      why: The proxy pools connections for the functions and keeps them alive during a failover while it routes to the new primary.
+    - text: Add two read replicas and send all function traffic to the replicas.
+      why: The API writes orders, and replicas are read-only. The number of connections per function does not change either.
+    - text: Change the DB instance to a larger class to raise the connection limit.
+      why: A higher limit only delays the problem as concurrency grows, and it does nothing for errors during failover.
+    - text: Put an Amazon ElastiCache cluster between the functions and the database.
+      why: A cache reduces repeated reads but requires code changes and does not pool the connections that writes need.
+  explain: |
+    Many short-lived connections to a relational database, especially from Lambda, point to RDS Proxy. It also shortens the interruption that clients see during a failover.
+  docs:
+    - label: Amazon RDS Proxy
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html
+
+- id: res-ha-q04
+  competency: res-ha
+  difficulty: 2
+  stem: |
+    A company's website runs behind an Application Load Balancer in one Region. The company has also built a static "service unavailable" site in an Amazon S3 bucket. While the load balancer is healthy, every visitor must reach the website. When it becomes unhealthy, every visitor must reach the static site automatically.
+
+    Which Amazon Route 53 configuration meets these requirements?
+  options:
+    - text: Weighted records with equal weights for the load balancer and the S3 website endpoint, both with health checks.
+      why: While both are healthy, about half of the visitors would get the static site.
+    - text: Multivalue answer records for the load balancer and the S3 website endpoint, both with health checks.
+      why: Multivalue answer routing returns all healthy records, so visitors would reach the static site during normal operation.
+    - text: Failover records with the load balancer as primary (target health evaluated) and the S3 website endpoint as secondary.
+      correct: true
+      why: Route 53 answers with the primary while it is healthy and with the secondary only when it is not.
+    - text: Latency records for the Region of the load balancer and the Region of the S3 bucket.
+      why: Latency routing chooses by network latency, so some visitors would be sent to the static site while the website is healthy.
+  explain: |
+    Active-passive is the failover routing policy. The other policies spread traffic over all healthy records.
+  docs:
+    - label: Choosing a routing policy
+      url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html
+
+- id: res-ha-q05
+  competency: res-ha
+  difficulty: 3
+  stem: |
+    A media company runs the same application in the Europe (Frankfurt) Region and the US East (N. Virginia) Region. Because of licensing terms, every user located in Germany must be served by the Frankfurt deployment. Users in all other countries must be served by the N. Virginia deployment.
+
+    Which Amazon Route 53 routing policy meets these requirements?
+  options:
+    - text: Geolocation routing with a record for Germany that points to Frankfurt and a default record that points to N. Virginia.
+      correct: true
+      why: Geolocation routing answers by the country of the user, and the default record covers every other location.
+    - text: Latency routing with one record for the Frankfurt Region and one record for the N. Virginia Region.
+      why: Latency routing follows network latency. Users in neighbouring countries would get Frankfurt, and a user in Germany is not guaranteed to.
+    - text: Geoproximity routing with a positive bias for the Frankfurt Region and a negative bias for N. Virginia.
+      why: Geoproximity routing works with distance to the resources and does not follow country borders, so it cannot separate Germany from its neighbours.
+    - text: Failover routing with the Frankfurt deployment as primary and the N. Virginia deployment as secondary.
+      why: Failover routing sends all users to Frankfurt while it is healthy, including users outside Germany.
+  explain: |
+    A rule that names countries is geolocation routing, always with a default record. Latency and geoproximity optimise for network or distance and ignore borders.
+  docs:
+    - label: Geolocation routing
+      url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-geo.html
+
+- id: res-ha-q06
+  competency: res-ha
+  difficulty: 3
+  stem: |
+    A company runs a licensed legacy application on one Amazon EC2 instance behind an Application Load Balancer. The application keeps its working files on the instance's Amazon EBS volume. The vendor does not allow code changes, and the license allows only one running copy. The company wants the application to recover automatically if the instance or its Availability Zone fails, without losing the working files.
+
+    Which solution meets these requirements?
+  options:
+    - text: Create an Amazon CloudWatch alarm on the system status check with the EC2 recover action.
+      why: Automatic recovery restarts the instance in the same Availability Zone, so it does not cover the failure of that zone.
+    - text: Run two instances in an Auto Scaling group across two Availability Zones and copy the files between them.
+      why: Two running copies break the license, and copying files between instances needs changes that the vendor does not allow.
+    - text: Schedule hourly EBS snapshots with Amazon Data Lifecycle Manager and restore them in another Availability Zone.
+      why: The restore is a manual step, and files written since the last snapshot are lost.
+    - text: Move the files to Amazon EFS and run the instance in an Auto Scaling group of exactly one across two Availability Zones.
+      correct: true
+      why: The group replaces a failed instance in a healthy zone, only one copy runs, and the files are on storage that spans zones.
+  explain: |
+    For an application that cannot change and cannot scale out, an Auto Scaling group with a fixed size of one gives self-healing across Availability Zones. The data must then live outside the instance, on storage that is not tied to one zone.
+  docs:
+    - label: How Amazon EFS works
+      url: https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html
+
+- id: res-ha-q07
+  competency: res-ha
+  difficulty: 2
+  stem: |
+    A web application runs on Amazon EC2 instances in an Auto Scaling group across private subnets in two Availability Zones, behind an Application Load Balancer. The instances call an external payment API through one NAT gateway in the first Availability Zone. The data is in a Single-AZ Amazon RDS for MySQL DB instance in the same zone.
+
+    Which combination of changes removes the single points of failure?
+  options:
+    - text: Replace the NAT gateway with a larger NAT instance in the first Availability Zone.
+      why: A NAT instance in one zone is still a single point of failure, and it adds management work.
+    - text: Create a NAT gateway in the second Availability Zone and give each zone's private subnets a route to their own gateway.
+      correct: true
+      why: A NAT gateway serves from one zone. One per zone keeps outbound access when the other zone fails.
+    - text: Create a read replica of the database in the first Availability Zone.
+      why: A replica in the same zone fails together with the primary, and it is not promoted automatically.
+    - text: Enable detailed monitoring on the instances and on the load balancer.
+      why: Monitoring shows a failure faster. It does not add a redundant component.
+    - text: Modify the DB instance to a Multi-AZ deployment.
+      correct: true
+      why: Multi-AZ adds a synchronous standby in another zone with automatic failover and the same endpoint.
+  explain: |
+    Walk through every layer and ask what exists only once. A NAT gateway is zonal, and a Single-AZ database is the classic single point of failure.
+  docs:
+    - label: NAT gateway basics
+      url: https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html
+
+- id: res-ha-q08
+  competency: res-ha
+  difficulty: 2
+  stem: |
+    A checkout service is built from Amazon API Gateway, several AWS Lambda functions and Amazon DynamoDB tables. Some requests take several seconds. The operations team sees normal average values on all its Amazon CloudWatch dashboards and cannot tell which component delays the slow requests.
+
+    Which service should the team use to find the cause?
+  options:
+    - text: AWS CloudTrail, to list the API calls that the Lambda functions make.
+      why: CloudTrail records who called which AWS API for auditing. It does not measure the time spent in each step of a request.
+    - text: Amazon CloudWatch detailed monitoring with a one-minute period.
+      why: More frequent metrics are still aggregates per resource and do not follow a single request across services.
+    - text: AWS X-Ray, with active tracing enabled on the API stage and the functions.
+      correct: true
+      why: X-Ray traces each request end to end and shows the time spent in every service and downstream call.
+    - text: VPC Flow Logs, published to Amazon CloudWatch Logs.
+      why: Flow logs record network connections of network interfaces and contain no application timing.
+  explain: |
+    CloudWatch tells you that something is slow. X-Ray shows where a request spends its time across services.
+  docs:
+    - label: What is AWS X-Ray?
+      url: https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html
+
+- id: res-ha-q09
+  competency: res-ha
+  difficulty: 2
+  stem: |
+    A company keeps a standby copy of its workload in a second Region. Both Regions use identical AWS CloudFormation templates. During a failover test, the Auto Scaling group in the standby Region launched only a few of the 200 required instances and reported that a vCPU limit was exceeded. The primary Region runs 200 instances without problems.
+
+    What should the company do so that the next failover succeeds?
+  options:
+    - text: Buy a Compute Savings Plan that covers 200 instances.
+      why: A Savings Plan is a billing discount. It does not raise a limit on how many instances can run.
+    - text: Request a quota increase for the standby Region that matches the primary Region.
+      correct: true
+      why: Service quotas are set per Region, so the increase granted in the primary Region does not apply to the standby Region.
+    - text: Raise the maximum size of the Auto Scaling group in the standby Region.
+      why: The group already tried to launch the instances. The account quota blocked it, not the group size.
+    - text: Request a larger quota increase in the primary Region, because quotas apply to the account.
+      why: Quotas apply to an account in one Region. A change in the primary Region does not affect the standby Region.
+  explain: |
+    Service quotas are per account and per Region. A standby Region needs the same quotas as the primary before a failover.
+  docs:
+    - label: What is Service Quotas?
+      url: https://docs.aws.amazon.com/servicequotas/latest/userguide/intro.html
+
+- id: res-ha-q10
+  competency: res-ha
+  difficulty: 2
+  stem: |
+    A rendering application runs on Linux Amazon EC2 instances in three Availability Zones. All instances must read and write the same directory tree with standard file system calls, and the application cannot be modified. The storage must stay available if one Availability Zone fails.
+
+    Which storage solution meets these requirements?
+  options:
+    - text: An Amazon EFS file system that uses Regional storage, with a mount target in each Availability Zone.
+      correct: true
+      why: EFS is a shared POSIX file system, and a Regional file system stores data across multiple Availability Zones.
+    - text: An Amazon EFS One Zone file system, mounted from all three Availability Zones.
+      why: A One Zone file system stores data in one Availability Zone and becomes unavailable if that zone fails.
+    - text: An Amazon EBS io2 volume with Multi-Attach enabled, attached to all instances.
+      why: Multi-Attach works only for instances in the same Availability Zone as the volume.
+    - text: An Amazon S3 Standard bucket that the instances access through the AWS SDK.
+      why: S3 spans Availability Zones but is object storage. Using it through the SDK means changing the application.
+  explain: |
+    EBS is tied to one Availability Zone. EFS with Regional storage and S3 span zones, and only EFS is a file system that many Linux instances can mount without code changes.
+  docs:
+    - label: How Amazon EFS works
+      url: https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html

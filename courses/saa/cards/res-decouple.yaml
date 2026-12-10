@@ -1,0 +1,45 @@
+- id: res-decouple-c01
+  competency: res-decouple
+  front: A consumer takes 2 minutes per SQS message and some messages are processed twice. What do you change first?
+  back: |
+    The **visibility timeout**. The default is 30 seconds, so the message reappears while the first consumer is still working. Set it longer than the processing time (maximum 12 hours).
+- id: res-decouple-c02
+  competency: res-decouple
+  front: What are the default and the maximum SQS message retention periods?
+  back: |
+    Default **4 days**, maximum **14 days** (minimum 1 minute). After that, an unconsumed message is deleted.
+- id: res-decouple-c03
+  competency: res-decouple
+  front: Messages for one customer must be processed in order, without duplicates, while other customers are processed in parallel. Which queue and which setting?
+  back: |
+    An **SQS FIFO queue** with the customer ID as **message group ID**. Order is kept inside a group; different groups are processed in parallel.
+- id: res-decouple-c04
+  competency: res-decouple
+  front: What is a dead-letter queue, and what decides when a message moves to it?
+  back: |
+    A second queue for messages that consumers could not process. The source queue's redrive policy moves a message after it was received `maxReceiveCount` times without being deleted. A FIFO queue needs a FIFO dead-letter queue.
+- id: res-decouple-c05
+  competency: res-decouple
+  front: Three services must each receive every order event, and none may lose events while it is down. Which pattern?
+  back: |
+    **Fan-out**: one SNS topic with one SQS queue per service subscribed to it. One shared queue would give each message to only one of the services.
+- id: res-decouple-c06
+  competency: res-decouple
+  front: One SNS subscriber wants only the messages with the attribute `type = refund`. How, without a second topic?
+  back: |
+    A **subscription filter policy** on that subscription. SNS delivers only the messages that match it.
+- id: res-decouple-c07
+  competency: res-decouple
+  front: "Step Functions: what is the maximum duration of a Standard and of an Express workflow?"
+  back: |
+    Standard: **one year**. Express: **five minutes**. Anything that waits for a person or runs for hours is Standard.
+- id: res-decouple-c08
+  competency: res-decouple
+  front: An on-premises application talks to its broker with JMS (or AMQP, MQTT). It must move to AWS without a rewrite of the messaging code. Which service?
+  back: |
+    **Amazon MQ** (managed ActiveMQ or RabbitMQ). SQS and SNS have their own APIs and would need code changes.
+- id: res-decouple-c09
+  competency: res-decouple
+  front: Which API Gateway API type supports response caching and usage plans with API keys?
+  back: |
+    **REST APIs**. HTTP APIs are cheaper and faster but have no caching, no usage plans and no AWS WAF. WebSocket APIs are for two-way persistent connections.

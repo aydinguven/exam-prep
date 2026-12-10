@@ -1,0 +1,232 @@
+- id: perf-network-q01
+  competency: perf-network
+  difficulty: 1
+  stem: |
+    A company has three VPCs with CIDR blocks that do not overlap. VPC A is peered with VPC B, and VPC B is peered with VPC C. Route tables and security groups allow all traffic over both peering connections. Instances in VPC A still cannot reach instances in VPC C.
+
+    What should a solutions architect do to allow this traffic?
+  options:
+    - text: Add a route in VPC A for the CIDR block of VPC C that points to the peering connection with VPC B.
+      why: Peering is not transitive. VPC B does not forward traffic that arrives over one peering connection to another.
+    - text: Create a VPC peering connection between VPC A and VPC C and add routes on both sides.
+      correct: true
+      why: Each pair of VPCs that must communicate needs its own peering connection, because peering is not transitive.
+    - text: Enable DNS resolution on both existing peering connections.
+      why: DNS resolution changes how names resolve to private addresses. It does not create a network path from A to C.
+    - text: Deploy a NAT gateway in VPC B and route the traffic from VPC A through it.
+      why: A peered VPC cannot use a NAT gateway or other gateway in the peer to reach a third network.
+  explain: |
+    VPC peering is one to one and not transitive. Reach a third VPC with another peering connection, or attach all VPCs to a transit gateway.
+  docs:
+    - label: VPC peering basics
+      url: https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html
+
+- id: perf-network-q02
+  competency: perf-network
+  difficulty: 2
+  stem: |
+    A company runs a multiplayer game on UDP. The game servers are behind Network Load Balancers in three Regions. Corporate customers must add the game's entry IP addresses to their firewall allow lists, so the addresses must never change. Players should enter the AWS network close to their location, and traffic must move to another Region quickly when one Region fails.
+
+    Which solution meets these requirements?
+  options:
+    - text: Create an Amazon CloudFront distribution with the three load balancers in an origin group.
+      why: CloudFront carries HTTP and HTTPS only and does not provide fixed IP addresses, so it cannot serve a UDP game.
+    - text: Create Amazon Route 53 latency records that point to the three load balancers.
+      why: Clients would see different addresses per Region, and failover would wait for cached DNS answers to expire.
+    - text: Assign Elastic IP addresses to the load balancers and publish all of them to the customers.
+      why: The addresses are fixed, but nothing routes players to the closest healthy Region or moves them when a Region fails.
+    - text: Create an AWS Global Accelerator accelerator with the three load balancers as endpoints.
+      correct: true
+      why: Global Accelerator gives two static anycast IP addresses, supports UDP, and routes over the AWS network to the nearest healthy endpoint.
+  explain: |
+    Static IP addresses, TCP or UDP, and fast failover between Regions point to Global Accelerator. CloudFront is for HTTP content.
+  docs:
+    - label: What is AWS Global Accelerator?
+      url: https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html
+
+- id: perf-network-q03
+  competency: perf-network
+  difficulty: 2
+  stem: |
+    A web application serves images and scripts from an Amazon S3 bucket and dynamic pages from an Application Load Balancer. Users worldwide complain about slow page loads. The company wants one domain name for everything, static files cached close to users, and requests under `/api/*` always sent to the load balancer without caching.
+
+    Which solution meets these requirements?
+  options:
+    - text: One Amazon CloudFront distribution with both origins, and a cache behaviour for `/api/*` that has caching disabled.
+      correct: true
+      why: Cache behaviours route path patterns to different origins with their own cache settings under one domain name.
+    - text: Two Amazon CloudFront distributions, one per origin, both with the same alternate domain name.
+      why: The same alternate domain name cannot be attached to two distributions, so the single-domain requirement fails.
+    - text: An AWS Global Accelerator accelerator in front of the load balancer and the S3 bucket.
+      why: Global Accelerator does not cache content, and an S3 bucket is not a supported endpoint.
+    - text: S3 Transfer Acceleration on the bucket and an Amazon Route 53 latency record for the load balancer.
+      why: Transfer Acceleration does not cache files at the edge, and latency routing does nothing with one Region.
+  explain: |
+    One CloudFront distribution can hold several origins. Cache behaviours decide by path pattern which origin and which caching rules apply.
+  docs:
+    - label: Use various origins with CloudFront distributions
+      url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistS3AndCustomOrigins.html
+
+- id: perf-network-q04
+  competency: perf-network
+  difficulty: 3
+  stem: |
+    A news site uses Amazon CloudFront. To raise the cache hit ratio, a few lines of JavaScript must rewrite the `Accept-Language` header of every request to one of three values before CloudFront looks in its cache. The code needs no network access and does not read the request body. Traffic reaches tens of thousands of requests per second.
+
+    Which solution is MOST cost-effective and adds the least latency?
+  options:
+    - text: A Lambda@Edge function on the viewer request event.
+      why: This works, but Lambda@Edge costs more per request, adds more latency and has a much lower request rate limit than needed here.
+    - text: A Lambda@Edge function on the origin request event.
+      why: Origin request functions run after the cache lookup and only on cache misses, so they cannot change the cache key.
+    - text: A CloudFront Functions function on the viewer request event.
+      correct: true
+      why: CloudFront Functions run before the cache lookup in under a millisecond, scale to millions of requests per second and cost less.
+    - text: An AWS Lambda function behind Amazon API Gateway, configured as the origin.
+      why: The origin is reached only after the cache lookup, and an extra hop adds latency to every cache miss.
+  explain: |
+    Light header or URL manipulation on every viewer request belongs in CloudFront Functions. Lambda@Edge is for origin events, the request body, or calls to other services.
+  docs:
+    - label: Choose between CloudFront Functions and Lambda@Edge
+      url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions-choosing.html
+
+- id: perf-network-q05
+  competency: perf-network
+  difficulty: 3
+  stem: |
+    A company connects its data centre to a VPC with one 10 Gbps AWS Direct Connect dedicated connection. An outage of the connection last month stopped a critical application for hours. The company wants connectivity to continue automatically if the connection fails. Reduced bandwidth during such a failure is acceptable, and the solution must have the LOWEST cost.
+
+    Which solution meets these requirements?
+  options:
+    - text: Order a second 10 Gbps dedicated connection at a different Direct Connect location.
+      why: This is the most resilient design, but a second dedicated connection costs far more than the stated need for reduced bandwidth.
+    - text: Create an AWS Site-to-Site VPN connection to the same virtual private gateway as a backup path.
+      correct: true
+      why: The VPN runs over the internet at low cost, and with BGP the traffic moves to it when the Direct Connect path disappears.
+    - text: Add a second 10 Gbps port at the same location and combine both in a link aggregation group.
+      why: Both ports end in the same location and on the same AWS device, and a second port adds a large cost.
+    - text: Create a Direct Connect gateway and associate the virtual private gateway with it.
+      why: A Direct Connect gateway extends one connection to more VPCs and Regions. It adds no second path.
+  explain: |
+    A Site-to-Site VPN is the low-cost backup for Direct Connect when lower bandwidth is acceptable. A second connection at another location is the answer when full performance must survive.
+  docs:
+    - label: AWS Direct Connect resiliency recommendations
+      url: https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html
+
+- id: perf-network-q06
+  competency: perf-network
+  difficulty: 2
+  stem: |
+    A company has one AWS Direct Connect dedicated connection that ends in the us-east-1 Region. It runs VPCs in us-east-1, eu-west-1 and ap-southeast-1. Servers in the data centre must reach private IP addresses in all three VPCs over the existing connection.
+
+    Which solution meets these requirements with the LEAST effort?
+  options:
+    - text: Create a Direct Connect gateway and associate the virtual private gateways of the three VPCs with it.
+      correct: true
+      why: A Direct Connect gateway is a global resource that lets one connection reach VPCs in any Region.
+    - text: Order a separate Direct Connect dedicated connection for each of the other two Regions.
+      why: New connections take weeks and add cost, although the existing connection can reach all Regions.
+    - text: Peer the three VPCs and send data centre traffic through the VPC in us-east-1.
+      why: Traffic that arrives over Direct Connect cannot pass through a peering connection to another VPC.
+    - text: Create a public virtual interface on the existing connection and use it for all three Regions.
+      why: A public virtual interface reaches AWS public endpoints. It does not reach private IP addresses in a VPC.
+  explain: |
+    One Direct Connect connection, VPCs in several Regions: Direct Connect gateway.
+  docs:
+    - label: Direct Connect gateways
+      url: https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-gateways-intro.html
+
+- id: perf-network-q07
+  competency: perf-network
+  difficulty: 2
+  stem: |
+    A software provider runs an analytics API on Amazon EC2 instances in its VPC. Several hundred customers want to call the API from their own VPCs over private IP addresses. Many customer VPCs use the same CIDR blocks as each other and as the provider. Customers must not get access to anything else in the provider's VPC.
+
+    Which solution meets these requirements?
+  options:
+    - text: Create a VPC peering connection from the provider VPC to each customer VPC.
+      why: Peering is refused when CIDR blocks overlap, and it opens the network instead of one service.
+    - text: Attach the provider VPC and all customer VPCs to one transit gateway.
+      why: A transit gateway cannot route between overlapping address ranges and connects whole networks.
+    - text: Publish the API on an internet-facing Application Load Balancer and allow the customers' public IP addresses.
+      why: The calls would use public addresses over the internet, not private addresses from the customer VPCs.
+    - text: Put the API behind a Network Load Balancer, create a VPC endpoint service, and let customers create interface endpoints.
+      correct: true
+      why: PrivateLink exposes only the service through an endpoint in each customer VPC and is not affected by overlapping CIDR blocks.
+  explain: |
+    One service, many consumers, overlapping addresses or no network-level trust: AWS PrivateLink.
+  docs:
+    - label: Share your services through AWS PrivateLink
+      url: https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-share-your-services.html
+
+- id: perf-network-q08
+  competency: perf-network
+  difficulty: 2
+  stem: |
+    Film crews on four continents upload video files of 20 GB to 50 GB to an Amazon S3 bucket in the eu-central-1 Region. Uploads from Asia and South America are slow and often fail part of the way through. The bucket must stay in eu-central-1.
+
+    Which combination of actions improves the upload performance and reliability?
+  options:
+    - text: Enable S3 Transfer Acceleration on the bucket and upload through the accelerate endpoint.
+      correct: true
+      why: Uploads enter the AWS network at the nearest edge location and travel to the bucket on the AWS backbone.
+    - text: Create an Amazon CloudFront distribution with a long cache lifetime for the bucket.
+      why: Caching speeds up repeated downloads. A long cache lifetime does nothing for uploads of new files.
+    - text: Configure S3 Cross-Region Replication to buckets in Asia and South America.
+      why: Replication copies objects after they have arrived in the source bucket. The crews still upload to eu-central-1.
+    - text: Use multipart upload so that parts are sent in parallel and failed parts are retried.
+      correct: true
+      why: Parallel parts raise throughput, and a failure costs only one part, not the whole file.
+    - text: Create a gateway VPC endpoint for Amazon S3 in eu-central-1.
+      why: A gateway endpoint serves resources inside a VPC. The crews upload from the internet.
+  explain: |
+    Long-distance uploads to one bucket: S3 Transfer Acceleration. Large objects: multipart upload. The two work together.
+  docs:
+    - label: S3 Transfer Acceleration
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html
+
+- id: perf-network-q09
+  competency: perf-network
+  difficulty: 2
+  stem: |
+    A trading firm exposes a service that uses its own binary protocol over TCP. Traffic rises from almost nothing to millions of connections within seconds when markets open. Partner firewalls allow only fixed destination IP addresses. The service runs on Amazon EC2 instances in two Availability Zones.
+
+    Which load balancing solution meets these requirements?
+  options:
+    - text: An Application Load Balancer with a TCP health check on the instances.
+      why: An Application Load Balancer accepts only HTTP, HTTPS and gRPC traffic and has no fixed IP addresses.
+    - text: A Gateway Load Balancer with the instances as targets.
+      why: A Gateway Load Balancer inserts network appliances such as firewalls into a traffic path. It does not publish a service to clients.
+    - text: A Network Load Balancer with an Elastic IP address in each Availability Zone.
+      correct: true
+      why: A Network Load Balancer forwards any TCP traffic at very high scale and has one static address per Availability Zone.
+    - text: An Amazon CloudFront distribution with the instances as custom origins.
+      why: CloudFront carries HTTP and HTTPS only, so it cannot forward a binary TCP protocol.
+  explain: |
+    Non-HTTP protocol, extreme scale or fixed IP addresses: Network Load Balancer. HTTP routing features: Application Load Balancer.
+  docs:
+    - label: What is a Network Load Balancer?
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html
+
+- id: perf-network-q10
+  competency: perf-network
+  difficulty: 2
+  stem: |
+    A company adds IPv6 to a dual-stack VPC. Instances in a private subnet must download updates from IPv6-only repositories on the internet. Nothing on the internet may open a connection to these instances over IPv6.
+
+    Which solution meets these requirements?
+  options:
+    - text: Add an egress-only internet gateway and route `::/0` from the private subnet to it.
+      correct: true
+      why: An egress-only internet gateway allows outbound IPv6 connections and blocks connections that start from the internet.
+    - text: Route `::/0` from the private subnet to the internet gateway of the VPC.
+      why: IPv6 addresses are public, so a route to the internet gateway also lets the internet open connections to the instances.
+    - text: Route `::/0` from the private subnet to a NAT gateway in a public subnet.
+      why: A NAT gateway translates to IPv4 addresses, so it cannot reach repositories that are available over IPv6 only.
+    - text: Create a gateway VPC endpoint and route `::/0` from the private subnet to it.
+      why: Gateway endpoints exist for Amazon S3 and DynamoDB only and do not give access to the internet.
+  explain: |
+    Outbound-only internet access is a NAT gateway for IPv4 and an egress-only internet gateway for IPv6.
+  docs:
+    - label: Egress-only internet gateway
+      url: https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html

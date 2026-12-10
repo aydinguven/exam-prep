@@ -1,0 +1,46 @@
+- id: cost-database-c01
+  competency: cost-database
+  front: DynamoDB on-demand or provisioned capacity?
+  back: |
+    **On-demand**: new, spiky or unpredictable traffic, pay per request.
+    **Provisioned with auto scaling**: predictable traffic, cheaper at steady load, and it can use reserved capacity.
+- id: cost-database-c02
+  competency: cost-database
+  front: Where does DynamoDB reserved capacity not apply?
+  back: |
+    To tables in **on-demand mode** and to tables in the **Standard-IA table class**. It covers provisioned capacity on Standard class tables only.
+- id: cost-database-c03
+  competency: cost-database
+  front: When does the DynamoDB Standard-IA table class save money?
+  back: |
+    When **storage is the dominant cost** and items are rarely read. Storage is cheaper, reads and writes cost more.
+- id: cost-database-c04
+  competency: cost-database
+  front: What does it cost to delete expired items with DynamoDB TTL?
+  back: |
+    Nothing in write capacity. TTL deletes expired items in the background, typically **within a few days** of the expiry time.
+- id: cost-database-c05
+  competency: cost-database
+  front: How long can an Amazon RDS DB instance stay stopped, and what is still billed?
+  back: |
+    Up to **seven days**; then RDS starts it automatically. Storage and backup storage are billed while it is stopped, instance hours are not.
+- id: cost-database-c06
+  competency: cost-database
+  front: A relational database is idle most of the day and busy at unpredictable times. Which option fits?
+  back: |
+    **Aurora Serverless v2**. Capacity follows the load and drops when idle. Reserved DB instances fit only steady, always-on load.
+- id: cost-database-c07
+  competency: cost-database
+  front: The same queries hit an RDS database thousands of times a minute. Cheapest way to take load off it?
+  back: |
+    Cache the results in **Amazon ElastiCache**. A read replica also offloads reads but adds a full DB instance and still runs every query.
+- id: cost-database-c08
+  competency: cost-database
+  front: Which two tools move a database from Oracle to Aurora PostgreSQL, and what does each do?
+  back: |
+    **AWS SCT** (or DMS Schema Conversion) converts schema and code. **AWS DMS** copies the data and replicates changes until cutover.
+- id: cost-database-c09
+  competency: cost-database
+  front: What is still billed while an Amazon Redshift cluster is paused?
+  back: |
+    **Storage**. On-demand compute billing is suspended until the cluster is resumed.

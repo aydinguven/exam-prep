@@ -1,0 +1,53 @@
+- id: sec-encrypt-c01
+  competency: sec-encrypt
+  front: A company must write the key policy itself and allow another account to use the key. Which kind of KMS key?
+  back: |
+    A **customer managed key**. The key policy of an AWS managed key cannot be changed, and AWS owned keys are not in your account.
+
+- id: sec-encrypt-c02
+  competency: sec-encrypt
+  front: Automatic rotation is enabled on a customer managed KMS key. What happens to data encrypted before the rotation?
+  back: |
+    Nothing. KMS keeps the old key material and decrypts old data transparently. The key ID and ARN do not change and **nothing is re-encrypted**. Default rotation period is 365 days.
+
+- id: sec-encrypt-c03
+  competency: sec-encrypt
+  front: How do you encrypt an existing unencrypted Amazon RDS DB instance?
+  back: |
+    Take a **snapshot**, **copy** it with encryption enabled, **restore** a new instance from the encrypted copy and repoint the application. Encryption cannot be enabled in place.
+
+- id: sec-encrypt-c04
+  competency: sec-encrypt
+  front: In which Region must an ACM certificate be to use it with a CloudFront distribution?
+  back: |
+    **US East (N. Virginia), us-east-1**, whatever Region the origin is in. A load balancer needs the certificate in its own Region.
+
+- id: sec-encrypt-c05
+  competency: sec-encrypt
+  front: SSE-KMS on a busy S3 bucket causes high KMS request costs. What reduces them without changing the encryption type?
+  back: |
+    An **S3 Bucket Key**. S3 uses a bucket-level key instead of calling KMS for every object, which reduces KMS request cost by up to 99 percent.
+
+- id: sec-encrypt-c06
+  competency: sec-encrypt
+  front: When is AWS CloudHSM required instead of AWS KMS?
+  back: |
+    When keys must be in **dedicated, single-tenant HSMs under your exclusive control**, or the application needs standard interfaces such as **PKCS #11** or JCE (TLS offload, Oracle TDE).
+
+- id: sec-encrypt-c07
+  competency: sec-encrypt
+  front: Which ACM certificates are renewed automatically, and which are not?
+  back: |
+    Renewed: certificates **issued by ACM**, in use, with **DNS validation**. Not renewed: **imported** certificates. Email-validated certificates need a person to approve.
+
+- id: sec-encrypt-c08
+  competency: sec-encrypt
+  front: What is the waiting period before a KMS key is deleted, and what is the safer alternative?
+  back: |
+    **7 to 30 days** (default 30). Data under a deleted key is unrecoverable, so **disable** the key if you are not sure.
+
+- id: sec-encrypt-c09
+  competency: sec-encrypt
+  front: An EBS snapshot is encrypted with the AWS managed key aws/ebs. How do you share it with another account?
+  back: |
+    You cannot share it as it is. **Copy** the snapshot with a **customer managed key**, share the copy, and allow the other account to use the key in the key policy.

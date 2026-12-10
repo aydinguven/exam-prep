@@ -1,0 +1,51 @@
+- id: sec-apps-c01
+  competency: sec-apps
+  front: Which resources can an AWS WAF web ACL be associated with, and which common one can it not?
+  back: |
+    CloudFront distributions, Application Load Balancers, API Gateway REST APIs, AppSync GraphQL APIs and Cognito user pools, among others.
+    **Not** a Network Load Balancer and not an EC2 instance directly.
+- id: sec-apps-c02
+  competency: sec-apps
+  front: Shield Standard or Shield Advanced, which one gives access to the Shield Response Team and DDoS cost protection?
+  back: |
+    **Shield Advanced** (paid subscription; the response team also needs Business or Enterprise Support).
+    Shield Standard is automatic and free, and covers common network and transport layer attacks.
+- id: sec-apps-c03
+  competency: sec-apps
+  front: One IP address sends thousands of requests a minute to a login page behind an Application Load Balancer. Which control?
+  back: |
+    An **AWS WAF rate-based rule**. It blocks a source while it exceeds the request limit in the evaluation window (5 minutes by default).
+- id: sec-apps-c04
+  competency: sec-apps
+  front: The same WAF rules must apply to every account in the organization, including accounts created later. Which service, and what does it require?
+  back: |
+    **AWS Firewall Manager**. It requires AWS Organizations, a Firewall Manager administrator account and AWS Config.
+- id: sec-apps-c05
+  competency: sec-apps
+  front: Amazon Cognito user pool or identity pool, which one issues temporary AWS credentials?
+  back: |
+    The **identity pool** (it maps users, or guests, to an IAM role).
+    The **user pool** is the user directory: sign-up, sign-in, MFA, and it issues JWTs.
+- id: sec-apps-c06
+  competency: sec-apps
+  front: A database password must rotate automatically every 30 days. Secrets Manager or Parameter Store?
+  back: |
+    **AWS Secrets Manager**. Rotation is built in.
+    Parameter Store `SecureString` stores encrypted values but has no built-in rotation.
+- id: sec-apps-c07
+  competency: sec-apps
+  front: Amazon GuardDuty or Amazon Inspector, which one finds unpatched software with known CVEs?
+  back: |
+    **Amazon Inspector**: it scans EC2 instances, Amazon ECR container images and Lambda functions for vulnerabilities.
+    GuardDuty detects threats from activity (CloudTrail events, VPC Flow Logs, DNS logs).
+- id: sec-apps-c08
+  competency: sec-apps
+  front: Which service discovers personal data in Amazon S3 objects, and which data stores does it cover?
+  back: |
+    **Amazon Macie**. It examines **Amazon S3 only**, not RDS, DynamoDB or EBS.
+- id: sec-apps-c09
+  competency: sec-apps
+  front: AWS Config or AWS CloudTrail, which one tells you who changed a security group?
+  back: |
+    **CloudTrail**: it records the API call, the caller, the time and the source IP address.
+    **AWS Config** records what the configuration was before and after, and checks it against rules.

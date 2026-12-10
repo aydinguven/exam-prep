@@ -1,0 +1,251 @@
+- id: sec-apps-q01
+  competency: sec-apps
+  difficulty: 1
+  stem: |
+    A company hosts a web application on Amazon EC2 instances behind an Application Load Balancer.
+    A penetration test shows that the application is open to SQL injection and cross-site
+    scripting. The company needs protection in place while the developers fix the code.
+
+    Which solution meets this requirement?
+  options:
+    - text: Subscribe to AWS Shield Advanced and add the Application Load Balancer as a protected resource.
+      why: Shield Advanced is DDoS protection. It does not inspect requests for SQL injection or scripting patterns.
+    - text: Add deny rules for the attacking IP addresses to the network ACLs of the load balancer subnets.
+      why: A network ACL sees addresses and ports only. It cannot recognize a malicious HTTP request.
+    - text: Associate an AWS WAF web ACL with AWS Managed Rules rule groups with the load balancer.
+      correct: true
+      why: AWS WAF inspects HTTP requests, and the managed rule groups cover SQL injection and cross-site scripting.
+    - text: Enable Amazon GuardDuty and send its findings to the security team through Amazon EventBridge.
+      why: GuardDuty detects threats from logs. It does not filter requests to the application.
+  explain: |
+    Attacks inside the HTTP request (SQL injection, cross-site scripting) are answered by AWS WAF on the load balancer, CloudFront distribution or API.
+  docs:
+    - label: AWS Managed Rules for AWS WAF
+      url: https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups.html
+- id: sec-apps-q02
+  competency: sec-apps
+  difficulty: 2
+  stem: |
+    A retail website runs behind an Application Load Balancer with an AWS WAF web ACL. Logs show
+    that a small number of IP addresses each send several thousand requests a minute to the
+    login page to guess passwords. The addresses change every day and are in the same countries
+    as the real customers.
+
+    Which solution blocks this traffic with the LEAST operational overhead?
+  options:
+    - text: Add a rate-based rule to the web ACL that blocks any source IP address over a request limit.
+      correct: true
+      why: The rule counts requests per source and blocks any address over the limit, with no list to maintain.
+    - text: Add a geographic match rule to the web ACL that blocks the countries the requests come from.
+      why: The attackers are in the same countries as the customers, so this would block real users.
+    - text: Add an IP set rule to the web ACL and update the IP set every day from the access logs.
+      why: This works only after each day's addresses are known and needs daily maintenance.
+    - text: Subscribe to AWS Shield Advanced and enable it for the Application Load Balancer.
+      why: Shield Advanced targets DDoS attacks. Password guessing by a few addresses is a job for a WAF rule.
+  explain: |
+    When the problem is "too many requests from one source", the answer is an AWS WAF rate-based rule.
+  docs:
+    - label: Using rate-based rule statements in AWS WAF
+      url: https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html
+- id: sec-apps-q03
+  competency: sec-apps
+  difficulty: 2
+  stem: |
+    An online gaming company serves players through Amazon CloudFront and Application Load
+    Balancers. After a large DDoS attack, management requires access to AWS DDoS specialists
+    during an attack and protection against the scaling charges that an attack causes. The
+    company has an Enterprise Support plan.
+
+    Which solution meets these requirements?
+  options:
+    - text: Rely on AWS Shield Standard, which is already active for the CloudFront distribution and the load balancers.
+      why: Shield Standard gives no access to the Shield Response Team and no cost protection.
+    - text: Associate AWS WAF web ACLs with rate-based rules with the CloudFront distribution and the load balancers.
+      why: Rate-based rules reduce HTTP floods but provide neither specialists nor cost protection.
+    - text: Enable Amazon GuardDuty in all Regions and create alarms for its high severity findings.
+      why: GuardDuty reports threats in the accounts. It does not mitigate DDoS attacks or cover their cost.
+    - text: Subscribe to AWS Shield Advanced and add the distribution and the load balancers as protected resources.
+      correct: true
+      why: Shield Advanced adds Shield Response Team access and cost protection for the resources you protect.
+  explain: |
+    Shield Standard is automatic. The words "DDoS experts" and "protection from attack-related charges" point to Shield Advanced.
+  docs:
+    - label: Shield Advanced capabilities and options
+      url: https://docs.aws.amazon.com/waf/latest/developerguide/ddos-advanced-summary-capabilities.html
+- id: sec-apps-q04
+  competency: sec-apps
+  difficulty: 2
+  stem: |
+    A company has 40 AWS accounts in AWS Organizations. The security team must apply one baseline
+    set of AWS WAF rules to every Application Load Balancer in every account. The rules must
+    also apply to accounts that join later and to load balancers that teams create later.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Deploy the web ACL to all accounts with AWS CloudFormation StackSets and ask each team to associate it with new load balancers.
+      why: The association with later load balancers depends on manual work in every team.
+    - text: Create an AWS WAF policy in AWS Firewall Manager that is scoped to the Application Load Balancers of the organization.
+      correct: true
+      why: Firewall Manager applies the rules across accounts and automatically covers new accounts and new resources.
+    - text: Attach a service control policy to the organization root that denies the creation of load balancers without a web ACL.
+      why: A service control policy limits permissions. It cannot deploy or associate WAF rules.
+    - text: Enable AWS Security Hub in all accounts and review the findings for load balancers without a web ACL.
+      why: Security Hub reports the gap. It does not apply the rules.
+  explain: |
+    Firewall Manager is the central administration layer for AWS WAF, Shield Advanced, security groups and Network Firewall across an organization.
+  docs:
+    - label: AWS Firewall Manager
+      url: https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html
+- id: sec-apps-q05
+  competency: sec-apps
+  difficulty: 3
+  stem: |
+    A mobile application signs users in with an Amazon Cognito user pool. A new feature lets each
+    signed-in user upload photos directly from the phone to an Amazon S3 bucket by using the AWS
+    SDK. No long-lived credentials may be stored in the application.
+
+    Which solution meets these requirements?
+  options:
+    - text: Add the users to a user pool group and sign the S3 requests with the ID token that the user pool returns.
+      why: User pool tokens are JWTs for authentication. S3 requests need AWS credentials, which a user pool alone does not issue.
+    - text: Create an IAM user with write access to the bucket and store its access keys in the application's encrypted configuration.
+      why: These are long-lived credentials inside the application, which the requirement forbids.
+    - text: Create a Cognito identity pool that trusts the user pool and maps authenticated users to an IAM role that allows uploads.
+      correct: true
+      why: The identity pool exchanges the user pool token for temporary AWS credentials of the IAM role.
+    - text: Create a user in AWS IAM Identity Center for every application user and assign a permission set that allows uploads.
+      why: IAM Identity Center is for workforce access to AWS accounts, not for the customers of a mobile application.
+  explain: |
+    A user pool authenticates and returns tokens. An identity pool turns a token into temporary AWS credentials. Direct calls to AWS services from an app need the identity pool.
+  docs:
+    - label: What is Amazon Cognito?
+      url: https://docs.aws.amazon.com/cognito/latest/developerguide/what-is-amazon-cognito.html
+- id: sec-apps-q06
+  competency: sec-apps
+  difficulty: 2
+  stem: |
+    A startup builds a web application with an Amazon API Gateway REST API. Customers must be
+    able to register, sign in with a password or with their Google account, and use multi-factor
+    authentication. The API must accept only requests from signed-in customers. The team does
+    not want to write or operate its own authentication code.
+
+    Which solution meets these requirements?
+  options:
+    - text: Create an IAM user for each customer and require Signature Version 4 signed requests to the API.
+      why: IAM users are not meant for application customers and offer no self-registration or Google sign-in.
+    - text: Create an Amazon Cognito user pool with Google as an identity provider and use it as the API authorizer.
+      correct: true
+      why: The user pool provides registration, sign-in, federation and MFA, and API Gateway validates its tokens.
+    - text: Create an Amazon Cognito identity pool with unauthenticated access and use IAM authorization on the API.
+      why: An identity pool has no user directory or sign-up, and guest access would admit users who are not signed in.
+    - text: Store customer names and password hashes in Amazon DynamoDB and check them in an AWS Lambda authorizer.
+      why: This is custom authentication code that the team would have to write and operate.
+  explain: |
+    Sign-up, sign-in, social federation and MFA for application users is a Cognito user pool. API Gateway can use a user pool as an authorizer.
+  docs:
+    - label: Control access to REST APIs using Amazon Cognito user pools as an authorizer
+      url: https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html
+- id: sec-apps-q07
+  competency: sec-apps
+  difficulty: 2
+  stem: |
+    An application on Amazon ECS connects to an Amazon RDS for PostgreSQL database with a user
+    name and password from an environment variable in the task definition. A new policy requires
+    that the password is stored encrypted, is not visible in the task definition, and is rotated
+    every 30 days without manual work.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Store the password as a SecureString parameter in Systems Manager Parameter Store and reference it from the task definition.
+      why: This stores the password encrypted, but Parameter Store has no built-in rotation.
+    - text: Encrypt the password with an AWS KMS key and place the ciphertext in the environment variable.
+      why: The password still never changes, and the application must add decryption code.
+    - text: Store the password in an encrypted Amazon S3 object and replace the object every 30 days with a script.
+      why: The rotation is a script that the team must write, schedule and maintain.
+    - text: Store the credentials in AWS Secrets Manager, turn on automatic rotation, and reference the secret from the task definition.
+      correct: true
+      why: Secrets Manager encrypts the secret and rotates it on a schedule, changing the password in the database as well.
+  explain: |
+    Both Secrets Manager and Parameter Store store encrypted values. The requirement "rotate automatically" decides for Secrets Manager.
+  docs:
+    - label: Rotate AWS Secrets Manager secrets
+      url: https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html
+- id: sec-apps-q08
+  competency: sec-apps
+  difficulty: 2
+  stem: |
+    A company runs containers from Amazon ECR images on Amazon EC2 instances. The security team
+    has two requirements. It must be alerted when an instance communicates with a known
+    command-and-control server or when IAM credentials are used in an unusual way. It must also
+    get a continuously updated list of known software vulnerabilities in the instances and
+    the container images.
+
+    Which combination of services meets these requirements?
+  options:
+    - text: Amazon GuardDuty
+      correct: true
+      why: GuardDuty analyzes CloudTrail events, VPC Flow Logs and DNS logs and reports threats such as malicious communication and credential misuse.
+    - text: Amazon Macie
+      why: Macie finds sensitive data in Amazon S3. Neither requirement is about S3 data.
+    - text: Amazon Inspector
+      correct: true
+      why: Inspector continuously scans EC2 instances and ECR images for known software vulnerabilities.
+    - text: Amazon Detective
+      why: Detective helps to investigate a finding after it exists. It does not scan software or produce the alerts asked for.
+    - text: AWS Config
+      why: AWS Config records resource configurations. It does not detect malicious traffic or software vulnerabilities.
+  explain: |
+    GuardDuty detects threats from activity. Inspector finds vulnerabilities in software. Detective investigates, Macie classifies S3 data, Config records configuration.
+  docs:
+    - label: What is Amazon Inspector?
+      url: https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html
+    - label: What is Amazon GuardDuty?
+      url: https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html
+- id: sec-apps-q09
+  competency: sec-apps
+  difficulty: 3
+  stem: |
+    A company's policy forbids security groups that allow SSH from 0.0.0.0/0. The security team
+    wants every security group in the account checked continuously, including groups that
+    already exist and groups that are not attached to any instance. A group that breaks the
+    policy must be corrected automatically.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Enable AWS Config with a managed rule that checks for unrestricted SSH and add automatic remediation to the rule.
+      correct: true
+      why: AWS Config evaluates all existing and new security groups against the rule and can run a remediation action on noncompliant ones.
+    - text: Create an Amazon EventBridge rule for security group API calls from AWS CloudTrail that invokes a custom AWS Lambda function.
+      why: This reacts only to new API calls, so existing groups are never checked, and the function is custom code to maintain.
+    - text: Enable Amazon Inspector and review its network reachability findings for the EC2 instances every week.
+      why: Inspector reports on instances, not on unattached security groups, and it does not correct the rules.
+    - text: Enable Amazon GuardDuty and create an Amazon EventBridge rule that sends its findings to the security team.
+      why: GuardDuty reports suspicious activity. It does not evaluate security group rules against a policy.
+  explain: |
+    "Is every resource configured the way our policy says" is AWS Config: rules evaluate existing and changed resources, and remediation actions can fix noncompliant ones.
+  docs:
+    - label: Remediating noncompliant resources with AWS Config
+      url: https://docs.aws.amazon.com/config/latest/developerguide/remediation.html
+- id: sec-apps-q10
+  competency: sec-apps
+  difficulty: 1
+  stem: |
+    An Amazon EC2 instance was terminated yesterday and nobody on the team admits to doing it.
+    The account uses default settings and has no trails configured.
+
+    Where can an administrator find which IAM principal terminated the instance?
+  options:
+    - text: In the configuration timeline of the instance in AWS Config.
+      why: AWS Config is not recording in an account with default settings, and its purpose is the configuration, not the caller.
+    - text: In the VPC Flow Logs of the instance's network interface.
+      why: Flow logs are not on by default, and they hold network traffic metadata, not API calls.
+    - text: In the instance metrics in Amazon CloudWatch.
+      why: Metrics show performance values such as CPU use. They do not identify who called an API.
+    - text: In the AWS CloudTrail event history.
+      correct: true
+      why: Event history is on by default and keeps the last 90 days of management events, including the caller of TerminateInstances.
+  explain: |
+    CloudTrail answers "who did what, when". Its event history holds 90 days of management events without any setup.
+  docs:
+    - label: Working with CloudTrail event history
+      url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html

@@ -1,0 +1,47 @@
+- id: perf-network-c01
+  competency: perf-network
+  front: A UDP application needs fixed entry IP addresses and fast failover between Regions. CloudFront or Global Accelerator?
+  back: |
+    **AWS Global Accelerator.** Two static anycast IPv4 addresses, any TCP or UDP.
+    CloudFront carries HTTP and HTTPS only.
+- id: perf-network-c02
+  competency: perf-network
+  front: VPC A is peered with B, and B with C. Can A reach C?
+  back: |
+    **No.** VPC peering is not transitive. Peer A with C, or attach all three to a transit gateway.
+- id: perf-network-c03
+  competency: perf-network
+  front: Is traffic on AWS Direct Connect encrypted?
+  back: |
+    **Not by default.** It is private, not encrypted. Run a Site-to-Site VPN over it or use MACsec where supported.
+- id: perf-network-c04
+  competency: perf-network
+  front: One Direct Connect connection must reach VPCs in several Regions. What do you add?
+  back: |
+    A **Direct Connect gateway**, a global resource associated with the virtual private gateways or transit gateways of those VPCs.
+- id: perf-network-c05
+  competency: perf-network
+  front: Two VPCs have overlapping CIDR blocks, and one must consume a service in the other. Which connectivity option works?
+  back: |
+    **AWS PrivateLink.** An interface endpoint in the consumer VPC reaches the service behind a Network Load Balancer.
+    Peering and Transit Gateway cannot route overlapping ranges.
+- id: perf-network-c06
+  competency: perf-network
+  front: IPv6 instances must open connections to the internet but not accept connections from it. Which gateway?
+  back: |
+    An **egress-only internet gateway**. It is for IPv6 only, the counterpart of a NAT gateway for IPv4.
+- id: perf-network-c07
+  competency: perf-network
+  front: How many usable IPv4 addresses does a /28 subnet have in a VPC?
+  back: |
+    **11.** AWS reserves five addresses in every subnet (16 minus 5).
+- id: perf-network-c08
+  competency: perf-network
+  front: Which load balancer gives one static IP address per Availability Zone?
+  back: |
+    The **Network Load Balancer** (layer 4, TCP, UDP and TLS). You can also assign an Elastic IP address per AZ.
+- id: perf-network-c09
+  competency: perf-network
+  front: CloudFront Functions or Lambda@Edge? A function must inspect the request body on origin requests.
+  back: |
+    **Lambda@Edge.** CloudFront Functions run only on viewer events and have no access to the request body.

@@ -1,0 +1,50 @@
+- id: sec-vpc-c01
+  competency: sec-vpc
+  front: Security group or network ACL, which one is stateful, and what does that mean for return traffic?
+  back: |
+    The **security group** is stateful: replies to allowed traffic pass automatically.
+    A **network ACL** is stateless: the reply needs its own rule, usually for ephemeral ports 1024 to 65535.
+- id: sec-vpc-c02
+  competency: sec-vpc
+  front: You must block one hostile IP address from reaching every instance in a subnet. Which control?
+  back: |
+    A **network ACL deny rule** with a lower rule number than the allow rules.
+    Security groups have allow rules only and cannot deny.
+- id: sec-vpc-c03
+  competency: sec-vpc
+  front: What makes a subnet a public subnet?
+  back: |
+    Its **route table** has a route to an **internet gateway**. Nothing else.
+    A private subnet has no such route; its default route, if any, points to a NAT gateway.
+- id: sec-vpc-c04
+  competency: sec-vpc
+  front: Which AWS services have gateway VPC endpoints?
+  back: |
+    Only **Amazon S3** and **Amazon DynamoDB**. They are route table targets and have no additional charge.
+    Every other service uses an interface endpoint (AWS PrivateLink).
+- id: sec-vpc-c05
+  competency: sec-vpc
+  front: On-premises servers must reach Amazon S3 over AWS Direct Connect using private IP addresses. Which endpoint type?
+  back: |
+    An **interface endpoint** for S3. A gateway endpoint serves only traffic that starts inside the VPC.
+- id: sec-vpc-c06
+  competency: sec-vpc
+  front: Is traffic on AWS Direct Connect encrypted?
+  back: |
+    **No**, not by default. Add **Site-to-Site VPN over Direct Connect** (IPsec) or **MACsec** on a dedicated connection that supports it.
+- id: sec-vpc-c07
+  competency: sec-vpc
+  front: Administrators need shell access to private instances with no inbound ports and no SSH keys. Which service, and what does the instance need?
+  back: |
+    **Systems Manager Session Manager**. The instance needs SSM Agent, an instance profile with Systems Manager permissions, and a path to the Systems Manager endpoints (NAT gateway or interface endpoints).
+- id: sec-vpc-c08
+  competency: sec-vpc
+  front: What do VPC Flow Logs record, and where can they be delivered?
+  back: |
+    **Metadata** of IP traffic (addresses, ports, protocol, ACCEPT or REJECT), never packet contents.
+    Destinations: CloudWatch Logs, Amazon S3 or Amazon Data Firehose.
+- id: sec-vpc-c09
+  competency: sec-vpc
+  front: Instances may send outbound HTTPS only to an approved list of domain names. Which service filters this for the whole VPC?
+  back: |
+    **AWS Network Firewall** (stateful rules with domain lists). Security groups and network ACLs match only addresses and ports.

@@ -1,0 +1,244 @@
+- id: perf-storage-q01
+  competency: perf-storage
+  difficulty: 2
+  stem: |
+    A company runs a content management application on Amazon EC2 Linux instances in an Auto Scaling
+    group that spans three Availability Zones. Every instance must read and write the same directory
+    of uploaded files, and the amount of data is growing unpredictably.
+
+    Which storage solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Attach one Amazon EBS io2 volume with Multi-Attach enabled to all of the instances.
+      why: Multi-Attach works only inside one Availability Zone and needs a cluster-aware file system, so it cannot serve instances in three zones.
+    - text: Create an Amazon EFS file system with a mount target in each Availability Zone and mount it on every instance.
+      correct: true
+      why: EFS is a shared NFS file system for Linux clients across Availability Zones, and it grows and shrinks without provisioning.
+    - text: Use an instance store volume on each instance and copy the files between instances with a scheduled job.
+      why: Instance store data is lost when an instance stops or terminates, and the copy job is extra work that never gives one consistent directory.
+    - text: Create an Amazon FSx for Windows File Server file system and map it as a network drive on every instance.
+      why: FSx for Windows File Server is an SMB service that needs an Active Directory and provisioned storage capacity. For Linux instances that is more to set up and manage than EFS.
+  explain: |
+    Shared file storage for Linux instances in several Availability Zones is Amazon EFS. EBS volumes, including Multi-Attach volumes, stay in one zone.
+  docs:
+    - label: How Amazon EFS works
+      url: https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html
+- id: perf-storage-q02
+  competency: perf-storage
+  difficulty: 2
+  stem: |
+    A company is moving a Windows application to Amazon EC2. The application servers share files over
+    SMB, and access to folders is controlled with Active Directory groups and NTFS permissions. The
+    company wants a fully managed file system that keeps these controls.
+
+    Which solution meets these requirements?
+  options:
+    - text: Store the files in an Amazon S3 bucket and control access with a bucket policy.
+      why: S3 is object storage with no SMB access and no NTFS permissions, so the application and its access model would have to change.
+    - text: Create an Amazon EFS file system and mount it on the Windows instances.
+      why: EFS uses NFS and supports Linux clients. Windows instances cannot use it.
+    - text: Create an Amazon FSx for Lustre file system and join it to the Active Directory domain.
+      why: FSx for Lustre is a high performance file system for Linux clients. It does not provide SMB shares with NTFS permissions.
+    - text: Create an Amazon FSx for Windows File Server file system joined to the domain.
+      correct: true
+      why: FSx for Windows File Server is a managed SMB file system built on Windows Server, with Active Directory integration and NTFS access control.
+  explain: |
+    SMB, Active Directory and NTFS permissions point to Amazon FSx for Windows File Server. EFS is NFS for Linux.
+  docs:
+    - label: What is FSx for Windows File Server?
+      url: https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html
+- id: perf-storage-q03
+  competency: perf-storage
+  difficulty: 2
+  stem: |
+    A financial company runs a transactional database on a Nitro-based Amazon EC2 instance. The
+    database needs a single volume that sustains 120,000 IOPS with sub-millisecond latency, and the
+    data must survive an instance stop.
+
+    Which storage option meets these requirements?
+  options:
+    - text: A Provisioned IOPS SSD io2 Block Express volume provisioned with 120,000 IOPS.
+      correct: true
+      why: io2 Block Express supports up to 256,000 IOPS on Nitro-based instances with sub-millisecond latency, and EBS data persists when the instance stops.
+    - text: A General Purpose SSD gp3 volume provisioned with its maximum IOPS.
+      why: The gp3 maximum is below 120,000 IOPS, and gp3 offers single-digit millisecond latency, not sub-millisecond.
+    - text: A Throughput Optimized HDD st1 volume sized at 16 TiB.
+      why: st1 is an HDD type for sequential throughput. It cannot deliver high random IOPS.
+    - text: The NVMe instance store volumes of a storage optimized instance.
+      why: Instance store can reach the IOPS, but its data is lost when the instance stops.
+  explain: |
+    Sustained IOPS above what General Purpose SSD offers, with sub-millisecond latency and persistence, means io2 Block Express.
+  docs:
+    - label: Provisioned IOPS SSD volumes
+      url: https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html
+- id: perf-storage-q04
+  competency: perf-storage
+  difficulty: 1
+  stem: |
+    A log processing application reads and writes large files sequentially all day. The volume holds
+    data only and is not a boot volume.
+
+    Which Amazon EBS volume type gives the required throughput at the LOWEST cost?
+  options:
+    - text: Provisioned IOPS SSD (io2)
+      why: io2 is priced for high random IOPS, which a sequential workload does not need.
+    - text: Cold HDD (sc1)
+      why: sc1 is the cheapest type, but it is designed for infrequently accessed data and has lower throughput than st1.
+    - text: Throughput Optimized HDD (st1)
+      correct: true
+      why: st1 is the low-cost HDD type for frequently accessed, large sequential workloads such as log processing.
+    - text: General Purpose SSD (gp3)
+      why: gp3 would work, but SSD storage costs more per GiB than st1 for a workload that needs only sequential throughput.
+  explain: |
+    Frequently accessed, sequential, throughput-bound data on a non-boot volume is the use case for st1. sc1 is for data that is rarely read.
+  docs:
+    - label: Amazon EBS HDD volumes
+      url: https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html
+- id: perf-storage-q05
+  competency: perf-storage
+  difficulty: 2
+  stem: |
+    A media company stores video files in one Amazon S3 bucket in the us-east-1 Region. Field teams
+    in Asia and Europe upload files of 5 GB to 20 GB over the internet. Uploads are slow, and a
+    dropped connection forces a team to start a file again.
+
+    Which combination of actions improves the upload experience?
+  options:
+    - text: Enable S3 Transfer Acceleration on the bucket and upload through the accelerate endpoint.
+      correct: true
+      why: Uploads enter AWS at a nearby edge location and travel to the bucket over the AWS network, which speeds up long-distance transfers.
+    - text: Serve the bucket through an Amazon CloudFront distribution that caches objects for 24 hours.
+      why: Caching speeds up repeated downloads of the same object. Uploads of new files are not cached.
+    - text: Change the bucket's default storage class to S3 Standard-Infrequent Access.
+      why: A storage class changes price and retrieval terms, not upload speed.
+    - text: Upload each file with multipart upload so that parts are sent in parallel.
+      correct: true
+      why: Parts upload in parallel, and after a dropped connection only the failed parts are sent again.
+    - text: Retrieve the objects with byte-range fetches from several connections.
+      why: Byte-range fetches speed up downloads. The problem here is uploads.
+  explain: |
+    For large uploads from far away, Transfer Acceleration shortens the path over the public internet and multipart upload adds parallelism and per-part retries.
+  docs:
+    - label: S3 Transfer Acceleration
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html
+    - label: Multipart upload limits
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html
+- id: perf-storage-q06
+  competency: perf-storage
+  difficulty: 3
+  stem: |
+    An application database runs on an Amazon EC2 instance with a 500 GiB General Purpose SSD gp2
+    volume. Monitoring shows that the workload now needs 6,000 IOPS. The volume is only half full,
+    and the company does not want to pay for storage that it does not need.
+
+    Which change meets the IOPS requirement MOST cost-effectively?
+  options:
+    - text: Increase the size of the gp2 volume to 2,000 GiB.
+      why: gp2 gives 3 IOPS per GiB, so this reaches 6,000 IOPS only by paying for 1,500 GiB of storage that is not needed.
+    - text: Change the volume to io2 and provision 6,000 IOPS.
+      why: This meets the requirement, but Provisioned IOPS SSD costs more than gp3 for an IOPS level that gp3 supports.
+    - text: Change the volume to gp3 and provision 6,000 IOPS.
+      correct: true
+      why: gp3 lets you provision IOPS independently of size, so the volume stays at 500 GiB and you pay only for the IOPS above the included 3,000.
+    - text: Change the volume to st1 to raise its throughput.
+      why: st1 is an HDD type measured in throughput. It performs poorly for the random I/O of a database.
+  explain: |
+    On gp2, IOPS are tied to size. On gp3, IOPS and throughput are provisioned separately, which makes gp3 the cheapest way to add IOPS within the General Purpose range.
+  docs:
+    - label: General Purpose SSD volumes
+      url: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
+- id: perf-storage-q07
+  competency: perf-storage
+  difficulty: 2
+  stem: |
+    A research team runs a high performance computing (HPC) workload on hundreds of Linux Amazon EC2
+    instances. The input data is in an Amazon S3 bucket. The instances need a shared parallel file
+    system with sub-millisecond latency, and results must be written back to the bucket.
+
+    Which storage solution meets these requirements?
+  options:
+    - text: An Amazon EFS file system in Max I/O performance mode, loaded with a copy of the data.
+      why: Max I/O mode has higher latency per operation than General Purpose mode, and EFS has no built-in link to an S3 bucket.
+    - text: An Amazon S3 File Gateway that presents the bucket to the instances as an NFS share.
+      why: S3 File Gateway is for hybrid file access through a gateway cache. It is not a parallel file system for HPC.
+    - text: An Amazon FSx for NetApp ONTAP file system with NFS volumes for the instances.
+      why: FSx for ONTAP is a general multi-protocol file service. It is not a parallel file system that uses an S3 bucket as its data repository.
+    - text: An Amazon FSx for Lustre file system that is linked to the S3 bucket as a data repository.
+      correct: true
+      why: FSx for Lustre is a parallel file system with sub-millisecond latency for HPC, and it can present S3 objects as files and write results back.
+  explain: |
+    HPC plus data in S3 plus a parallel file system is Amazon FSx for Lustre.
+  docs:
+    - label: What is FSx for Lustre?
+      url: https://docs.aws.amazon.com/fsx/latest/LustreGuide/what-is.html
+- id: perf-storage-q08
+  competency: perf-storage
+  difficulty: 2
+  stem: |
+    A company backs up its on-premises servers to physical tapes with a commercial backup
+    application. The company wants to stop handling tapes and keep long-term backups in AWS at low
+    cost. The backup application and its tape-based workflow must not change.
+
+    Which solution meets these requirements?
+  options:
+    - text: Deploy a Tape Gateway and point the backup application at its virtual tape library.
+      correct: true
+      why: Tape Gateway presents an iSCSI virtual tape library to existing backup software and archives virtual tapes to S3 Glacier storage classes.
+    - text: Deploy a Volume Gateway with stored volumes and take snapshots of the volumes.
+      why: Volume Gateway presents block volumes, not tapes, so the tape-based workflow would have to change.
+    - text: Deploy an S3 File Gateway and configure the backup application to write files to its share.
+      why: A file share is not a tape library, so the backup jobs and workflow would have to be redesigned.
+    - text: Use AWS DataSync to copy the backup files to Amazon S3 every night.
+      why: DataSync copies files. It does not give the backup application a tape interface.
+  explain: |
+    When existing backup software must keep writing to tapes, Tape Gateway replaces the physical library with virtual tapes stored in AWS.
+  docs:
+    - label: What is Tape Gateway?
+      url: https://docs.aws.amazon.com/storagegateway/latest/tgw/WhatIsStorageGateway.html
+- id: perf-storage-q09
+  competency: perf-storage
+  difficulty: 2
+  stem: |
+    A video rendering fleet on Amazon EC2 writes intermediate frames to a scratch directory. The
+    workload needs the highest possible random I/O performance for this directory. The frames can be
+    generated again at any time, and instances are terminated when a job ends.
+
+    Which storage choice gives the required performance MOST cost-effectively?
+  options:
+    - text: A Provisioned IOPS SSD io2 Block Express volume on each instance.
+      why: It performs well and persists data, but the persistence is not needed and the provisioned IOPS cost extra.
+    - text: A shared Amazon EFS file system mounted on all instances.
+      why: A network file system adds latency compared with local disks, and sharing the scratch data is not required.
+    - text: A Cold HDD sc1 volume on each instance.
+      why: sc1 is built for infrequently accessed sequential data and is slow for random I/O.
+    - text: NVMe instance store volumes on instances that include them.
+      correct: true
+      why: Instance store disks are attached to the host, give very high IOPS at no extra charge, and losing the data on termination is acceptable here.
+  explain: |
+    Temporary data that can be recreated is the use case for instance store. It is the fastest block storage and is included in the instance price.
+  docs:
+    - label: Instance store data persistence
+      url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-store-lifetime.html
+- id: perf-storage-q10
+  competency: perf-storage
+  difficulty: 3
+  stem: |
+    A company runs application servers in its own data center. The servers use iSCSI block volumes,
+    and they need low-latency access to the ENTIRE dataset at all times, also when the internet link
+    is slow. The company wants point-in-time backups of the volumes kept in AWS.
+
+    Which solution meets these requirements?
+  options:
+    - text: A Volume Gateway with cached volumes.
+      why: Cached volumes keep only frequently accessed data on premises. The rest is read from AWS, so access to the entire dataset depends on the link.
+    - text: A Volume Gateway with stored volumes.
+      correct: true
+      why: Stored volumes keep the full dataset on premises for low-latency access and send point-in-time snapshots to AWS asynchronously.
+    - text: An S3 File Gateway with a large local cache.
+      why: S3 File Gateway offers NFS and SMB file shares, not iSCSI block volumes.
+    - text: A Tape Gateway with a virtual tape library.
+      why: Tape Gateway serves backup software. It does not provide primary block volumes to application servers.
+  explain: |
+    Volume Gateway has two modes. Cached volumes store the data in AWS and cache hot data locally. Stored volumes keep everything local and back up to AWS.
+  docs:
+    - label: What is Volume Gateway?
+      url: https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html

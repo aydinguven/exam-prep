@@ -1,0 +1,45 @@
+- id: perf-storage-c01
+  competency: perf-storage
+  front: Several Linux EC2 instances in different Availability Zones must read and write the same files. Which storage service?
+  back: |
+    **Amazon EFS**. It is an NFS file system that many Linux clients mount at once, with a mount target in each Availability Zone. An EBS volume stays in one zone.
+- id: perf-storage-c02
+  competency: perf-storage
+  front: Windows servers need a shared file system with SMB and Active Directory permissions. Which service?
+  back: |
+    **Amazon FSx for Windows File Server**. EFS is NFS for Linux clients and does not serve Windows instances.
+- id: perf-storage-c03
+  competency: perf-storage
+  front: What does a gp3 volume include at any size, and how do you get more?
+  back: |
+    **3,000 IOPS and 125 MiB/s**. You provision more IOPS and throughput separately, without growing the volume. On gp2, IOPS grow only with size (3 IOPS per GiB).
+- id: perf-storage-c04
+  competency: perf-storage
+  front: Which EBS volume types support Multi-Attach, and what is the placement rule?
+  back: |
+    Provisioned IOPS SSD only (**io1, io2**). Up to 16 Nitro instances, all in the **same Availability Zone**. The application must coordinate writes.
+- id: perf-storage-c05
+  competency: perf-storage
+  front: When is the data on an instance store volume lost?
+  back: |
+    When the instance is **stopped, hibernated or terminated**, or the underlying disk fails. It survives a reboot.
+- id: perf-storage-c06
+  competency: perf-storage
+  front: Users on other continents upload large files to one S3 bucket and uploads are slow. Which two S3 features help?
+  back: |
+    **S3 Transfer Acceleration** (data enters at the nearest edge location and travels on the AWS network) and **multipart upload** (parallel parts, retried individually).
+- id: perf-storage-c07
+  competency: perf-storage
+  front: An HPC job needs a parallel file system with sub-millisecond latency over data that lives in S3. Which service?
+  back: |
+    **Amazon FSx for Lustre**, linked to the S3 bucket as its data repository.
+- id: perf-storage-c08
+  competency: perf-storage
+  front: On-premises servers need an NFS or SMB share whose files end up as objects in S3. Which Storage Gateway type?
+  back: |
+    **S3 File Gateway**. Volume Gateway presents iSCSI block volumes, and Tape Gateway presents a virtual tape library to backup software.
+- id: perf-storage-c09
+  competency: perf-storage
+  front: Which EBS volume types can not be boot volumes, and what are they for?
+  back: |
+    The HDD types **st1** (throughput optimized) and **sc1** (cold). They serve large sequential workloads such as log processing, not random I/O.

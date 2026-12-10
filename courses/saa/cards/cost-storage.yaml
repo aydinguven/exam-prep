@@ -1,0 +1,52 @@
+- id: cost-storage-c01
+  competency: cost-storage
+  front: What are the minimum storage durations of the S3 storage classes that have one?
+  back: |
+    **30 days**: Standard-IA and One Zone-IA. **90 days**: Glacier Instant Retrieval and Glacier Flexible Retrieval. **180 days**: Glacier Deep Archive.
+    Deleting or transitioning earlier is billed for the rest of the period.
+- id: cost-storage-c02
+  competency: cost-storage
+  front: Access patterns of the objects are unknown and may change. Which S3 storage class?
+  back: |
+    **S3 Intelligent-Tiering**. It moves objects between access tiers for a per-object monitoring charge, with no retrieval fee.
+    Objects under 128 KB are not monitored.
+- id: cost-storage-c03
+  competency: cost-storage
+  front: How fast does data come back from S3 Glacier Flexible Retrieval and from S3 Glacier Deep Archive?
+  back: |
+    **Flexible Retrieval**: Expedited 1 to 5 minutes, Standard 3 to 5 hours, Bulk 5 to 12 hours.
+    **Deep Archive**: Standard within 12 hours, Bulk within 48 hours. No Expedited option.
+- id: cost-storage-c04
+  competency: cost-storage
+  front: Why can millions of 10 KB objects cost more in S3 Standard-IA than in S3 Standard?
+  back: |
+    Standard-IA, One Zone-IA and Glacier Instant Retrieval bill each object as at least **128 KB**.
+    By default, lifecycle rules do not transition objects smaller than 128 KB.
+- id: cost-storage-c05
+  competency: cost-storage
+  front: A versioned bucket keeps growing although the application only overwrites the same keys. Which lifecycle action fixes it?
+  back: |
+    **NoncurrentVersionExpiration** (or a noncurrent version transition). Every overwrite keeps the old version, and it is billed until a rule removes it.
+- id: cost-storage-c06
+  competency: cost-storage
+  front: Which lifecycle action removes the parts of uploads that never finished?
+  back: |
+    **AbortIncompleteMultipartUpload** with `DaysAfterInitiation`. The parts are billed as storage until they are aborted.
+- id: cost-storage-c07
+  competency: cost-storage
+  front: gp3 or gp2 for a new general purpose EBS volume, and why?
+  back: |
+    **gp3**. It includes 3,000 IOPS and 125 MiB/s at any size, extra performance is bought separately from capacity, and the price per GiB is lower.
+    gp2 IOPS grow only with volume size.
+- id: cost-storage-c08
+  competency: cost-storage
+  front: What does the bucket owner still pay for in a Requester Pays bucket?
+  back: |
+    **Storage**. The requester pays for requests and data download.
+    Requests must be authenticated, so anonymous access is not possible.
+- id: cost-storage-c09
+  competency: cost-storage
+  front: What happens to an EBS snapshot when it moves to the archive tier?
+  back: |
+    It becomes a **full** snapshot at a lower storage price, with a **90-day** minimum archive period. Restoring it can take up to 72 hours.
+    Standard-tier snapshots are incremental.

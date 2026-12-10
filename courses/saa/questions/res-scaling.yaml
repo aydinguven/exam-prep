@@ -1,0 +1,250 @@
+- id: res-scaling-q01
+  competency: res-scaling
+  difficulty: 1
+  stem: |
+    A company runs a payment gateway on Amazon EC2 instances in two Availability Zones. Partner banks
+    connect over TCP on port 8443 and allow only IP addresses that they have entered in their firewalls.
+    The addresses must not change when instances are replaced.
+
+    Which load balancer should a solutions architect place in front of the instances?
+  options:
+    - text: An Application Load Balancer with an HTTPS listener
+      why: An Application Load Balancer is reached through a DNS name, and its IP addresses can change at any time.
+    - text: A Gateway Load Balancer with a Gateway Load Balancer endpoint
+      why: A Gateway Load Balancer sends traffic through virtual appliances. It is not an entry point for client connections to an application.
+    - text: A Network Load Balancer with an Elastic IP address in each Availability Zone
+      correct: true
+      why: A Network Load Balancer works at layer 4 for TCP and keeps one static address per Availability Zone, which the banks can allow.
+    - text: An Application Load Balancer with sticky sessions enabled
+      why: Sticky sessions bind a client to a target. They do not give the load balancer fixed IP addresses.
+  explain: |
+    Static IP addresses and plain TCP or UDP point to the Network Load Balancer. An Application Load Balancer has no fixed addresses.
+  docs:
+    - label: What is a Network Load Balancer?
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html
+- id: res-scaling-q02
+  competency: res-scaling
+  difficulty: 2
+  stem: |
+    A company splits a monolithic website into three services that run on separate Auto Scaling groups.
+    Requests for `/orders/*` must reach the order service, requests for `/search/*` the search service,
+    and everything else the web service. All requests arrive over HTTPS at `www.example.com`. The company
+    wants a single entry point.
+
+    Which solution meets these requirements?
+  options:
+    - text: An Application Load Balancer with listener rules that forward by path to three target groups
+      correct: true
+      why: An Application Load Balancer reads the HTTP request and can forward by URL path to a different target group for each service.
+    - text: A Network Load Balancer with a TLS listener and three target groups
+      why: A Network Load Balancer works at layer 4. A listener forwards by port and cannot look at the URL path.
+    - text: Three Network Load Balancers and Amazon Route 53 weighted records for `www.example.com`
+      why: Weighted records split traffic by percentage, not by path, so requests would reach the wrong service.
+    - text: A Gateway Load Balancer with one target group for each service
+      why: A Gateway Load Balancer forwards IP packets to inspection appliances and has no HTTP routing.
+  explain: |
+    Routing on something inside the HTTP request (path, host name, header) needs layer 7, which is the Application Load Balancer.
+  docs:
+    - label: Listeners for your Application Load Balancers
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-listeners.html
+- id: res-scaling-q03
+  competency: res-scaling
+  difficulty: 2
+  stem: |
+    A security team requires that all traffic entering a VPC passes through intrusion detection appliances
+    from a third-party vendor before it reaches the application. The appliances run on Amazon EC2. The fleet
+    of appliances must scale with traffic, and a failed appliance must be taken out of the path
+    automatically.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Route the traffic to one appliance instance and replace it with a larger instance type as traffic grows.
+      why: One instance is a single point of failure, and resizing it is manual and needs downtime.
+    - text: Put the appliances behind an Application Load Balancer and point the route tables to it.
+      why: An Application Load Balancer accepts only HTTP and HTTPS and terminates the connection, so it cannot pass all IP traffic through transparently.
+    - text: Attach AWS WAF to the application's load balancer with the vendor's rules.
+      why: AWS WAF filters web requests. It does not run the vendor's intrusion detection appliances that the security team requires.
+    - text: Deploy the appliances behind a Gateway Load Balancer and route traffic through Gateway Load Balancer endpoints.
+      correct: true
+      why: A Gateway Load Balancer distributes all IP traffic across the appliance fleet, health-checks the appliances and works with an Auto Scaling group.
+  explain: |
+    Third-party virtual appliances that inspect traffic in line are the use case of the Gateway Load Balancer.
+  docs:
+    - label: What is a Gateway Load Balancer?
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html
+- id: res-scaling-q04
+  competency: res-scaling
+  difficulty: 2
+  stem: |
+    A web application runs in an Auto Scaling group behind an Application Load Balancer. Traffic changes
+    during the day without a fixed pattern. The company wants the group to hold the average CPU utilization
+    of the instances at about 50 percent and does not want to create or tune Amazon CloudWatch alarms.
+
+    Which scaling policy should a solutions architect use?
+  options:
+    - text: A step scaling policy with several CPU thresholds
+      why: Step scaling can hold the load, but the company would have to create the alarms and tune the steps, which it wants to avoid.
+    - text: A target tracking scaling policy on average CPU utilization with a target of 50
+      correct: true
+      why: Target tracking takes only the metric and the target value and manages the alarms and the capacity changes by itself.
+    - text: A scheduled action that raises the desired capacity every morning
+      why: The traffic has no fixed pattern, so a schedule would be too much or too little at most times.
+    - text: A simple scaling policy that adds one instance when CPU is above 50 percent
+      why: It needs its own alarm, adds a fixed amount and then waits for the cooldown, so it does not hold a value.
+  explain: |
+    "Keep metric X at value Y" with the least effort is target tracking.
+  docs:
+    - label: Target tracking scaling policies
+      url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html
+- id: res-scaling-q05
+  competency: res-scaling
+  difficulty: 2
+  stem: |
+    An online shop runs in an Auto Scaling group with a target tracking policy on CPU utilization. The shop
+    announces a one-time sale that starts next Friday at 12:00. The company expects ten times the normal
+    traffic within the first minute. New instances need 5 minutes until they can serve requests. Outside the
+    sale, the group must keep scaling as it does today.
+
+    Which solution prepares the group for the sale MOST cost-effectively?
+  options:
+    - text: Lower the target value of the target tracking policy to 20 percent.
+      why: The group still reacts only after the traffic has arrived and needs 5 minutes per launch, and the lower target adds instances on every normal day.
+    - text: Increase the minimum size of the group to the sale capacity today.
+      why: The group would be ready, but the company pays for ten times the capacity for a week before the sale.
+    - text: Add a scheduled action that raises the minimum and desired capacity shortly before 12:00 on Friday.
+      correct: true
+      why: The time of the load is known, so a scheduled action has the capacity in service before the sale starts and costs nothing until then.
+    - text: Add a predictive scaling policy to the group.
+      why: Predictive scaling forecasts from recurring patterns in the metric history. A one-time event is not in the history.
+  explain: |
+    A load change at a known time is scheduled scaling. Dynamic policies react after the load arrives, and predictive scaling needs a repeating pattern.
+  docs:
+    - label: Scheduled scaling for Amazon EC2 Auto Scaling
+      url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html
+- id: res-scaling-q06
+  competency: res-scaling
+  difficulty: 3
+  stem: |
+    A fleet of Amazon EC2 instances in an Auto Scaling group processes image conversion jobs from an Amazon
+    SQS queue. The number of jobs varies widely. Each instance converts about 10 images per minute, and a
+    job must not wait longer than 10 minutes. The fleet must grow and shrink in proportion to the waiting
+    work.
+
+    Which scaling configuration meets these requirements?
+  options:
+    - text: A target tracking policy on backlog per instance, which is the queue length divided by the running instances
+      correct: true
+      why: Backlog per instance relates the waiting work to the capacity that already runs, so the group adds exactly as many instances as the target of 100 messages per instance requires.
+    - text: A target tracking policy on the queue's number of visible messages with a target value of 100
+      why: The queue length alone ignores how many instances already work on it, so a fixed target does not scale the fleet in proportion to the work.
+    - text: A target tracking policy on the average CPU utilization of the instances with a target value of 60 percent
+      why: CPU shows how busy the running instances are, not how much work waits. Busy instances look the same with 100 or 100,000 messages in the queue.
+    - text: A simple scaling policy that adds one instance when the age of the oldest message exceeds 10 minutes
+      why: This reacts only after the limit is already broken and adds one instance per cooldown, whatever the size of the backlog.
+  explain: |
+    For queue workers, track backlog per instance (messages divided by running instances). The target is what one instance can clear in the acceptable delay.
+  docs:
+    - label: Scaling policy based on Amazon SQS
+      url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html
+- id: res-scaling-q07
+  competency: res-scaling
+  difficulty: 2
+  stem: |
+    An application runs on Amazon EC2 instances in an Auto Scaling group behind an Application Load Balancer.
+    The group uses its default settings. From time to time the application process on an instance hangs.
+    The load balancer marks the target as unhealthy and stops sending requests to it, but the instance keeps
+    running and the group never replaces it.
+
+    Which change makes the group replace such instances?
+  options:
+    - text: Shorten the health check interval of the target group.
+      why: The load balancer already detects the failure. A shorter interval only detects it sooner and does not make the group act on it.
+    - text: Increase the health check grace period of the Auto Scaling group.
+      why: The grace period delays health checks after launch. It makes the group more tolerant, not less.
+    - text: Enable cross-zone load balancing on the target group.
+      why: Cross-zone load balancing changes how requests are spread over zones. It has nothing to do with replacing instances.
+    - text: Enable Elastic Load Balancing health checks for the Auto Scaling group.
+      correct: true
+      why: By default the group looks only at EC2 status checks, which a hung process does not fail. With ELB health checks, an unhealthy target is terminated and replaced.
+  explain: |
+    An Auto Scaling group uses EC2 health checks unless you add the ELB health check type. Only then does a failed application health check lead to replacement.
+  docs:
+    - label: Health checks for instances in an Auto Scaling group
+      url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html
+- id: res-scaling-q08
+  competency: res-scaling
+  difficulty: 2
+  stem: |
+    Instances in an Auto Scaling group write audit logs to their local disks. A compliance rule says that
+    the logs of an instance must be copied to Amazon S3 before the instance is terminated during scale-in.
+    The copy takes up to 5 minutes.
+
+    Which solution meets this requirement?
+  options:
+    - text: Enable instance scale-in protection for all instances in the Auto Scaling group.
+      why: Protected instances are never chosen for scale-in, so the group could no longer shrink. Nothing copies the logs.
+    - text: Add a termination lifecycle hook that holds the instance while a script copies the logs.
+      correct: true
+      why: The hook keeps the instance in a wait state before termination, long enough for the copy, and termination continues when the script completes the lifecycle action.
+    - text: Set the deregistration delay of the load balancer target group to 300 seconds.
+      why: The deregistration delay lets in-flight requests finish. It does not run a copy job and does not hold back the termination for it.
+    - text: Increase the default cooldown of the Auto Scaling group to 300 seconds.
+      why: A cooldown is a pause between scaling activities. It does not keep a terminating instance alive.
+  explain: |
+    A lifecycle hook pauses an instance at launch or at termination so that a custom action can run.
+  docs:
+    - label: Amazon EC2 Auto Scaling lifecycle hooks
+      url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html
+- id: res-scaling-q09
+  competency: res-scaling
+  difficulty: 3
+  stem: |
+    A Java application runs in an Auto Scaling group. After launch, an instance needs about 10 minutes to
+    load reference data and warm its caches before it can serve requests. Traffic spikes arrive at
+    unpredictable times, and during these 10 minutes users see slow responses. The company wants new
+    capacity in service much faster.
+
+    Which solution is the MOST cost-effective?
+  options:
+    - text: Add a warm pool of initialised instances in the stopped state to the Auto Scaling group.
+      correct: true
+      why: Instances in the warm pool have already completed the slow start. They enter service after a start, and while stopped they cost only their storage.
+    - text: Raise the minimum size of the group to the capacity of the largest expected spike.
+      why: Capacity is ready at once, but the company pays for running instances around the clock, which costs far more than stopped ones.
+    - text: Add a launch lifecycle hook with a timeout of 10 minutes.
+      why: A hook keeps the instance out of service while it initialises. The 10 minutes stay the same.
+    - text: Add scheduled actions that raise the desired capacity before each spike.
+      why: The spikes come at unpredictable times, so there is no time to put in a schedule.
+  explain: |
+    A warm pool keeps pre-initialised instances ready, usually stopped, so that scale-out skips the long start without the cost of running spare capacity.
+  docs:
+    - label: Warm pools for Amazon EC2 Auto Scaling
+      url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html
+- id: res-scaling-q10
+  competency: res-scaling
+  difficulty: 2
+  stem: |
+    A web shop runs on Amazon EC2 instances in an Auto Scaling group behind an Application Load Balancer.
+    Each instance keeps its users' shopping carts in local memory. The deregistration delay of the target
+    group is set to 0 seconds. Whenever the group scales in, some users lose their carts, and some requests
+    that were being processed fail.
+
+    Which combination of actions fixes both problems?
+  options:
+    - text: Enable sticky sessions on the target group.
+      why: Stickiness keeps a user on one instance while it exists. When that instance is terminated, the cart in its memory is still lost.
+    - text: Store the shopping carts in Amazon ElastiCache or Amazon DynamoDB.
+      correct: true
+      why: With the cart outside the instance, any instance can serve the user, and terminating an instance loses nothing.
+    - text: Change the instances to a larger instance type.
+      why: Larger instances hold more carts each, so a scale-in loses more of them. Nothing changes for in-flight requests.
+    - text: Set the deregistration delay to a value longer than the longest request.
+      correct: true
+      why: The load balancer then stops new requests to the instance but lets the requests in progress finish before the instance is removed.
+    - text: Turn off cross-zone load balancing for the target group.
+      why: This changes only how requests are spread over Availability Zones and can make the load uneven.
+  explain: |
+    Session state belongs in a shared store, not on an instance. The deregistration delay (connection draining) protects in-flight requests when a target is removed.
+  docs:
+    - label: Target group attributes for Application Load Balancers
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html

@@ -1,0 +1,267 @@
+- id: sec-iam-q01
+  competency: sec-iam
+  difficulty: 2
+  stem: |
+    An IAM user belongs to two groups in the same AWS account. The policy on the first group allows
+    `s3:*` on all resources. The policy on the second group denies `s3:DeleteObject` on
+    `arn:aws:s3:::prod-logs/*`. The bucket policy of `prod-logs` allows `s3:DeleteObject` for this
+    user's ARN.
+
+    What happens when the user tries to delete an object in `prod-logs`, and why?
+  options:
+    - text: "The request is allowed, because a bucket policy that names the user takes precedence over group policies."
+      why: "No policy type takes precedence over an explicit deny. The allow in the bucket policy does not cancel it."
+    - text: "The request is allowed, because two allow statements apply to it and only one deny statement does."
+      why: "Policy evaluation does not count statements. One explicit deny is enough to deny the request."
+    - text: "The request is denied, because an explicit deny in any applicable policy overrides every allow."
+      correct: true
+      why: "The deny on the second group applies to this user and this object, and an explicit deny always wins."
+    - text: "The request is denied, because a user in two groups gets only the permissions that both groups share."
+      why: "Group permissions add up. The request fails because of the explicit deny, not because of an intersection of groups."
+  explain: |
+    Evaluation order: an explicit deny wins, then an allow is needed, otherwise the implicit deny applies. It does not matter which policy holds the allow.
+  docs:
+    - label: Policy evaluation logic
+      url: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html
+
+- id: sec-iam-q02
+  competency: sec-iam
+  difficulty: 2
+  stem: |
+    A company has one standalone AWS account. Developers must be able to create IAM roles for the
+    AWS Lambda functions they build, without waiting for the security team. The security team
+    requires that no role created by a developer can ever have permissions outside Amazon S3,
+    Amazon DynamoDB and Amazon CloudWatch Logs. Roles used by the operations team in the same
+    account must not be affected.
+
+    Which solution meets these requirements?
+  options:
+    - text: "Define a permissions boundary policy and allow developers to create roles only when that boundary is attached."
+      correct: true
+      why: "The boundary caps what any developer-created role can do, whatever policies the developer attaches, and other roles are untouched."
+    - text: "Deny iam:CreateRole for developers and have the security team create each role on request."
+      why: "This fails the requirement that developers create roles without waiting for the security team."
+    - text: "Run IAM Access Analyzer policy validation on every policy that a developer writes."
+      why: "Validation reports findings but does not stop a developer from attaching a broader policy to a role."
+    - text: "Add developers to an IAM group whose policy allows only S3, DynamoDB and CloudWatch Logs actions."
+      why: "This limits what the developers can do themselves, not what the roles they create can do, and they could no longer create roles."
+  explain: |
+    A permissions boundary sets the maximum permissions of a user or role. Requiring the boundary as a condition of `iam:CreateRole` is the standard way to delegate role creation safely.
+  docs:
+    - label: Permissions boundaries for IAM entities
+      url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html
+
+- id: sec-iam-q03
+  competency: sec-iam
+  difficulty: 2
+  stem: |
+    Operators sign in to the AWS Management Console as IAM users. They are allowed to stop and
+    terminate Amazon EC2 instances. After an incident with a stolen password, the company requires
+    that an operator can terminate instances only if the operator signed in with multi-factor
+    authentication (MFA). Other actions must keep working without MFA.
+
+    Which solution meets this requirement?
+  options:
+    - text: "Enable MFA on the AWS account root user and remove the root user's access keys."
+      why: "This protects the root user but has no effect on what IAM users can do without MFA."
+    - text: "Set an IAM password policy that requires long passwords and rotation every 30 days."
+      why: "A password policy does not require a second factor, so a stolen password can still terminate instances."
+    - text: "Enable MFA delete on the Amazon S3 bucket that stores the instances' AMIs and snapshots."
+      why: "MFA delete protects S3 object versions only. It does not apply to the EC2 TerminateInstances action."
+    - text: "Add a policy statement that denies ec2:TerminateInstances when aws:MultiFactorAuthPresent is false."
+      correct: true
+      why: "The condition key checks whether the session was authenticated with MFA, and the deny applies only to termination."
+  explain: |
+    To require MFA for specific actions, use the `aws:MultiFactorAuthPresent` condition key in a policy. Assigning an MFA device alone does not make any action depend on it.
+  docs:
+    - label: Secure API access with MFA
+      url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa_configure-api-require.html
+
+- id: sec-iam-q04
+  competency: sec-iam
+  difficulty: 2
+  stem: |
+    A security team must know at all times which IAM roles, AWS KMS keys and Amazon S3 buckets in an
+    account have policies that grant access to principals outside the company's organization. New
+    cases must show up as findings without anyone running a report.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: "Download the IAM credential report every day and review it for entries from other accounts."
+      why: "The credential report lists users and the state of their passwords, keys and MFA. It says nothing about resource policies."
+    - text: "Create an IAM Access Analyzer external access analyzer with the organization as the zone of trust."
+      correct: true
+      why: "It analyzes resource-based policies continuously and creates a finding for each resource shared outside the zone of trust."
+    - text: "Enable Amazon Macie and review its findings for the account's S3 buckets."
+      why: "Macie looks at S3 only, so IAM roles and KMS keys are not covered."
+    - text: "Enable Amazon Inspector and review its findings for the account."
+      why: "Inspector scans workloads such as EC2 instances and container images for software vulnerabilities, not policies."
+  explain: |
+    IAM Access Analyzer external access findings answer the question "what is shared outside my account or organization" for roles, keys, buckets and other resources with resource-based policies.
+  docs:
+    - label: Using IAM Access Analyzer
+      url: https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html
+
+- id: sec-iam-q05
+  competency: sec-iam
+  difficulty: 3
+  stem: |
+    An application role has had the `AdministratorAccess` managed policy attached for six months.
+    AWS CloudTrail is enabled in the account. An auditor requires that the role is reduced to the
+    permissions the application really uses. The team does not know which API actions the
+    application calls.
+
+    Which approach produces the new policy with the LEAST effort?
+  options:
+    - text: "Read the service last accessed information of the role and write a policy by hand for those services."
+      why: "This shows what was used, but the team still has to author the policy manually, which is more effort than generating it."
+    - text: "Attach a permissions boundary with read-only access and add actions back whenever the application fails."
+      why: "This breaks the application repeatedly and is trial and error, not the least effort."
+    - text: "Generate an IAM credential report and remove the permissions that the report marks as unused."
+      why: "The credential report covers users' passwords, access keys and MFA. It does not list permissions used by a role."
+    - text: "Use IAM Access Analyzer to generate a policy from the role's CloudTrail activity, then attach it to the role."
+      correct: true
+      why: "Policy generation reads the CloudTrail events of the role and returns a policy with the actions that were actually called."
+  explain: |
+    IAM Access Analyzer can generate a least-privilege policy from CloudTrail activity. Last accessed information tells you what to remove but leaves the writing to you.
+  docs:
+    - label: IAM Access Analyzer policy generation
+      url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html
+
+- id: sec-iam-q06
+  competency: sec-iam
+  difficulty: 1
+  stem: |
+    A company moves a MySQL database from a self-managed Amazon EC2 instance to Amazon RDS for MySQL.
+
+    According to the AWS shared responsibility model, which task is still the company's
+    responsibility after the migration?
+  options:
+    - text: "Installing minor version patches of the MySQL engine on the database host."
+      why: "On RDS, AWS applies engine patches. The customer only chooses the maintenance window."
+    - text: "Controlling which security groups and database users can connect to the database."
+      correct: true
+      why: "Network access rules, database accounts and the data itself stay with the customer on every service."
+    - text: "Patching the operating system of the host that runs the database instance."
+      why: "The host operating system of a managed service is the responsibility of AWS."
+    - text: "Replacing failed disks and servers in the Availability Zone that hosts the database."
+      why: "Physical infrastructure is always the responsibility of AWS."
+  explain: |
+    AWS secures the cloud itself and the software of managed services. The customer always keeps responsibility for data, access configuration and network rules.
+  docs:
+    - label: Shared responsibility model
+      url: https://aws.amazon.com/compliance/shared-responsibility-model/
+
+- id: sec-iam-q07
+  competency: sec-iam
+  difficulty: 2
+  stem: |
+    An application on Amazon EC2 uses an IAM role with this policy statement. The bucket uses
+    SSE-S3 and has no bucket policy.
+
+    ```json
+    {
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:GetObject"],
+      "Resource": "arn:aws:s3:::reports"
+    }
+    ```
+
+    The application can list the objects in the bucket, but every download fails with an access
+    denied error.
+
+    Which change fixes the problem and follows the principle of least privilege?
+  options:
+    - text: "Add arn:aws:s3:::reports/* as a resource, so that s3:GetObject applies to the objects in the bucket."
+      correct: true
+      why: "GetObject is an object-level action and needs an object ARN. The bucket ARN alone only matches bucket-level actions such as ListBucket."
+    - text: "Add kms:Decrypt on all KMS keys to the policy, so that the application can decrypt the objects."
+      why: "The bucket uses SSE-S3, which needs no KMS permissions, so this adds permissions without fixing anything."
+    - text: "Replace the two actions with s3:* on the same resource, so that all read actions are included."
+      why: "The resource still does not match any object, and s3:* grants far more than the application needs."
+    - text: "Add s3.amazonaws.com as a trusted principal in the trust policy of the role."
+      why: "The trust policy controls who can assume the role. The instance already has the role, so trust is not the problem."
+  explain: |
+    Bucket-level actions (`s3:ListBucket`) use the bucket ARN. Object-level actions (`s3:GetObject`, `s3:PutObject`) use `arn:aws:s3:::bucket/*`.
+  docs:
+    - label: Policies and permissions in Amazon S3
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-policy-language-overview.html
+
+- id: sec-iam-q08
+  competency: sec-iam
+  difficulty: 1
+  stem: |
+    A startup created its AWS account last year. The founder still signs in as the root user for
+    daily work, and the root user has an access key that a deployment script uses.
+
+    Which actions should a solutions architect recommend to secure the root user?
+  options:
+    - text: "Enable multi-factor authentication (MFA) for the root user."
+      correct: true
+      why: "MFA on the root user is a baseline best practice, because the root user cannot be restricted by IAM policies in a standalone account."
+    - text: "Rotate the root access key every 90 days and keep it in AWS Secrets Manager."
+      why: "The root user should have no access key at all. Rotation keeps an unrestricted long-lived credential in use."
+    - text: "Attach a permissions boundary to the root user that allows only billing actions."
+      why: "Permissions boundaries apply to IAM users and roles. They cannot be attached to the root user."
+    - text: "Delete the root access key and give the script an IAM role or user with only the permissions it needs."
+      correct: true
+      why: "This removes the most dangerous credential in the account and applies least privilege to the script."
+    - text: "Add the root user to an IAM group that has the AdministratorAccess policy."
+      why: "The root user is not an IAM user and cannot be put in a group, and it already has full access."
+  explain: |
+    Root user: MFA on, no access keys, used only for tasks that require root. Daily work and automation use IAM identities with least privilege.
+  docs:
+    - label: Root user best practices
+      url: https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html
+
+- id: sec-iam-q09
+  competency: sec-iam
+  difficulty: 3
+  stem: |
+    Developers in one AWS account may launch Amazon EC2 instances. The account also contains a
+    role named `DataAdmin` with broad permissions and a role named `AppRole` with read access to
+    one Amazon S3 bucket. A review shows that a developer could launch an instance with the
+    `DataAdmin` instance profile and use the instance to act with that role's permissions.
+
+    Which change prevents this and still lets developers launch instances that use `AppRole`?
+  options:
+    - text: "Attach a permissions boundary to AppRole that allows only read access to the S3 bucket."
+      why: "This limits AppRole, which is not the problem. Developers could still launch instances with DataAdmin."
+    - text: "Remove sts:AssumeRole from the developers' policies so that they cannot use other roles."
+      why: "Attaching a role to an instance is authorized by iam:PassRole, not sts:AssumeRole. The EC2 service assumes the role."
+    - text: "Allow iam:PassRole for developers only on the ARN of AppRole."
+      correct: true
+      why: "A principal can give a role to a service only if it has iam:PassRole for that role, so DataAdmin can no longer be attached."
+    - text: "Add the developers as principals in the trust policy of AppRole."
+      why: "This lets developers assume AppRole directly and does nothing to stop them from passing DataAdmin to an instance."
+  explain: |
+    To hand a role to an AWS service (EC2, Lambda, ECS), the caller needs `iam:PassRole` on that role. Scoping `iam:PassRole` to specific role ARNs prevents privilege escalation through compute.
+  docs:
+    - label: Grant a user permissions to pass a role to an AWS service
+      url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html
+
+- id: sec-iam-q10
+  competency: sec-iam
+  difficulty: 2
+  stem: |
+    Database administrators work as IAM users with read-only permissions in a production account.
+    A few times a year one of them must delete an Amazon RDS snapshot. The company requires that the
+    delete permission is not part of the administrators' normal permissions, that elevated access
+    ends on its own, and that AWS CloudTrail shows when an administrator took the elevated access.
+
+    Which solution meets these requirements?
+  options:
+    - text: "Create a second IAM user with delete permissions for each administrator, to be used only when needed."
+      why: "The second user has long-term credentials, so the elevated access never ends on its own."
+    - text: "Create an IAM role with the delete permission and allow the administrators to assume it when needed."
+      correct: true
+      why: "Assuming the role is logged in CloudTrail, the session credentials expire, and the users' own policies stay read-only."
+    - text: "Add the delete permission to the administrators' group and remove it again after each use."
+      why: "While the policy is attached, the permission is part of the normal permissions of every administrator, and removal depends on someone remembering."
+    - text: "Let administrators sign in as the root user for snapshot deletion, protected by MFA."
+      why: "Root has unrestricted access and is shared, so actions cannot be attributed to one administrator."
+  explain: |
+    Elevated access that is temporary and auditable is an IAM role that users switch to. STS issues short-lived credentials and CloudTrail records the `AssumeRole` call.
+  docs:
+    - label: Switch from a user to an IAM role
+      url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-console.html

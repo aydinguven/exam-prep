@@ -1,0 +1,250 @@
+- id: res-decouple-q01
+  competency: res-decouple
+  difficulty: 1
+  stem: |
+    A worker application calls `ReceiveMessage` on an Amazon SQS standard queue in a tight loop. The queue
+    is empty most of the time, and the monthly bill shows millions of requests that returned no messages.
+    Messages must still be picked up as soon as they arrive.
+
+    Which change reduces the number of empty responses?
+  options:
+    - text: Increase the visibility timeout of the queue to 12 hours.
+      why: The visibility timeout hides messages that were already received. It has no effect on receive calls against an empty queue.
+    - text: Enable long polling by setting the receive message wait time to 20 seconds.
+      correct: true
+      why: With long polling a receive call waits up to 20 seconds for a message and returns as soon as one arrives, so far fewer calls come back empty.
+    - text: Configure the queue as a delay queue with a delay of 15 minutes.
+      why: A delay queue hides new messages for the delay period, which makes messages wait and does not reduce empty receives.
+    - text: Convert the queue to a FIFO queue with content-based deduplication.
+      why: FIFO changes ordering and duplicate handling, not the polling behaviour, and a standard queue cannot be converted to FIFO.
+  explain: |
+    Long polling (wait time above 0, up to 20 seconds) makes a receive call wait for messages. It lowers cost and still delivers messages as soon as they arrive.
+  docs:
+    - label: Amazon SQS short and long polling
+      url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html
+- id: res-decouple-q02
+  competency: res-decouple
+  difficulty: 2
+  stem: |
+    A fleet of Amazon EC2 instances reads video transcoding jobs from an Amazon SQS standard queue with
+    default settings. Each job takes about 5 minutes. The instances delete each message after the job
+    succeeds. The operations team finds that most videos are transcoded two or more times, although no job
+    fails.
+
+    Which change fixes the problem?
+  options:
+    - text: Add a dead-letter queue with a `maxReceiveCount` of 1.
+      why: This would move messages that are still being processed successfully to the dead-letter queue after the first receive. It hides the symptom and breaks retries for real failures.
+    - text: Increase the message retention period to 14 days.
+      why: Retention controls how long unconsumed messages are kept. It does not stop a message from being delivered again during processing.
+    - text: Enable long polling on the queue.
+      why: Long polling reduces empty receives. The message still becomes visible again after 30 seconds.
+    - text: Increase the visibility timeout to more than the time a job takes.
+      correct: true
+      why: The default visibility timeout is 30 seconds, so a message reappears and is picked up by another instance while the first one is still transcoding.
+  explain: |
+    A message that is not deleted before its visibility timeout ends is delivered again. Set the visibility timeout longer than the processing time.
+  docs:
+    - label: Amazon SQS visibility timeout
+      url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html
+- id: res-decouple-q03
+  competency: res-decouple
+  difficulty: 2
+  stem: |
+    An order service consumes messages from an Amazon SQS standard queue. Occasionally a malformed message
+    makes the consumer throw an error. The message returns to the queue and is retried without end, which
+    wastes compute time. Developers must be able to inspect the malformed messages later.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Configure a redrive policy on the queue that sends messages to a dead-letter queue after a set number of receives.
+      correct: true
+      why: SQS itself moves a message that keeps failing to the dead-letter queue, where it stays for inspection and no longer reaches the consumer.
+    - text: Shorten the message retention period of the queue to 1 minute.
+      why: This deletes the malformed messages, so they cannot be inspected, and it also deletes valid messages that wait longer than a minute.
+    - text: Change the consumer to write failed messages to an Amazon DynamoDB table and delete them from the queue.
+      why: It works, but it is custom code and a table to operate for something the queue does with one setting.
+    - text: Replace the queue with a FIFO queue so that each message is processed exactly once.
+      why: Exactly-once processing prevents duplicates. A message that fails is still retried, and in a FIFO queue it also blocks its message group.
+  explain: |
+    A dead-letter queue takes messages that were received `maxReceiveCount` times without being deleted. It isolates poison messages and keeps them for analysis.
+  docs:
+    - label: Using dead-letter queues in Amazon SQS
+      url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
+- id: res-decouple-q04
+  competency: res-decouple
+  difficulty: 2
+  stem: |
+    An e-commerce application publishes an event for every completed order. The billing, shipping and
+    analytics services must each process every order event. The services are deployed independently, and an
+    event must not be lost when one of them is unavailable for an hour. More consumers will be added later
+    without changes to the publishing application.
+
+    Which design meets these requirements?
+  options:
+    - text: Send the events to one Amazon SQS standard queue that all three services poll.
+      why: Each message in a queue is consumed by one consumer, so every event would reach only one of the three services.
+    - text: Publish the events to an Amazon SNS topic and subscribe an HTTPS endpoint of each service.
+      why: Each service gets a copy, but SNS does not hold messages for an hour-long outage. After its retries end, the event is lost for that service.
+    - text: Publish the events to an Amazon SNS topic and subscribe one Amazon SQS queue for each service.
+      correct: true
+      why: SNS copies every event to each queue, and each queue keeps the events until its service is back. A new consumer is one more queue and subscription.
+    - text: Send the events to one Amazon SQS FIFO queue and give each service its own message group ID.
+      why: Message groups control ordering. They do not give each service a copy, and the publisher would have to know every consumer.
+  explain: |
+    Fan-out is SNS for the copies plus SQS for durability: one topic, one queue per consumer.
+  docs:
+    - label: Fanout to Amazon SQS queues
+      url: https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html
+- id: res-decouple-q05
+  competency: res-decouple
+  difficulty: 2
+  stem: |
+    A bank records account transactions through a queue. The transactions of one account must be applied in
+    the exact order in which they were sent, and a transaction must never be applied twice. A slow
+    transaction of one account must not hold up other accounts. The peak load is 100 transactions per second.
+
+    Which solution meets these requirements?
+  options:
+    - text: An Amazon SQS FIFO queue with the account ID as the message group ID.
+      correct: true
+      why: FIFO gives ordering inside each message group and exactly-once processing, groups are processed in parallel, and 100 messages per second is within the FIFO limit.
+    - text: An Amazon SQS standard queue with a timestamp in each message body.
+      why: Standard queues deliver at least once with best-effort ordering, so the consumer would have to reorder and deduplicate by itself.
+    - text: An Amazon SNS standard topic with one AWS Lambda subscriber.
+      why: A standard topic guarantees neither order nor single delivery.
+    - text: An Amazon SQS FIFO queue with one message group ID for all messages.
+      why: Order and deduplication are met, but one group forces all accounts through a single ordered sequence, so one slow transaction holds up every account.
+  explain: |
+    Ordering plus no duplicates means FIFO. The message group ID decides what is ordered together; choose the smallest unit that needs order.
+  docs:
+    - label: FIFO queue delivery logic
+      url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-understanding-logic.html
+- id: res-decouple-q06
+  competency: res-decouple
+  difficulty: 3
+  stem: |
+    A media company collects clickstream records from its website. A fraud detection application and a
+    recommendation application must both read every record, each at its own pace. The records of one user
+    must arrive in order. After a bug fix, an application must be able to reprocess the records of the last
+    7 days.
+
+    Which solution meets these requirements?
+  options:
+    - text: An Amazon SQS FIFO queue with the user ID as the message group ID, polled by both applications.
+      why: Order per user is met, but each message goes to only one of the two applications, and a deleted message cannot be read again.
+    - text: An Amazon SNS FIFO topic with one Amazon SQS FIFO queue for each application.
+      why: Both applications get every record in order, but a message is gone from its queue once it is processed, so the last 7 days cannot be reprocessed.
+    - text: An Amazon Kinesis data stream with the user ID as the partition key and a retention period of 7 days.
+      correct: true
+      why: Several consumers read the same stream independently, records with the same partition key stay in order, and records can be read again until retention ends.
+    - text: An Amazon EventBridge custom event bus with one rule for each application.
+      why: Both applications receive the events, but EventBridge does not guarantee the order of delivery per user.
+  explain: |
+    Several independent readers of the same ordered data, plus replay, is a stream. A queue deletes a message once one consumer has processed it.
+  docs:
+    - label: What is Amazon Kinesis Data Streams?
+      url: https://docs.aws.amazon.com/streams/latest/dev/introduction.html
+- id: res-decouple-q07
+  competency: res-decouple
+  difficulty: 2
+  stem: |
+    A company wants to run an AWS Lambda function whenever any Amazon EC2 instance in its account changes
+    to the `stopped` state. The function must receive the instance ID. The company does not want to modify
+    the instances or run any polling code.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Run a scheduled Lambda function every minute that calls the EC2 API and compares instance states.
+      why: This is polling code, which the company wants to avoid, and it reacts up to a minute late.
+    - text: Install an agent on every instance that publishes a message to an Amazon SNS topic at shutdown.
+      why: This modifies the instances and misses instances that stop without a clean shutdown.
+    - text: Send AWS CloudTrail logs to Amazon S3 and invoke the function for each new log file to search for stop events.
+      why: It can work, but it needs parsing code and reacts only after log delivery, which is far more effort than a rule.
+    - text: Create an Amazon EventBridge rule that matches EC2 instance state-change events with the state `stopped` and has the function as its target.
+      correct: true
+      why: EC2 sends state-change events to the default event bus. A rule with an event pattern filters them and invokes the function with the event, which contains the instance ID.
+  explain: |
+    AWS services send events about their resources to the EventBridge default event bus. A rule with an event pattern is the way to react to them.
+  docs:
+    - label: Events from AWS services
+      url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-service-event.html
+- id: res-decouple-q08
+  competency: res-decouple
+  difficulty: 3
+  stem: |
+    A loan application is processed in four steps that are implemented as AWS Lambda functions: validate
+    the documents, run a credit check, wait for an employee to approve, and send the contract. The approval
+    can take up to 5 days. Each step must be retried on errors, and auditors must be able to see the
+    history of every application.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: An AWS Step Functions Express workflow that invokes the four functions in sequence.
+      why: An Express workflow ends after five minutes at most, so it cannot wait 5 days for the approval.
+    - text: An AWS Step Functions Standard workflow that invokes the functions and pauses at the approval step.
+      correct: true
+      why: A Standard workflow can run for up to a year, has built-in retries and a wait for an external callback, and keeps an execution history for each application.
+    - text: Amazon SQS queues between the functions, with a delay queue in front of the fourth function.
+      why: A delay queue holds messages for 15 minutes at most, and the history across four queues would have to be built by hand.
+    - text: Each Lambda function invokes the next function directly and keeps the state in Amazon DynamoDB.
+      why: Retries, waiting and history become custom code, and a function cannot stay running for days while it waits for the approval.
+  explain: |
+    A multi-step process with retries, a long wait and an audit trail is a Step Functions Standard workflow. Express workflows are for short, high-volume executions.
+  docs:
+    - label: Choosing workflow type in Step Functions
+      url: https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html
+- id: res-decouple-q09
+  competency: res-decouple
+  difficulty: 2
+  stem: |
+    A company moves an inventory application from its data center to AWS. The application's components
+    exchange messages through a self-managed Apache ActiveMQ broker by using JMS. The company wants to stop
+    managing the broker's servers and has no budget to rewrite the messaging code.
+
+    Which service should a solutions architect recommend?
+  options:
+    - text: Amazon SQS
+      why: SQS is managed, but it has its own API, so the JMS-based messaging code would need changes.
+    - text: Amazon SNS
+      why: SNS is a publish and subscribe service with its own API. It is not a JMS broker and does not hold messages for consumers that pull.
+    - text: Amazon Kinesis Data Streams
+      why: A data stream uses the Kinesis API and a different consumption model, which means a rewrite.
+    - text: Amazon MQ
+      correct: true
+      why: Amazon MQ runs managed ActiveMQ brokers that support JMS and the same protocols, so the application only needs the new broker endpoint.
+  explain: |
+    Amazon MQ is the answer when an existing application depends on a standard broker protocol or API (JMS, AMQP, MQTT, STOMP) and must not be rewritten.
+  docs:
+    - label: What is Amazon MQ?
+      url: https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/welcome.html
+- id: res-decouple-q10
+  competency: res-decouple
+  difficulty: 2
+  stem: |
+    A company sells access to a product catalog API that runs on Amazon API Gateway with an AWS Lambda
+    backend. Customers on the basic tier may send 10 requests per second, customers on the premium tier
+    100 requests per second. Most requests are identical `GET` calls for catalog data that changes once an
+    hour, and the company wants fewer Lambda invocations for them.
+
+    Which combination of actions meets these requirements?
+  options:
+    - text: Create the API as a REST API, and give each tier a usage plan with a throttle limit and an API key for each customer.
+      correct: true
+      why: Usage plans apply a throttle rate and quota to the API keys associated with them, which gives every customer the limit of its tier.
+    - text: Create the API as an HTTP API with route-level throttling.
+      why: Route-level throttling limits a route for all callers together. HTTP APIs have no usage plans and therefore no per-customer limits, and no caching.
+    - text: Enable API caching on the stage with a time to live that fits the hourly catalog update.
+      correct: true
+      why: API Gateway answers repeated `GET` requests from the stage cache until the time to live ends, without invoking the function.
+    - text: Set reserved concurrency on the Lambda function to 100.
+      why: This caps the function for all customers together. It cannot tell tiers apart and does not reduce invocations for repeated requests.
+    - text: Create the API as a WebSocket API so that clients keep one connection open.
+      why: WebSocket APIs are for two-way messaging. They do not provide per-customer request limits or response caching for `GET` calls.
+  explain: |
+    Per-customer limits are usage plans with API keys, and fewer backend calls for repeated reads is stage caching. Both are REST API features.
+  docs:
+    - label: Usage plans and API keys for REST APIs
+      url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html
+    - label: Cache settings for REST APIs
+      url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html

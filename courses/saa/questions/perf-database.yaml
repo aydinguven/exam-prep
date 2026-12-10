@@ -1,0 +1,254 @@
+- id: perf-database-q01
+  competency: perf-database
+  difficulty: 2
+  stem: |
+    A company is building an internal application on a PostgreSQL-compatible relational database.
+    The application is almost idle at night, has moderate use during the day and receives sudden,
+    short peaks when reports are generated. The company wants the database capacity to follow the
+    load without manual resizing.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Amazon RDS for PostgreSQL on a large DB instance sized for the peak.
+      why: An instance sized for the peak is overprovisioned most of the day, and changing its class is a manual action with an interruption.
+    - text: An Amazon Aurora PostgreSQL cluster that uses Aurora Serverless v2 capacity.
+      correct: true
+      why: Aurora Serverless v2 scales database capacity up and down automatically between the minimum and maximum that you set.
+    - text: Amazon RDS for PostgreSQL with five read replicas.
+      why: Read replicas add read capacity only, they do not shrink at night, and each one is managed separately.
+    - text: Amazon Redshift with a scheduled resize before each report.
+      why: Redshift is a data warehouse for analytics, not a transactional application database, and the peaks are not on a fixed schedule.
+  explain: |
+    A relational workload with variable, unpredictable load and no wish to manage capacity points to Aurora Serverless v2.
+  docs:
+    - label: How Aurora Serverless v2 works
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html
+- id: perf-database-q02
+  competency: perf-database
+  difficulty: 2
+  stem: |
+    An API is implemented with AWS Lambda functions that query an Amazon RDS for MySQL database.
+    During traffic spikes, thousands of concurrent function invocations each open a database
+    connection. The database reports "too many connections" errors, although its CPU and memory
+    are not exhausted.
+
+    Which solution resolves the errors with the LEAST change to the application?
+  options:
+    - text: Add a read replica and send all of the functions' queries to it.
+      why: The replica has its own connection limit and would be exhausted the same way, and it cannot accept the write queries.
+    - text: Enable a Multi-AZ deployment with a standby for the DB instance.
+      why: Multi-AZ adds a standby for failover. It does not raise the number of connections the primary accepts.
+    - text: Put an Amazon ElastiCache cluster in front of the database.
+      why: A cache needs new application logic and reduces only repeated reads. Every invocation that reaches the database still opens a connection.
+    - text: Create an Amazon RDS Proxy and connect the functions to its endpoint.
+      correct: true
+      why: RDS Proxy keeps a pool of database connections and shares them among the functions, so spikes do not open thousands of new connections.
+  explain: |
+    Many short-lived clients that exhaust database connections are the use case for RDS Proxy. Only the endpoint in the application changes.
+  docs:
+    - label: Amazon RDS Proxy
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html
+- id: perf-database-q03
+  competency: perf-database
+  difficulty: 2
+  stem: |
+    A gaming company stores player profiles in an Amazon DynamoDB table. Profile reads are
+    eventually consistent and take a few milliseconds. A new feature needs read latency in
+    microseconds for the same items, and the developers want to keep using the DynamoDB API with as
+    few code changes as possible.
+
+    Which solution meets these requirements?
+  options:
+    - text: Create a DynamoDB Accelerator (DAX) cluster and direct the reads to it.
+      correct: true
+      why: DAX is an in-memory cache that is API-compatible with DynamoDB and serves eventually consistent reads in microseconds.
+    - text: Add an Amazon ElastiCache for Valkey cache and implement lazy loading.
+      why: This can reach the latency, but the application must add its own caching logic and use a different API.
+    - text: Switch the table from provisioned capacity to on-demand capacity.
+      why: The capacity mode changes how throughput is billed and scaled. It does not reduce read latency.
+    - text: Create a global secondary index on the player ID attribute.
+      why: An index offers another query pattern at the same millisecond latency. It is not an in-memory cache.
+  explain: |
+    Microsecond reads on DynamoDB with minimal code change means DAX. ElastiCache would require cache logic in the application.
+  docs:
+    - label: DynamoDB Accelerator (DAX)
+      url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html
+- id: perf-database-q04
+  competency: perf-database
+  difficulty: 2
+  stem: |
+    An Amazon DynamoDB table of customer orders has been in production for a year. Its partition key
+    is `order_id`. The support team now needs to look up all orders of a customer by
+    `customer_email`, many times per minute. The table holds hundreds of millions of items.
+
+    Which solution provides this lookup MOST efficiently?
+  options:
+    - text: Run a Scan operation with a filter expression on `customer_email`.
+      why: A scan reads every item in the table and filters afterwards, which is slow and consumes a large amount of read capacity on each lookup.
+    - text: Add a local secondary index with `customer_email` as the sort key.
+      why: A local secondary index can be created only together with the table, and it would still require the `order_id` partition key in each query.
+    - text: Create a global secondary index with `customer_email` as the partition key.
+      correct: true
+      why: A global secondary index can be added to an existing table and lets a Query find items directly by a different partition key.
+    - text: Enable DynamoDB Streams and search the stream records for the email address.
+      why: A stream holds recent changes for 24 hours. It is not a queryable index over the existing items.
+  explain: |
+    To query an existing table by another attribute, add a global secondary index. Local secondary indexes share the table's partition key and exist only from table creation.
+  docs:
+    - label: Improving data access with secondary indexes
+      url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html
+- id: perf-database-q05
+  competency: perf-database
+  difficulty: 1
+  stem: |
+    A social networking application must answer questions such as "which friends of my friends
+    follow this page". The data consists of people, pages and the relationships between them, and
+    queries traverse several levels of relationships.
+
+    Which database service is designed for this type of data?
+  options:
+    - text: Amazon Redshift
+      why: Redshift is a columnar data warehouse for analytical SQL over large tables, not for traversing relationships.
+    - text: Amazon DynamoDB
+      why: DynamoDB is a key-value store. Multi-level relationship traversals would need many separate lookups in application code.
+    - text: Amazon Neptune
+      correct: true
+      why: Neptune is a graph database, built to store relationships and traverse them efficiently.
+    - text: Amazon Keyspaces
+      why: Keyspaces is a Cassandra-compatible wide-column store, not a graph database.
+  explain: |
+    Highly connected data with relationship traversals is a graph workload, which is Amazon Neptune.
+  docs:
+    - label: What is Amazon Neptune?
+      url: https://docs.aws.amazon.com/neptune/latest/userguide/intro.html
+- id: perf-database-q06
+  competency: perf-database
+  difficulty: 3
+  stem: |
+    A company is moving an on-premises Oracle database to Amazon Aurora PostgreSQL. The database
+    contains many tables, views and stored procedures. The application must stay online during the
+    migration, and the cutover window is only a few minutes.
+
+    Which approach meets these requirements?
+  options:
+    - text: Use AWS DMS with a full load and ongoing replication, and let DMS create the target objects.
+      why: DMS moves data and creates only basic target tables. It does not convert views and stored procedures from Oracle to PostgreSQL.
+    - text: Convert the schema with AWS SCT, then export the Oracle data to files and import the files into Aurora.
+      why: The schema is converted, but changes made after the export are not captured, so a short cutover is not possible.
+    - text: Create an Aurora read replica of the Oracle database and promote it at cutover.
+      why: Aurora replicas and RDS read replicas work only with a source of the same engine. Oracle cannot replicate to Aurora PostgreSQL this way.
+    - text: Convert the schema and code with AWS SCT, then use AWS DMS with a full load and ongoing replication.
+      correct: true
+      why: SCT converts the schema objects and code to PostgreSQL, and DMS loads the data and keeps the target in sync until the short cutover.
+  explain: |
+    A heterogeneous migration needs schema conversion (AWS SCT) and data migration (AWS DMS). Ongoing replication in DMS keeps downtime to the cutover itself.
+  docs:
+    - label: What is AWS Database Migration Service?
+      url: https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html
+    - label: What is the AWS Schema Conversion Tool?
+      url: https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html
+- id: perf-database-q07
+  competency: perf-database
+  difficulty: 2
+  stem: |
+    A product catalog application uses an Amazon RDS for PostgreSQL DB instance. About 95 percent of
+    the queries are reads, and many of them repeat the same lookups of popular products. CPU on the
+    DB instance is constantly high. Storage latency and the number of connections are well within
+    limits. Product data changes a few times per day, and slightly stale results are acceptable.
+
+    Which combination of actions reduces the load on the primary DB instance?
+  options:
+    - text: Convert the DB instance to a Multi-AZ DB instance deployment.
+      why: The standby of a Multi-AZ DB instance deployment serves no queries, so the read load on the primary stays the same.
+    - text: Create read replicas and send the application's read queries to them.
+      correct: true
+      why: Read replicas take read queries off the primary, and their small replication lag is acceptable for this data.
+    - text: Change the storage type to Provisioned IOPS SSD.
+      why: Storage latency is within limits. Faster storage does not relieve a CPU that is busy with read queries.
+    - text: Cache the results of popular lookups in Amazon ElastiCache.
+      correct: true
+      why: Repeated lookups are answered from memory and no longer reach the database, and slightly stale results are acceptable.
+    - text: Add an Amazon RDS Proxy in front of the DB instance.
+      why: RDS Proxy pools connections. The connection count is not the problem, and the same queries would still run on the primary.
+  explain: |
+    Read-heavy load is relieved by moving reads away from the primary with read replicas and by not running repeated queries at all with a cache.
+  docs:
+    - label: Working with DB instance read replicas
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html
+    - label: Caching strategies
+      url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html
+- id: perf-database-q08
+  competency: perf-database
+  difficulty: 2
+  stem: |
+    An Amazon DynamoDB table stores support tickets. The partition key is `status`, which has the
+    values OPEN, PENDING and CLOSED, and the sort key is the creation time. Most requests read and
+    write OPEN tickets. The application is throttled during busy hours, although the table's total
+    consumed capacity is far below its provisioned capacity.
+
+    What should a solutions architect do to resolve the throttling?
+  options:
+    - text: Use a high-cardinality partition key such as the ticket ID.
+      correct: true
+      why: Three key values concentrate traffic on a few partitions. A key with many distinct values spreads reads and writes evenly.
+    - text: Double the provisioned read and write capacity of the table.
+      why: Total capacity is already sufficient. The traffic to the single OPEN key value stays concentrated, so the hot key remains the limit.
+    - text: Add a DynamoDB Accelerator (DAX) cluster in front of the table.
+      why: DAX caches reads only. The writes to OPEN tickets still go to the same hot partition key.
+    - text: Enable Time to Live (TTL) on the creation time attribute.
+      why: TTL deletes expired items. It does not change how traffic is distributed across partition keys.
+  explain: |
+    Throttling with unused table capacity signals a hot partition. Choose a partition key with many distinct values and evenly spread access.
+  docs:
+    - label: Best practices for designing partition keys
+      url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html
+- id: perf-database-q09
+  competency: perf-database
+  difficulty: 2
+  stem: |
+    An application caches account balances from a relational database in Amazon ElastiCache. The
+    application uses lazy loading with a 10-minute TTL. Users complain that after a transfer they
+    sometimes see the old balance. The cache must return the current balance immediately after
+    every update.
+
+    Which change meets this requirement?
+  options:
+    - text: Increase the TTL of the cached balances from 10 minutes to 60 minutes.
+      why: A longer TTL keeps outdated balances in the cache even longer.
+    - text: Update the cached balance on every write of the balance to the database.
+      correct: true
+      why: This is the write-through strategy. The cache is updated with each database write, so reads never return an older value.
+    - text: Add two read replicas to the ElastiCache replication group.
+      why: Replicas add read capacity and availability. They return the same outdated value that the primary holds.
+    - text: Switch the cache engine from Valkey to Memcached with several nodes.
+      why: The engine does not change when the application refreshes cached data. The staleness comes from the caching strategy.
+  explain: |
+    Lazy loading can serve stale data until a key expires. Write-through updates the cache on every write and keeps it current, at the cost of extra work per write.
+  docs:
+    - label: Caching strategies
+      url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html
+- id: perf-database-q10
+  competency: perf-database
+  difficulty: 3
+  stem: |
+    A company runs an application on an Amazon Aurora MySQL cluster in the us-east-1 Region. Users
+    in Europe and Asia complain about slow read queries. The company also wants to be able to move
+    the database to another Region within minutes if us-east-1 becomes unavailable, with at most a
+    few seconds of data loss. The application must stay on Aurora MySQL.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Add Aurora Replicas in three Availability Zones of us-east-1 and use the reader endpoint.
+      why: The replicas are all in us-east-1, so distant users gain nothing and a Region outage still takes the database down.
+    - text: Migrate the data to Amazon DynamoDB global tables.
+      why: The application must stay on Aurora MySQL, and moving to a key-value database would mean rewriting it.
+    - text: Create an Aurora Global Database with secondary clusters in a European and an Asian Region.
+      correct: true
+      why: Secondary Regions serve local reads with replication lag typically under a second, and a secondary cluster can be promoted if the primary Region fails.
+    - text: Run AWS DMS tasks that replicate continuously to separate Aurora clusters in the other Regions.
+      why: This can work, but the company would operate and monitor replication instances and tasks that Aurora Global Database makes unnecessary.
+  explain: |
+    Aurora Global Database gives one primary Region for writes and read-only secondary Regions for local reads and cross-Region recovery, managed by Aurora itself.
+  docs:
+    - label: Using Amazon Aurora Global Database
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html

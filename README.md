@@ -1,6 +1,6 @@
 # Exam prep
 
-A study app for hands-on certification exams that runs on your own PC, paired with three real practice machines it creates for you. You read a lesson, solve an exam-style task on a real system against the clock, and a script checks your work.
+A study app for certification exams that runs on your own PC. For hands-on exams it is paired with three real practice machines it creates for you: you read a lesson, solve an exam-style task on a real system against the clock, and a script checks your work. For a multiple-choice exam it gives you lessons, scenario questions with the reason for every answer, and a timed mock exam.
 
 ![The dashboard of a course in progress: readiness, progress per exam domain, today's plan and what to do next](docs/screenshots/dashboard.png)
 
@@ -12,14 +12,18 @@ A study app for hands-on certification exams that runs on your own PC, paired wi
 | CKAD Trainer | Certified Kubernetes Application Developer | 28 | 78 | 2 | 204 | yes |
 | RHCSA Trainer | Red Hat Certified System Administrator (EX200, RHEL 10) | 20 | 42 | 1 | 157 | not yet |
 | RHCE Trainer | Red Hat Certified Engineer in Ansible (EX294) | 13 | 32 | 1 | 103 | not yet |
+| SAA Trainer | AWS Certified Solutions Architect - Associate (SAA-C03) | 20 | 200 questions | 1 | 180 | no lab: the exam is questions |
 
 The two Kubernetes courses share one three-node cluster on Ubuntu 24.04. The two Red Hat courses share three machines running AlmaLinux 10, Rocky Linux 10 or Red Hat Enterprise Linux 10. **The Red Hat courses were written from documentation and have not been run on real machines yet**: expect to fix things the first time.
+
+SAA Trainer needs no machines. SAA-C03 is 65 multiple-choice and multiple-response questions, so the course practises with questions instead of tasks, and its mock exam is 65 questions in 130 minutes, answered and scored in the app. Its lessons and questions were written from the AWS exam guide and documentation and have not been reviewed by a second person: when one disagrees with the AWS documentation, the documentation is right. Hands-on tasks against a real AWS account are planned.
 
 ## What it does
 
 - **Lessons** for every competency on the exam's published list, each ending in commands to try on your lab.
 - **Practice tasks** worded like the exam. A script prepares the lab (sometimes by breaking it on purpose), you solve the task against a time budget, and a second script checks each requirement.
 - **Mock exams** with the real exam's length and domain weights, and no hints until you finish.
+- **Practice questions** (in courses for multiple-choice exams): a scenario, four to six options, and after you answer, why each option is right or wrong. Questions you miss come back first.
 - **Speed cards** with spaced repetition for the commands you must know by heart.
 - **A study plan** laid out day by day from your exam date, and a readiness score weighted like the exam.
 - **A lab it builds for you** on Proxmox, Hyper-V or VMware, or on machines you bring. It starts and stops the VMs and takes snapshots, so a broken machine is one click from fixed.
@@ -63,6 +67,11 @@ You do not need a separate ssh window. The app opens shells on the lab machines 
 ![The start screen of a mock exam: snapshot, prepare all tasks, then start the clock](docs/screenshots/exams.png)
 
 **Mock exams.** One button prepares every task on the lab, another checks the cluster's health first, and the clock keeps running if you close the page.
+
+| | |
+|---|---|
+| ![A practice question after answering: the chosen option marked wrong, the right one marked, a reason under every option and the rule to remember](docs/screenshots/question.png) | ![A mock exam made of questions: numbered questions with answered and flagged ones marked, a countdown, and one question with its options](docs/screenshots/question-exam.png) |
+| **A practice question** (SAA Trainer). After you answer, every option gets its reason, and the rule to remember links to the lesson. | **A mock exam of questions.** 65 questions against the clock; flag the ones to revisit, hand in, and see the result per domain. |
 
 The terminal pictures were taken on a real lab before its cluster was built. The progress shown in the pictures is sample data.
 
@@ -120,6 +129,7 @@ Grading happens on the lab, not in the browser. Each task has a `setup.sh`, a `c
 |---|---|
 | CKA and CKAD courses | Run on a real cluster. |
 | RHCSA and RHCE courses | Written from documentation; never run on real machines. Tasks whose author was unsure of a command say so in their solution. |
+| SAA course | Written from the AWS exam guide and documentation. The questions are original and have had no second review; no one has compared them with a real exam. |
 | Proxmox VE | Run against a real host, with the Kubernetes courses. |
 | Hyper-V, vCenter, ESXi, own machines | Written from the vendors' documentation and checked by tests of the commands they generate. Never run against the real thing. |
 
@@ -164,7 +174,8 @@ npm run sync-lab -- cka ubuntu@IP_OF_CP1
 | `courses/<id>/course.json` | What makes a course: name, command, exam facts, domains and competencies, study plan, guide pages, lab defaults |
 | `courses/<id>/lessons/` | One lesson per competency (markdown) |
 | `courses/<id>/cards/` | Speed cards (YAML) |
-| `courses/<id>/exams/` | Mock exam definitions |
+| `courses/<id>/exams/` | Mock exam definitions: a list of tasks, or the questions themselves |
+| `courses/<id>/questions/` | Practice questions (YAML), in courses that have them |
 | `courses/<id>/guide/` | Lab setup, cluster, exam day |
 | `courses/<id>/lab/tasks/<task>/` | Each task: `task.md` (shown in the app), `setup.sh`, `check.sh`, `reset.sh` |
 | `courses/<id>/lab/` | The course's own lab files: `addons/`, `doctor.sh` (its health checks), optional `install-course.sh`, `AUTHORING.md` |
@@ -232,6 +243,16 @@ RHCSA Trainer and RHCE Trainer share their machines the same way: commands `rhcs
 2. Add `lessons/`, `cards/`, `exams/`, `guide/` and `lab/tasks/`, plus a script that installs what the course's tasks need on the machines (`lab/addons/install-addons.sh` in the Kubernetes courses, `lab/prepare-nodes.sh` in RHCSA) and `lab/doctor.sh` to check it. For a course that is not about Kubernetes, start from `courses/rhcsa`. `courses/<id>/lab/AUTHORING.md` of an existing course describes the formats.
 3. Run the checks below. Nothing under `src/`, `scripts/`, `lab/` or `tests/` needs to change; the course appears in the app on the next start.
 
+### A course without a lab
+
+An exam that is all questions needs no machines. Such a course has `"lab": false` in its `course.json` and no `cli`, no `clusterGuide` and no `lab/` folder; start from `courses/saa`, whose `AUTHORING.md` describes the formats.
+
+- `questions/*.yaml` holds the practice questions: `id`, `competency`, `difficulty`, `stem`, `options` (each with `text`, `why`, and `correct: true` on the right ones), `explain` and optional `docs`. Four options with one correct, five with two, or six with three.
+- An exam file lists its questions in full under `questions:` instead of naming tasks, so they stay out of practice. `validate` checks that the domains get the share of questions their weight asks for.
+- `exam.itemsLabel` in `course.json` says what the exam is made of ("multiple-choice and multiple-response questions").
+
+The app then leaves out Tasks, Lab setup, the terminal and the lab power control, shows Questions in the sidebar, and counts readiness from the questions answered right at the last try. A course with a lab may have `questions/` as well: they count next to its tasks.
+
 ## Checks
 
 ```powershell
@@ -248,7 +269,7 @@ npm test
 
 `validate`, `review` and `test:checks` take a course id to look at one course only, for example `npm run validate -- ckad`. `build` and `test` always cover every course.
 
-`validate` checks every lesson, task, card and exam for structural mistakes (matching ids, check counts, valid YAML, allowed doc links, exam points per domain), every `course.json`, and that courses do not clash. `npm run review` goes further: check wording against `task.md` word for word, namespaces and paths staying inside their own task, cleanup in `reset.sh`, names of another course, and a table of lessons, tasks and cards per competency. It only reports.
+`validate` checks every lesson, task, card, question and exam for structural mistakes (matching ids, check counts, valid YAML, allowed doc links, exam points per domain, the shape of every question), every `course.json`, and that courses do not clash. `npm run review` goes further: check wording against `task.md` word for word, namespaces and paths staying inside their own task, cleanup in `reset.sh`, names of another course, and a table of lessons, tasks and cards per competency. It only reports.
 
 `npm test` runs every test for every course, and one test that fails if anything under `src/`, `scripts/`, `lab/` or `tests/` names a course. On Windows, run it from Git Bash: in PowerShell the bash-based tests skip themselves.
 

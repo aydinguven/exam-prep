@@ -1,0 +1,248 @@
+- id: res-serverless-q01
+  competency: res-serverless
+  difficulty: 1
+  stem: |
+    A company runs a nightly job that converts a day of log files into a report. The job is a single
+    process that runs for about 3 hours and is packaged as a container image. The company wants to stop
+    running the EC2 instance that hosts it and does not want to manage any servers.
+
+    Which solution meets these requirements?
+  options:
+    - text: Deploy the container image as an AWS Lambda function and invoke it on a schedule.
+      why: A Lambda invocation has a maximum run time far below 3 hours, so the job would be stopped before it finishes.
+    - text: Run the image as an Amazon ECS task on AWS Fargate, started on a schedule.
+      correct: true
+      why: A Fargate task has no time limit of that kind and no instances to manage, and the company pays only while the task runs.
+    - text: Run the image as an Amazon ECS task on the EC2 launch type, started on a schedule.
+      why: The job would run, but the cluster's EC2 instances are servers that the company has to patch and scale.
+    - text: Run the job in an AWS Step Functions Express workflow that calls a Lambda function.
+      why: An Express workflow ends after five minutes, and the Lambda time limit still applies to the function.
+  explain: |
+    Lambda is for short work. A job that runs for hours without servers to manage is a container task on Fargate.
+  docs:
+    - label: Lambda quotas
+      url: https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html
+- id: res-serverless-q02
+  competency: res-serverless
+  difficulty: 3
+  stem: |
+    A checkout API uses Amazon API Gateway and a Java AWS Lambda function. Traffic is low at night and high
+    during the day. The first requests after a quiet period take several seconds because new execution
+    environments must be initialised. The business requires consistently fast responses during business
+    hours.
+
+    Which solution meets this requirement?
+  options:
+    - text: Configure reserved concurrency for the function.
+      why: Reserved concurrency guarantees and limits how many environments the function may use. It does not initialise them in advance, so cold starts remain.
+    - text: Increase the function timeout.
+      why: The timeout only decides when a slow invocation is stopped. It does not make initialisation faster.
+    - text: Attach the function to the VPC of the application.
+      why: VPC attachment changes what the function can reach on the network. It does nothing to shorten initialisation.
+    - text: Configure provisioned concurrency for the function.
+      correct: true
+      why: Provisioned concurrency keeps the configured number of execution environments initialised, so requests are served without a cold start.
+  explain: |
+    Provisioned concurrency removes cold starts and costs money. Reserved concurrency reserves and caps, and is free. The names are close; the purposes are not.
+  docs:
+    - label: Configuring provisioned concurrency for a function
+      url: https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html
+- id: res-serverless-q03
+  competency: res-serverless
+  difficulty: 2
+  stem: |
+    An account runs 40 AWS Lambda functions in one Region. A bulk import function is invoked by Amazon S3
+    events. During large imports it scales to hundreds of concurrent executions. Other functions in the
+    account are then throttled, and the Amazon RDS database that the import function writes to runs out of
+    connections.
+
+    Which solution solves both problems with the LEAST effort?
+  options:
+    - text: Set reserved concurrency on the import function to a value that the database can handle.
+      correct: true
+      why: Reserved concurrency is the maximum for the function, so it limits the database connections and leaves the rest of the account concurrency to the other functions.
+    - text: Set provisioned concurrency on the import function.
+      why: Provisioned concurrency keeps environments warm. On its own it does not cap how far the function scales.
+    - text: Request a higher account concurrency quota for the Region.
+      why: The other functions would get room, but the import function could then open even more database connections.
+    - text: Increase the memory setting of the import function.
+      why: More memory makes each invocation faster, but it does not limit how many run at once.
+  explain: |
+    Reserved concurrency on a function both guarantees that amount to it and caps it. Use it to protect other functions and downstream resources.
+  docs:
+    - label: Configuring reserved concurrency for a function
+      url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html
+- id: res-serverless-q04
+  competency: res-serverless
+  difficulty: 2
+  stem: |
+    An AWS Lambda function is attached to two private subnets of a VPC so that it can query an Amazon RDS
+    database. A new feature makes the function call a payment provider's public HTTPS API on the internet.
+    These calls time out. The database queries still work.
+
+    Which solution gives the function access to the API?
+  options:
+    - text: Attach the function to public subnets that have a route to an internet gateway.
+      why: A VPC-attached function never gets a public IP address, so a route to an internet gateway cannot carry its traffic.
+    - text: Create a gateway VPC endpoint and add it to the route tables of the private subnets.
+      why: Gateway endpoints exist for Amazon S3 and DynamoDB only. They do not reach a third-party API on the internet.
+    - text: Create a NAT gateway in a public subnet and add a default route to it in the private subnets' route tables.
+      correct: true
+      why: The NAT gateway gives the function's private addresses a path to the internet, and the function stays in the private subnets for the database.
+    - text: Add an outbound rule for port 443 to the function's security group.
+      why: The security group must allow the traffic, but without a route to the internet the packets still have nowhere to go.
+  explain: |
+    A Lambda function in a VPC has only private addresses. Internet access needs private subnets with a route to a NAT gateway.
+  docs:
+    - label: Enable internet access for VPC-connected Lambda functions
+      url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc-internet.html
+- id: res-serverless-q05
+  competency: res-serverless
+  difficulty: 2
+  stem: |
+    An AWS Lambda function creates thumbnails. Amazon S3 invokes it for every uploaded image. For some
+    corrupt images the function fails on every attempt, and the events disappear after the retries. The
+    operations team wants a record of every event that failed all attempts, including the error details,
+    without changes to the function code.
+
+    Which solution meets these requirements?
+  options:
+    - text: Raise the function's maximum retry attempts for asynchronous invocations to 10.
+      why: The retry setting accepts values from 0 to 2 only, and more retries of a corrupt image still fail and leave no record.
+    - text: Configure an Amazon SQS queue as the on-failure destination of the function.
+      correct: true
+      why: After the last failed attempt, Lambda sends an invocation record with the event and the error details to the destination.
+    - text: Create an event source mapping from the S3 bucket to the function.
+      why: Event source mappings exist for queues and streams that Lambda polls. S3 invokes the function asynchronously by itself.
+    - text: Enable versioning on the S3 bucket so that failed uploads are kept.
+      why: Versioning keeps old object versions. It records nothing about failed invocations.
+  explain: |
+    For asynchronous invocations, an on-failure destination receives the event and the error after the retries are used up.
+  docs:
+    - label: Capturing records of Lambda asynchronous invocations
+      url: https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html
+- id: res-serverless-q06
+  competency: res-serverless
+  difficulty: 3
+  stem: |
+    A company runs 30 microservices on a self-managed Kubernetes cluster in its data center. The deployment
+    pipeline uses Kubernetes manifests and Helm charts. The company wants to move the services to AWS,
+    keep the manifests and tooling, and manage neither the Kubernetes control plane nor worker nodes.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Amazon ECS with the Fargate launch type
+      why: There are no nodes to manage, but ECS is not Kubernetes. The manifests and Helm charts would have to be rewritten as task definitions and services.
+    - text: Amazon EKS with self-managed EC2 worker nodes
+      why: The manifests keep working and AWS runs the control plane, but the company would still patch and scale the worker nodes.
+    - text: Amazon EKS with pods that run on AWS Fargate
+      correct: true
+      why: EKS is conformant Kubernetes with a managed control plane, so the manifests and charts still apply, and Fargate runs the pods without nodes to manage.
+    - text: Kubernetes installed on Amazon EC2 instances in an Auto Scaling group
+      why: The tooling keeps working, but the company would operate both the control plane and the nodes by itself.
+  explain: |
+    Existing Kubernetes means Amazon EKS. No nodes to manage means Fargate. The two requirements combine.
+  docs:
+    - label: Simplify compute management with AWS Fargate
+      url: https://docs.aws.amazon.com/eks/latest/userguide/fargate.html
+- id: res-serverless-q07
+  competency: res-serverless
+  difficulty: 2
+  stem: |
+    Two services run as tasks on the same Amazon ECS cluster with the EC2 launch type. The invoice service
+    must read one Amazon S3 bucket. The notification service must send messages to one Amazon SQS queue.
+    A security review requires that each service has only the permissions it needs.
+
+    Which solution meets this requirement?
+  options:
+    - text: Add both sets of permissions to the IAM role of the cluster's EC2 instances.
+      why: Every task on an instance can use the instance role, so each service would also get the other's permissions.
+    - text: Add each service's permissions to the task execution role of its task definition.
+      why: The task execution role is used by ECS to pull images and write logs. The application code in the container does not get its credentials from it.
+    - text: Create an IAM user for each service and pass its access keys as environment variables.
+      why: Long-lived keys in a task definition are readable by anyone who can describe it and must be rotated by hand.
+    - text: Create an IAM role for each service and set it as the task role in that service's task definition.
+      correct: true
+      why: The containers of a task get temporary credentials for the task role only, so each service has exactly its own permissions.
+  explain: |
+    Application permissions for ECS go in the task role, one per task definition. The task execution role and the instance role serve ECS and the host.
+  docs:
+    - label: Amazon ECS task IAM role
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html
+- id: res-serverless-q08
+  competency: res-serverless
+  difficulty: 2
+  stem: |
+    A company moves a containerized trading platform to Amazon ECS. The security team requires a monitoring
+    agent that runs as a privileged container with access to the host. The company also holds Reserved
+    Instances for the next two years and wants the containers to use that capacity.
+
+    Which compute option should a solutions architect choose for the ECS tasks?
+  options:
+    - text: The EC2 launch type on an Auto Scaling group of container instances
+      correct: true
+      why: On its own instances the company can run privileged containers with host access, and the instances are covered by the Reserved Instances.
+    - text: The Fargate launch type with Fargate Spot capacity
+      why: Fargate does not allow privileged containers or host access, and Reserved Instances do not apply to Fargate.
+    - text: The Fargate launch type with a larger task size
+      why: Task size changes CPU and memory. The limits on privileged containers stay, and the Reserved Instances stay unused.
+    - text: AWS Lambda functions created from the container images
+      why: Lambda gives no access to a host, has a run time limit, and does not use EC2 Reserved Instances.
+  explain: |
+    Fargate removes the hosts, and with them host access, privileged containers and the use of EC2 purchasing options. Those needs point to the EC2 launch type.
+  docs:
+    - label: Fargate security considerations for Amazon ECS
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-security-considerations.html
+- id: res-serverless-q09
+  competency: res-serverless
+  difficulty: 2
+  stem: |
+    A REST service runs as an Amazon ECS service on AWS Fargate behind an Application Load Balancer. The
+    service has a fixed count of four tasks. During daily peaks the tasks reach 95 percent CPU and
+    responses slow down. At night two tasks would be enough. The company wants the capacity to follow the
+    load.
+
+    Which solution meets this requirement with the LEAST operational overhead?
+  options:
+    - text: Create an EC2 Auto Scaling group for the cluster with a target tracking policy on CPU.
+      why: A Fargate service has no EC2 instances, so an Auto Scaling group has nothing to scale.
+    - text: Double the CPU and memory in the task definition.
+      why: This is vertical scaling to a fixed size. It costs more at night and still has a ceiling in the peaks.
+    - text: Configure service auto scaling with a target tracking policy on the service's average CPU utilization.
+      correct: true
+      why: ECS service auto scaling changes the number of tasks between a minimum and a maximum to hold the CPU target, without anything else to operate.
+    - text: Schedule an AWS Lambda function every 5 minutes that reads CPU metrics and updates the desired count.
+      why: This rebuilds by hand what service auto scaling provides, and the function and schedule must be maintained.
+  explain: |
+    An ECS service scales its task count through Application Auto Scaling. With Fargate there are no instances to scale underneath.
+  docs:
+    - label: Automatically scale your Amazon ECS service
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html
+- id: res-serverless-q10
+  competency: res-serverless
+  difficulty: 2
+  stem: |
+    A company moves a PHP web application from one EC2 instance into containers on Amazon ECS with AWS
+    Fargate. The application keeps login sessions in files on the local disk and saves the documents that
+    users upload in a local directory. The service must run several tasks behind an Application Load
+    Balancer, and tasks will be replaced during scaling and deployments.
+
+    Which combination of changes makes the application ready for this?
+  options:
+    - text: Store the login sessions in Amazon ElastiCache.
+      correct: true
+      why: Every task reads the same session store, so a user stays logged in whichever task serves the request and when a task is replaced.
+    - text: Enable sticky sessions on the target group and keep the sessions in local files.
+      why: A user returns to the same task only while it exists. When the task is replaced, its session files are gone.
+    - text: Increase the ephemeral storage of the tasks for the uploaded documents.
+      why: Ephemeral storage belongs to one task and is deleted with it, so documents would be lost and other tasks could not see them.
+    - text: Save the uploaded documents in Amazon S3.
+      correct: true
+      why: The documents live outside the tasks, survive any task replacement and are available to all tasks.
+    - text: Run a single task with more CPU and memory instead of several tasks.
+      why: This fails the requirement to run several tasks, and the local data is still lost when that task is replaced.
+  explain: |
+    Containers are replaceable. Sessions go to a shared store and files to S3 or Amazon EFS, so that any task can serve any request.
+  docs:
+    - label: What is Amazon Elastic Container Service?
+      url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html

@@ -1,0 +1,248 @@
+- id: perf-data-q01
+  competency: perf-data
+  difficulty: 2
+  stem: |
+    A retail website produces clickstream events as JSON records. The company wants the events
+    stored in an Amazon S3 bucket in Apache Parquet format for later analysis. A delay of a few
+    minutes is acceptable. The company has no team to operate servers or stream consumers.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Send the events to an Amazon Kinesis data stream and run a consumer application on Amazon EC2 that writes Parquet files to S3.
+      why: This works, but the company would have to build, run and scale the consumer application itself.
+    - text: Send the events to an Amazon MSK cluster and use a Kafka connector to write them to S3.
+      why: A Kafka cluster and connector are more to configure and operate than a managed delivery stream, and nothing here requires Kafka.
+    - text: Send the events to an Amazon Data Firehose stream with record format conversion and S3 as the destination.
+      correct: true
+      why: Firehose is fully managed, converts JSON records to Parquet and delivers them to S3 in near real time without any consumer code.
+    - text: Send the events to an Amazon SQS queue and run a nightly AWS Glue job that reads the queue.
+      why: A nightly job does not meet a delay of a few minutes, and the events would wait in the queue all day.
+  explain: |
+    "Load streaming data into S3 with no code" is Amazon Data Firehose. It can convert JSON to Parquet or ORC on the way.
+  docs:
+    - label: Convert input data format in Amazon Data Firehose
+      url: https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html
+- id: perf-data-q02
+  competency: perf-data
+  difficulty: 2
+  stem: |
+    A logistics company ingests GPS positions from its trucks. Three separate applications must
+    process every position within seconds: one for live tracking, one for billing and one for fraud
+    detection. When the fraud detection logic changes, the team must be able to reprocess the
+    positions of the previous seven days.
+
+    Which solution meets these requirements?
+  options:
+    - text: An Amazon Kinesis data stream with the retention period extended to seven days.
+      correct: true
+      why: Several consumers read the same stream independently, and records stay available for replay for the configured retention period.
+    - text: An Amazon Data Firehose stream that delivers the positions to Amazon S3.
+      why: Firehose buffers and delivers to a destination. It does not let three applications consume and replay the stream within seconds.
+    - text: An Amazon SQS standard queue with a seven-day message retention period.
+      why: A message is deleted after one consumer processes it, so three applications cannot each read every position, and nothing can be replayed.
+    - text: An AWS Glue ETL job that runs every hour on files uploaded by the trucks.
+      why: An hourly batch job cannot process positions within seconds.
+  explain: |
+    Multiple independent consumers, real-time processing and replay are the properties of Kinesis Data Streams. Retention is 24 hours by default and can be raised up to 365 days.
+  docs:
+    - label: Change the data retention period
+      url: https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html
+- id: perf-data-q03
+  competency: perf-data
+  difficulty: 2
+  stem: |
+    A partner delivers CSV files to an Amazon S3 bucket once a day. Analysts query the data with
+    Amazon Athena. The company wants each day's new files converted to Apache Parquet and written to
+    a second bucket, without managing servers or clusters. Files that were already converted must
+    not be processed again.
+
+    Which solution meets these requirements?
+  options:
+    - text: Launch a long-running Amazon EMR cluster and submit a Spark step every day.
+      why: EMR can do the conversion, but the company would size, run and patch a cluster, which it wants to avoid.
+    - text: Create an Amazon Athena view over the CSV files and query the view instead.
+      why: A view only stores a query. The data stays in CSV, and nothing is written to the second bucket.
+    - text: Enable S3 Replication from the first bucket to the second bucket.
+      why: Replication copies objects unchanged. It does not convert file formats.
+    - text: Schedule an AWS Glue ETL job with job bookmarks that writes Parquet to the second bucket.
+      correct: true
+      why: Glue runs Spark jobs without servers to manage, writes Parquet, and job bookmarks make each run process only new files.
+  explain: |
+    Serverless, scheduled format conversion is an AWS Glue ETL job. Job bookmarks track what has already been processed.
+  docs:
+    - label: What is AWS Glue?
+      url: https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html
+- id: perf-data-q04
+  competency: perf-data
+  difficulty: 1
+  stem: |
+    A company keeps application logs as files in Amazon S3. A few times per month, an engineer needs
+    to run a SQL query over the logs to investigate an incident. The company does not want to
+    provision or load any database for this.
+
+    Which service should the engineer use?
+  options:
+    - text: Amazon Redshift
+      why: A provisioned Redshift warehouse must be created and is meant for frequent, heavy analytics, not for a few ad hoc queries per month.
+    - text: Amazon Athena
+      correct: true
+      why: Athena runs standard SQL directly on files in S3, is serverless, and charges only for the queries that are run.
+    - text: Amazon RDS for PostgreSQL
+      why: The log files would have to be loaded into a database instance that the company would provision and manage.
+    - text: Amazon QuickSight
+      why: QuickSight builds dashboards on top of data sources. It is not the engine that runs SQL over raw files in S3.
+  explain: |
+    Occasional SQL over files in S3 with no infrastructure is Amazon Athena.
+  docs:
+    - label: What is Amazon Athena?
+      url: https://docs.aws.amazon.com/athena/latest/ug/what-is.html
+- id: perf-data-q05
+  competency: perf-data
+  difficulty: 2
+  stem: |
+    A company has a data lake in Amazon S3 with tables registered in the AWS Glue Data Catalog.
+    Analysts in several teams query the tables with Amazon Athena. The marketing team may read the
+    customer table but must not see the columns that contain personal data. Permissions must be
+    managed in one place.
+
+    Which solution meets these requirements?
+  options:
+    - text: Register the data location in AWS Lake Formation and grant the team access to selected columns.
+      correct: true
+      why: Lake Formation grants permissions on Data Catalog tables down to columns, rows and cells, and Athena enforces them.
+    - text: Add a bucket policy that denies the marketing team access to the prefix that holds the customer table.
+      why: A bucket policy works on buckets and prefixes. It would block the whole table, because S3 cannot hide single columns inside a file.
+    - text: Encrypt the customer table's files with a separate AWS KMS key that the marketing team cannot use.
+      why: A KMS key protects whole objects. The team would lose access to the entire table, not only to the personal data columns.
+    - text: Create a second copy of the table without the personal columns and refresh it with a nightly job.
+      why: This hides the columns but adds a pipeline and duplicate data, and permissions are no longer managed in one place.
+  explain: |
+    Column-level, row-level and cell-level access to data lake tables is managed centrally with AWS Lake Formation.
+  docs:
+    - label: What is AWS Lake Formation?
+      url: https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html
+- id: perf-data-q06
+  competency: perf-data
+  difficulty: 2
+  stem: |
+    Forty suppliers send invoice files to a company's on-premises SFTP server every day. The company
+    wants to retire the server and store incoming files in Amazon S3. The suppliers must keep using
+    their existing SFTP clients and credentials-based workflow without installing new software.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Install an AWS DataSync agent at each supplier and schedule transfer tasks to S3.
+      why: Suppliers would have to install and run new software, and DataSync does not offer an SFTP endpoint for them to connect to.
+    - text: Run an SFTP server on Amazon EC2 instances that copy received files to S3 with a script.
+      why: This keeps SFTP for the suppliers, but the company still patches, scales and monitors servers and scripts.
+    - text: Create an AWS Transfer Family SFTP server endpoint that stores files in the S3 bucket.
+      correct: true
+      why: Transfer Family is a managed SFTP endpoint backed by S3, so suppliers only change the host name they connect to.
+    - text: Give each supplier a presigned URL for uploading to the S3 bucket.
+      why: Suppliers would have to replace their SFTP clients with HTTPS uploads, which changes their workflow.
+  explain: |
+    When external parties must keep using SFTP, FTPS, FTP or AS2 and the files should land in S3 or EFS, use AWS Transfer Family.
+  docs:
+    - label: What is AWS Transfer Family?
+      url: https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html
+- id: perf-data-q07
+  competency: perf-data
+  difficulty: 3
+  stem: |
+    A company must move 20 TB of files from an on-premises NFS server to Amazon S3 within two weeks.
+    The data center has an existing 1 Gbps AWS Direct Connect connection that is mostly unused. The
+    transfer must verify the integrity of the copied files, and the company wants as little manual
+    work as possible. The NFS server will be shut down afterwards.
+
+    Which solution meets these requirements?
+  options:
+    - text: Order an AWS Snowball Edge Storage Optimized device, copy the files to it and ship it to AWS.
+      why: The device could hold the data, but ordering, loading and shipping it is more manual work than the network transfer, which takes only a few days here.
+    - text: Deploy an S3 File Gateway and copy the files to its file share.
+      why: A file gateway is meant for ongoing hybrid access. The company would run the copy and the verification itself and then remove the gateway.
+    - text: Create an AWS Transfer Family SFTP endpoint and upload the files with an SFTP client.
+      why: Transfer Family serves partner file exchange. The company would have to script the bulk copy and the verification itself.
+    - text: Deploy an AWS DataSync agent on premises and run a DataSync task over the Direct Connect link.
+      correct: true
+      why: At 1 Gbps, 20 TB needs about two days of transfer time, and DataSync copies NFS data to S3 with built-in integrity verification.
+  explain: |
+    Compare data size with bandwidth first. If the network can do it within the deadline, AWS DataSync is the online migration tool. Offline devices are for when the network cannot.
+  docs:
+    - label: What is AWS DataSync?
+      url: https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html
+- id: perf-data-q08
+  competency: perf-data
+  difficulty: 2
+  stem: |
+    A company stores three years of sales records in Amazon S3 as uncompressed CSV files under a
+    single prefix. Analysts use Amazon Athena. Most queries read four of the sixty columns and
+    filter on one month of data. The queries are slow and scan the whole dataset every time.
+
+    Which combination of actions improves query performance the MOST?
+  options:
+    - text: Convert the files to Apache Parquet.
+      correct: true
+      why: Parquet is columnar, so Athena reads only the four columns that a query needs instead of all sixty.
+    - text: Enable S3 Transfer Acceleration on the bucket.
+      why: Transfer Acceleration speeds up long-distance transfers into and out of a bucket. Athena reads the data inside the Region.
+    - text: Merge all the records into one large CSV file.
+      why: A single CSV file still has to be read completely for every query, in every column.
+    - text: Partition the data by year and month.
+      correct: true
+      why: With partitions, a query that filters on one month reads only that month's files and skips the rest.
+    - text: Move the files to the S3 Standard-Infrequent Access storage class.
+      why: The storage class changes storage price and retrieval charges. It does not reduce the amount of data a query scans.
+  explain: |
+    Athena performance depends on how much data a query scans. Columnar formats cut the columns read, and partitions cut the files read.
+  docs:
+    - label: Optimize Athena performance
+      url: https://docs.aws.amazon.com/athena/latest/ug/performance-tuning.html
+- id: perf-data-q09
+  competency: perf-data
+  difficulty: 2
+  stem: |
+    A company runs a self-managed Apache Kafka cluster on premises. Dozens of applications use Kafka
+    client libraries, topics and consumer groups. The company wants to move the cluster to AWS and
+    stop managing brokers, without changing the applications' code.
+
+    Which service should the company use?
+  options:
+    - text: Amazon Kinesis Data Streams
+      why: Kinesis has its own API and concepts. The applications would have to be changed from Kafka clients to Kinesis clients.
+    - text: Amazon MSK
+      correct: true
+      why: Amazon MSK runs Apache Kafka as a managed service, so existing Kafka clients, topics and consumer groups keep working.
+    - text: Amazon Data Firehose
+      why: Firehose delivers streams to destinations. It is not a Kafka-compatible broker that applications can produce to and consume from.
+    - text: Amazon SQS FIFO queues
+      why: SQS is a message queue with a different API and no Kafka topics or consumer groups.
+  explain: |
+    Existing Kafka applications that must not change point to Amazon MSK. Without a Kafka dependency, Kinesis is the lower-effort choice.
+  docs:
+    - label: What is Amazon MSK?
+      url: https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html
+- id: perf-data-q10
+  competency: perf-data
+  difficulty: 3
+  stem: |
+    A factory sends sensor readings to an Amazon Kinesis data stream. The company must compute the
+    average temperature of each machine over a sliding one-minute window and raise an alert within
+    a few seconds when the average passes a threshold. The company prefers a managed service to
+    running its own stream processing servers.
+
+    Which solution meets these requirements?
+  options:
+    - text: Deliver the stream to Amazon S3 with Amazon Data Firehose and run a scheduled Amazon Athena query every five minutes.
+      why: Buffered delivery plus a query every five minutes cannot raise an alert within a few seconds.
+    - text: Attach an AWS Lambda transformation function to an Amazon Data Firehose stream to calculate the averages.
+      why: A Firehose transformation handles each buffered batch on its own. It keeps no sliding window across batches, and buffering delays the result.
+    - text: Run an Amazon Managed Service for Apache Flink application that reads the stream and emits alerts.
+      correct: true
+      why: Managed Flink runs stateful windowed computations on a stream continuously, with no servers for the company to manage.
+    - text: Run an hourly AWS Glue ETL job that aggregates the readings from the stream's archive in S3.
+      why: An hourly batch job produces results long after the few seconds that the alert allows.
+  explain: |
+    Windowed, stateful computation on a stream in real time is the job of Amazon Managed Service for Apache Flink. Firehose delivers, and Glue and Athena work on stored data.
+  docs:
+    - label: What is Amazon Managed Service for Apache Flink?
+      url: https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html

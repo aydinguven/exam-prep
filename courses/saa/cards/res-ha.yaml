@@ -1,0 +1,50 @@
+- id: res-ha-c01
+  competency: res-ha
+  front: An RDS database must fail over automatically without any application change. Multi-AZ or read replica?
+  back: |
+    **Multi-AZ.** The standby is promoted automatically and the endpoint stays the same.
+    A read replica is asynchronous, is promoted manually and gets a new endpoint.
+- id: res-ha-c02
+  competency: res-ha
+  front: What does an RDS Multi-AZ DB cluster give you that a Multi-AZ DB instance deployment does not?
+  back: |
+    **Two readable standbys** in two other AZs and faster failover (typically under 35 seconds, against 60 to 120 seconds).
+    MySQL and PostgreSQL only.
+- id: res-ha-c03
+  competency: res-ha
+  front: Which DNS record points the zone apex (example.com) to an Application Load Balancer?
+  back: |
+    A Route 53 **alias** record. A CNAME is not allowed at the zone apex.
+    Alias queries to AWS resources are free.
+- id: res-ha-c04
+  competency: res-ha
+  front: Users in one country must always be answered with one specific endpoint. Which Route 53 routing policy?
+  back: |
+    **Geolocation**, with a default record for all other locations.
+    Latency routing picks by network latency and can send a user to any Region.
+- id: res-ha-c05
+  competency: res-ha
+  front: How does a Route 53 health check monitor a resource that has only private IP addresses?
+  back: |
+    Through a **CloudWatch alarm**. Route 53 health checkers are on the public internet and cannot reach a private endpoint.
+- id: res-ha-c06
+  competency: res-ha
+  front: Lambda functions exhaust the connections of an RDS database. Which service fixes it?
+  back: |
+    **Amazon RDS Proxy.** It pools and reuses connections, and during a failover it keeps client connections and routes them to the new writer.
+- id: res-ha-c07
+  competency: res-ha
+  front: How many Aurora Replicas can one Aurora cluster have, and what decides which one is promoted?
+  back: |
+    Up to **15**. The **promotion tier** decides, 0 being the highest priority.
+- id: res-ha-c08
+  competency: res-ha
+  front: A VPC has private subnets in three AZs and one NAT gateway. What is the availability problem?
+  back: |
+    A NAT gateway lives in **one AZ**. If that AZ fails, all private subnets lose outbound internet access.
+    Create one NAT gateway per AZ and route each AZ to its own.
+- id: res-ha-c09
+  competency: res-ha
+  front: A failover test in the standby Region fails with "limit exceeded". What was forgotten?
+  back: |
+    **Service quotas** are per account and per Region. Request the same increases in the standby Region as in the primary.

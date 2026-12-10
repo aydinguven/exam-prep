@@ -1,0 +1,46 @@
+- id: perf-database-c01
+  competency: perf-database
+  front: Reporting queries slow down an RDS production database. What do you add, and what must the application do?
+  back: |
+    A **read replica**. The reporting tool must connect to the replica's endpoint. Replication is asynchronous, so reads can be slightly behind.
+- id: perf-database-c02
+  competency: perf-database
+  front: Can the standby of an RDS Multi-AZ DB instance deployment serve read queries?
+  back: |
+    **No.** It exists only for failover. Use read replicas (or Aurora Replicas) to scale reads.
+- id: perf-database-c03
+  competency: perf-database
+  front: Give three differences between a DynamoDB GSI and an LSI.
+  back: |
+    **GSI**: any partition key, can be added at any time, eventually consistent reads only.
+    **LSI**: same partition key as the table, only at table creation, supports strongly consistent reads.
+- id: perf-database-c04
+  competency: perf-database
+  front: A DynamoDB table needs microsecond reads with almost no application changes. Which service?
+  back: |
+    **DynamoDB Accelerator (DAX)**. It is API-compatible with DynamoDB and caches eventually consistent reads.
+- id: perf-database-c05
+  competency: perf-database
+  front: Lambda functions open so many connections that an RDS database rejects new ones. What fixes it?
+  back: |
+    **Amazon RDS Proxy**. It pools and reuses database connections and keeps application connections during a failover.
+- id: perf-database-c06
+  competency: perf-database
+  front: A cache needs sorted sets, replication and automatic failover. Valkey/Redis OSS or Memcached?
+  back: |
+    **ElastiCache for Valkey or Redis OSS**. Memcached is a simple multi-threaded key-value cache without replication or failover.
+- id: perf-database-c07
+  competency: perf-database
+  front: What is the difference between lazy loading and write-through caching?
+  back: |
+    **Lazy loading** fills the cache on a miss, so data can be stale. **Write-through** updates the cache on every write, so data is fresh but every write costs more.
+- id: perf-database-c08
+  competency: perf-database
+  front: Which tools migrate an Oracle database to Aurora PostgreSQL?
+  back: |
+    **AWS SCT** converts the schema and code, then **AWS DMS** moves the data and can replicate ongoing changes until cutover.
+- id: perf-database-c09
+  competency: perf-database
+  front: When do you choose DynamoDB on-demand capacity instead of provisioned?
+  back: |
+    For **new, spiky or unpredictable** traffic, when you do not want to plan capacity. Provisioned capacity with auto scaling costs less for steady, predictable traffic.

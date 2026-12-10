@@ -1,0 +1,51 @@
+- id: sec-data-c01
+  competency: sec-data
+  front: A bucket policy grants public read, and S3 Block Public Access is on for the account. Is the bucket public?
+  back: |
+    **No.** Block Public Access overrides bucket policies and ACLs that would allow public access.
+    It can be set for the account, a bucket or an access point.
+- id: sec-data-c02
+  competency: sec-data
+  front: How long can an S3 presigned URL stay valid?
+  back: |
+    Up to **7 days** when signed with IAM user credentials (Signature Version 4).
+    When signed with temporary credentials, it stops working when those credentials expire.
+- id: sec-data-c03
+  competency: sec-data
+  front: What does MFA delete protect on a versioned bucket, and who can enable it?
+  back: |
+    It requires an MFA code to **permanently delete an object version** or to **change the versioning state**.
+    Only the bucket owner's **root user** can enable it.
+- id: sec-data-c04
+  competency: sec-data
+  front: S3 Object Lock governance mode or compliance mode, which one can nobody override, including the root user?
+  back: |
+    **Compliance mode.** The retention period cannot be shortened and the mode cannot be changed.
+    Governance mode can be bypassed with the `s3:BypassGovernanceRetention` permission.
+- id: sec-data-c05
+  competency: sec-data
+  front: Objects must be kept unchanged until a court case ends, and nobody knows the end date. Which S3 feature?
+  back: |
+    An Object Lock **legal hold**. It has no expiry date and stays until someone with `s3:PutObjectLegalHold` removes it.
+- id: sec-data-c06
+  competency: sec-data
+  front: What must be enabled on both buckets before S3 Replication works, and are objects that already exist copied?
+  back: |
+    **S3 Versioning** on source and destination.
+    Existing objects are not copied by the rule; use **S3 Batch Replication** for them.
+- id: sec-data-c07
+  competency: sec-data
+  front: What must be true about two AWS accounts before AWS Backup can copy backups from one to the other?
+  back: |
+    Both accounts must belong to the **same organization in AWS Organizations**.
+- id: sec-data-c08
+  competency: sec-data
+  front: What is the longest retention period for Amazon RDS automated backups, and where does a point-in-time restore go?
+  back: |
+    **35 days** (0 turns automated backups off).
+    A restore always creates a **new DB instance**; it never overwrites the existing one.
+- id: sec-data-c09
+  competency: sec-data
+  front: An auditor asks for the AWS SOC 2 report. Where do you get it?
+  back: |
+    **AWS Artifact**: on-demand access to AWS compliance reports and to agreements such as the BAA.

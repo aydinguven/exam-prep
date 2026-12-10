@@ -1,0 +1,246 @@
+- id: cost-storage-q01
+  competency: cost-storage
+  difficulty: 1
+  stem: |
+    A company stores user-generated documents in Amazon S3. Some documents are opened every day for
+    months, others are never opened again, and the company cannot predict which. Every document must
+    open in milliseconds, and nobody has time to review access patterns.
+
+    Which storage class is the MOST cost-effective?
+  options:
+    - text: S3 Standard-IA for all documents.
+      why: Frequently opened documents pay a retrieval fee on every read, which the unpredictable pattern makes likely.
+    - text: S3 Intelligent-Tiering for all documents.
+      correct: true
+      why: It moves each object between access tiers based on its own access, keeps millisecond access and charges no retrieval fee.
+    - text: S3 Glacier Flexible Retrieval for all documents.
+      why: Objects must be restored first, which takes minutes to hours and fails the millisecond requirement.
+    - text: S3 One Zone-IA for all documents.
+      why: It has retrieval fees like Standard-IA and keeps the only copy of user documents in one Availability Zone.
+  explain: |
+    Unknown or changing access patterns point to S3 Intelligent-Tiering. A fixed infrequent access class only pays off when you know the data is rarely read.
+  docs:
+    - label: How S3 Intelligent-Tiering works
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html
+- id: cost-storage-q02
+  competency: cost-storage
+  difficulty: 2
+  stem: |
+    A bank must keep transaction statements for 10 years. After the first month the statements are
+    requested only for audits, about once a year, and auditors accept a wait of up to 48 hours.
+
+    Which lifecycle transition after 30 days gives the LOWEST storage cost?
+  options:
+    - text: Transition the objects to S3 Glacier Instant Retrieval.
+      why: It works, but the bank pays for millisecond access that the 48-hour window does not need.
+    - text: Transition the objects to S3 Standard-IA.
+      why: It is the most expensive of these four classes for data kept 10 years and read once a year.
+    - text: Transition the objects to S3 Glacier Flexible Retrieval.
+      why: It meets the window, but its storage price is higher than S3 Glacier Deep Archive.
+    - text: Transition the objects to S3 Glacier Deep Archive.
+      correct: true
+      why: It has the lowest storage price, and both its Standard and Bulk retrievals finish within the 48 hours allowed.
+  explain: |
+    S3 Glacier Deep Archive is the cheapest class for data kept for years. It is ruled out only when data must return faster than 12 hours.
+  docs:
+    - label: Understanding S3 Glacier storage classes
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html
+- id: cost-storage-q03
+  competency: cost-storage
+  difficulty: 2
+  stem: |
+    A hospital stores diagnostic images of 50 MB each in Amazon S3. Images are viewed often during
+    the first 30 days. After that an image is opened about once every few months, but it must appear
+    on the clinician's screen immediately. Images are kept for 8 years.
+
+    Which solution is the MOST cost-effective?
+  options:
+    - text: Use a lifecycle rule to move images to S3 Glacier Instant Retrieval after 30 days.
+      correct: true
+      why: It offers archive-level storage pricing with millisecond access, and the 90-day minimum is no issue for images kept 8 years.
+    - text: Use a lifecycle rule to move images to S3 Glacier Flexible Retrieval after 30 days.
+      why: An image must be restored before it can be read, which takes at least minutes and is not immediate.
+    - text: Use a lifecycle rule to move images to S3 Glacier Deep Archive after 30 days.
+      why: Retrieval takes up to 12 hours, so the image cannot appear immediately.
+    - text: Keep all images in S3 Standard for the full 8 years.
+      why: It meets the access requirement but pays the frequent access price for data read a few times a year.
+  explain: |
+    Rarely read but needed in milliseconds is S3 Glacier Instant Retrieval. The other Glacier classes need a restore first.
+  docs:
+    - label: Understanding S3 Glacier storage classes
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html
+- id: cost-storage-q04
+  competency: cost-storage
+  difficulty: 3
+  stem: |
+    An S3 bucket with versioning enabled holds 2 TB of current data, but the company is billed for
+    11 TB. An application overwrites the same objects every night, and large uploads from branch
+    offices often fail halfway. The company must be able to recover any version from the last 30 days
+    and must keep all current objects.
+
+    Which combination of lifecycle actions reduces the cost?
+  options:
+    - text: Expire noncurrent object versions 30 days after they become noncurrent.
+      correct: true
+      why: Old versions are the main hidden storage, and removing them after 30 days keeps the required recovery window.
+    - text: Expire current object versions 30 days after creation.
+      why: This removes live data that the company must keep.
+    - text: Abort incomplete multipart uploads a few days after they start.
+      correct: true
+      why: Parts of failed uploads are billed as storage and are not visible as objects until a rule aborts them.
+    - text: Suspend versioning on the bucket.
+      why: Existing noncurrent versions stay and keep being billed, and new overwrites lose the 30-day recovery.
+    - text: Transition current object versions to S3 Standard-IA after 30 days.
+      why: This reprices the 2 TB of current data and leaves the 9 TB of old versions and failed parts in place.
+  explain: |
+    Billed storage far above the visible data in a versioned bucket means noncurrent versions and incomplete multipart uploads. Each has its own lifecycle action.
+  docs:
+    - label: Examples of S3 Lifecycle configurations
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-configuration-examples.html
+    - label: Deleting incomplete multipart uploads with a lifecycle rule
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html
+- id: cost-storage-q05
+  competency: cost-storage
+  difficulty: 2
+  stem: |
+    A company must move 60 TB of archived video from an on-premises NAS to Amazon S3 within two
+    weeks. The site has one 100 Mbps internet connection that the business also uses during the day.
+    This is a one-time transfer.
+
+    Which solution meets the deadline MOST cost-effectively?
+  options:
+    - text: Run an AWS DataSync task over the existing internet connection.
+      why: At 100 Mbps, 60 TB needs well over a month even if the link carried nothing else.
+    - text: Order an AWS Direct Connect connection and copy the data over it.
+      why: A new connection takes weeks to provision and brings port charges that a one-time transfer does not justify.
+    - text: Copy the data to AWS Snowball Edge devices and ship them to AWS.
+      correct: true
+      why: Offline transfer does not depend on the slow link and finishes within the two weeks for a per-job fee.
+    - text: Enable S3 Transfer Acceleration and upload over the internet connection.
+      why: Transfer Acceleration improves the route to S3 and cannot add bandwidth to a 100 Mbps link.
+  explain: |
+    Estimate the transfer time first: 100 Mbps moves about 1 TB a day. When the network cannot meet the deadline, the answer is an offline Snow Family device.
+  docs:
+    - label: What is Snowball Edge?
+      url: https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html
+- id: cost-storage-q06
+  competency: cost-storage
+  difficulty: 2
+  stem: |
+    A database on Amazon EC2 uses a 2,000 GiB gp2 volume. The data takes 250 GiB. The volume was
+    sized that large only to obtain 6,000 IOPS, which the database needs continuously. The company
+    is building a replacement volume.
+
+    Which volume is the MOST cost-effective replacement?
+  options:
+    - text: A 300 GiB io2 volume with 6,000 provisioned IOPS.
+      why: It delivers the IOPS, but Provisioned IOPS SSD costs more than gp3 for a requirement gp3 can meet.
+    - text: A 300 GiB gp3 volume with 6,000 provisioned IOPS.
+      correct: true
+      why: gp3 sells IOPS separately from capacity, so the company pays for 300 GiB plus the IOPS above the included 3,000.
+    - text: A 2,000 GiB st1 volume.
+      why: Throughput Optimized HDD is built for sequential throughput and cannot sustain 6,000 random IOPS.
+    - text: A 300 GiB gp2 volume.
+      why: gp2 performance depends on size, so a 300 GiB volume delivers far fewer than 6,000 IOPS.
+  explain: |
+    On gp2 you buy capacity to get IOPS. On gp3 capacity, IOPS and throughput are set independently, which removes the oversizing.
+  docs:
+    - label: General Purpose SSD volumes
+      url: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
+- id: cost-storage-q07
+  competency: cost-storage
+  difficulty: 1
+  stem: |
+    A research institute publishes a 40 TB genomics dataset in an Amazon S3 bucket. Other
+    organizations download it with their own AWS accounts. The institute is willing to pay for
+    storage but not for the download traffic of other organizations.
+
+    Which solution meets these requirements?
+  options:
+    - text: Put an Amazon CloudFront distribution in front of the bucket.
+      why: The institute owns the distribution and pays for the data it delivers.
+    - text: Share the objects through presigned URLs.
+      why: Downloads through presigned URLs are still billed to the institute as the bucket owner.
+    - text: Move the dataset to S3 One Zone-IA.
+      why: This changes the storage price and adds retrieval fees; the institute still pays for downloads.
+    - text: Enable Requester Pays on the bucket.
+      correct: true
+      why: Authenticated requesters pay for their requests and data transfer, and the owner pays only for storage.
+  explain: |
+    Requester Pays shifts request and download cost to the requesting AWS account. The bucket owner always pays for storage.
+  docs:
+    - label: Using Requester Pays buckets
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html
+- id: cost-storage-q08
+  competency: cost-storage
+  difficulty: 3
+  stem: |
+    A rendering application on Amazon EC2 instances in three Availability Zones shares 30 TB on an
+    Amazon EFS file system. Most files are not read again after their first two weeks, but the
+    application must still open any file through the same path without code changes. The file
+    system must keep tolerating the loss of an Availability Zone.
+
+    Which solution reduces storage cost with the LEAST operational overhead?
+  options:
+    - text: Schedule an AWS DataSync task that moves files older than 14 days to S3 Glacier Flexible Retrieval.
+      why: The files leave the file system, so the application can no longer open them through the same path.
+    - text: Recreate the file system as an EFS One Zone file system.
+      why: A One Zone file system stores data in a single Availability Zone and fails the resilience requirement.
+    - text: Enable EFS lifecycle management to move files that are not accessed to the Infrequent Access storage class.
+      correct: true
+      why: Files move to a cheaper class automatically and stay in the same file system namespace, so nothing changes for the application.
+    - text: Move the data to Cold HDD (sc1) volumes attached to each instance.
+      why: An EBS volume is not a shared file system across instances in three Availability Zones.
+  explain: |
+    EFS lifecycle management tiers files by last access inside the same file system. Paths and mounts do not change; only the price and the per-read charge do.
+  docs:
+    - label: Managing storage lifecycle in Amazon EFS
+      url: https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html
+- id: cost-storage-q09
+  competency: cost-storage
+  difficulty: 2
+  stem: |
+    A company takes a snapshot of its Amazon EBS data volumes at the end of every month and must
+    keep each one for 7 years for compliance. The snapshots are almost never restored, and a restore
+    that takes up to three days is acceptable.
+
+    Which solution reduces the snapshot storage cost?
+  options:
+    - text: Move the month-end snapshots to the EBS Snapshots Archive tier.
+      correct: true
+      why: The archive tier has a lower storage price for snapshots kept 90 days or longer, and its restore time of up to 72 hours is acceptable here.
+    - text: Copy the month-end snapshots to a second Region and delete the originals.
+      why: Snapshot storage is billed in the second Region as well, so this moves the cost instead of reducing it.
+    - text: Add an S3 Lifecycle rule that transitions the snapshots to S3 Glacier Deep Archive.
+      why: EBS snapshots are not objects in a bucket the company owns, so S3 Lifecycle rules cannot act on them.
+    - text: Take the snapshots once a year instead of once a month.
+      why: This breaks the stated requirement to keep a snapshot from every month.
+  explain: |
+    Long-retention, rarely restored EBS snapshots belong in the EBS Snapshots Archive tier. Mind the 90-day minimum and the restore time of up to 72 hours.
+  docs:
+    - label: Archive Amazon EBS snapshots
+      url: https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html
+- id: cost-storage-q10
+  competency: cost-storage
+  difficulty: 2
+  stem: |
+    An application stores 400 million JSON receipts in Amazon S3. A receipt is about 20 KB, is read
+    rarely and at unpredictable times, must be returned in milliseconds, and is deleted after one
+    year. An engineer proposes a lifecycle rule to cut the storage bill.
+
+    Which approach is the MOST cost-effective?
+  options:
+    - text: Transition the receipts to S3 Standard-IA after 30 days and expire them after one year.
+      why: Each 20 KB receipt would be billed as 128 KB, which costs more than leaving it in S3 Standard.
+    - text: Transition the receipts to S3 Glacier Instant Retrieval after 30 days and expire them after one year.
+      why: This class also has a 128 KB minimum billable object size, so the small receipts are billed at several times their size.
+    - text: Transition the receipts to S3 Glacier Flexible Retrieval after 30 days and expire them after one year.
+      why: Receipts would need a restore before each read, and every object carries 40 KB of extra billed metadata.
+    - text: Keep the receipts in S3 Standard and add a rule that expires them after one year.
+      correct: true
+      why: For objects far below 128 KB, S3 Standard is the cheapest class with millisecond access, and expiration stops the cost when the data is no longer needed.
+  explain: |
+    Check object size before choosing a colder class. The 128 KB minimum billable size of the infrequent access classes makes them a bad fit for very small objects.
+  docs:
+    - label: Transitioning objects using Amazon S3 Lifecycle
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html

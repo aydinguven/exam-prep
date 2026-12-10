@@ -1,0 +1,53 @@
+- id: sec-accounts-c01
+  competency: sec-accounts
+  front: Does a service control policy (SCP) grant permissions?
+  back: |
+    **No.** An SCP only sets the maximum permissions for member accounts. An identity-based or resource-based policy must still allow the action.
+
+- id: sec-accounts-c02
+  competency: sec-accounts
+  front: Which principals are not affected by SCPs?
+  back: |
+    Users and roles in the **management account**, and **service-linked roles**. The root user of a member account **is** affected.
+
+- id: sec-accounts-c03
+  competency: sec-accounts
+  front: A company needs a new, governed multi-account environment with central logging and guardrails, with the least setup effort. Which service?
+  back: |
+    **AWS Control Tower.** It builds a landing zone on AWS Organizations with a log archive account, an audit account, controls and Account Factory.
+
+- id: sec-accounts-c04
+  competency: sec-accounts
+  front: Employees need single sign-on to 40 AWS accounts with their existing corporate identities. Which service?
+  back: |
+    **IAM Identity Center**, connected to the corporate identity provider or Active Directory, with **permission sets** assigned per account.
+
+- id: sec-accounts-c05
+  competency: sec-accounts
+  front: Which AWS Directory Service option supports a trust relationship with an on-premises Active Directory?
+  back: |
+    **AWS Managed Microsoft AD.** Simple AD does not support trusts. AD Connector has no directory of its own to trust.
+
+- id: sec-accounts-c06
+  competency: sec-accounts
+  front: What is AD Connector?
+  back: |
+    A **proxy** that forwards sign-in requests to an on-premises Active Directory. No directory data is stored in AWS, and it needs network connectivity (VPN or Direct Connect) to the domain controllers.
+
+- id: sec-accounts-c07
+  competency: sec-accounts
+  front: A third-party vendor needs access to resources in your account. What do you create, and which condition protects it?
+  back: |
+    A **cross-account IAM role** that trusts the vendor's account, with an **external ID** condition (`sts:ExternalId`) against the confused deputy problem. Never share access keys.
+
+- id: sec-accounts-c08
+  competency: sec-accounts
+  front: Which service shares VPC subnets or a transit gateway with other accounts in the organization?
+  back: |
+    **AWS Resource Access Manager (AWS RAM).** Inside an organization with sharing enabled, no invitations are needed.
+
+- id: sec-accounts-c09
+  competency: sec-accounts
+  front: Cross-account access through a role versus through a resource-based policy. What is the difference for the caller's permissions?
+  back: |
+    Assuming a **role** replaces the caller's permissions with the role's for that session. With a **resource-based policy** the caller keeps its own permissions and gains access to the resource.

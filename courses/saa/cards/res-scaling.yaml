@@ -1,0 +1,45 @@
+- id: res-scaling-c01
+  competency: res-scaling
+  front: Clients must allow-list a fixed IP address for a TCP service behind a load balancer. Which load balancer?
+  back: |
+    A **Network Load Balancer**. It has one static IP per Availability Zone and can use Elastic IP addresses. An ALB has only a DNS name with changing addresses.
+- id: res-scaling-c02
+  competency: res-scaling
+  front: One load balancer must send `/api/*` to one service and `shop.example.com` to another. Which load balancer?
+  back: |
+    An **Application Load Balancer**. Layer 7 listener rules route by path, host name, header or query string to different target groups.
+- id: res-scaling-c03
+  competency: res-scaling
+  front: All traffic must pass through a fleet of third-party firewall appliances that scales. Which load balancer?
+  back: |
+    A **Gateway Load Balancer** (layer 3, GENEVE). Traffic is sent to it through Gateway Load Balancer endpoints in the route tables.
+- id: res-scaling-c04
+  competency: res-scaling
+  front: What is the default for cross-zone load balancing on an ALB and on an NLB?
+  back: |
+    ALB: **on** (it can be turned off per target group). NLB and Gateway Load Balancer: **off** by default.
+- id: res-scaling-c05
+  competency: res-scaling
+  front: An instance in an Auto Scaling group passes its EC2 status checks, but the application on it returns errors to the ALB. Why is it not replaced?
+  back: |
+    The group uses only **EC2 health checks** by default. Turn on **ELB health checks** for the group so that a failed load balancer health check marks the instance unhealthy.
+- id: res-scaling-c06
+  competency: res-scaling
+  front: Which scaling policy needs the least configuration to keep average CPU of a group at 50 percent?
+  back: |
+    **Target tracking**. You set the metric and the target value; the group creates and manages the CloudWatch alarms.
+- id: res-scaling-c07
+  competency: res-scaling
+  front: An instance must upload its logs to S3 before Auto Scaling terminates it. Which feature?
+  back: |
+    A **lifecycle hook** for termination. The instance waits in `Terminating:Wait` (one hour by default) until the action completes or the timeout ends.
+- id: res-scaling-c08
+  competency: res-scaling
+  front: A worker fleet reads from an SQS queue. Which metric should its Auto Scaling group track?
+  back: |
+    **Backlog per instance**: visible messages in the queue divided by the number of running instances, in a target tracking policy.
+- id: res-scaling-c09
+  competency: res-scaling
+  front: Instances need 10 minutes to initialise, and scale-out must be fast without paying for running spare instances. Which feature?
+  back: |
+    A **warm pool**: instances that are already initialised and kept stopped. You pay for their EBS volumes, not for compute.

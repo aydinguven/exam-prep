@@ -1,0 +1,249 @@
+- id: perf-compute-q01
+  competency: perf-compute
+  difficulty: 2
+  stem: |
+    A research group runs a weather simulation on 64 Amazon EC2 Linux instances. The nodes exchange
+    messages constantly through MPI, and the run time depends on the latency between nodes.
+    Availability during a run is not a concern because failed runs are restarted.
+
+    Which configuration gives the BEST performance for this workload?
+  options:
+    - text: Launch the instances in a spread placement group across three Availability Zones.
+      why: Spread placement separates instances onto distinct hardware and allows only seven per zone. It increases distance between nodes instead of reducing latency.
+    - text: Launch the instances in a partition placement group with one partition per Availability Zone.
+      why: Partitions isolate groups of instances on separate racks for fault tolerance. They do not minimize node-to-node latency.
+    - text: Launch the instances in a cluster placement group and attach an Elastic Fabric Adapter to each one.
+      correct: true
+      why: A cluster placement group packs the nodes close together in one zone, and EFA gives MPI applications an OS-bypass path with low, consistent latency.
+    - text: Launch burstable T instances in unlimited mode behind a Network Load Balancer.
+      why: Burstable instances are for low average CPU, and a load balancer does not speed up communication between simulation nodes.
+  explain: |
+    Tightly coupled HPC with MPI needs a cluster placement group and Elastic Fabric Adapters. Spread and partition placement groups are for resilience.
+  docs:
+    - label: Placement strategies
+      url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html
+    - label: Elastic Fabric Adapter
+      url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/efa.html
+- id: perf-compute-q02
+  competency: perf-compute
+  difficulty: 2
+  stem: |
+    An AWS Lambda function resizes images that are uploaded to an Amazon S3 bucket. The function is
+    configured with 256 MB of memory. Metrics show that it uses about 150 MB, that almost all of its
+    duration is spent on CPU work, and that each invocation takes 40 seconds. The company wants each
+    image to be processed faster.
+
+    Which change meets this requirement?
+  options:
+    - text: Increase the memory setting of the function.
+      correct: true
+      why: Lambda allocates CPU in proportion to configured memory, so a higher memory setting gives a CPU-bound function more CPU and a shorter duration.
+    - text: Increase the timeout setting of the function.
+      why: The timeout only sets how long an invocation may run before Lambda stops it. It does not make the code run faster.
+    - text: Configure provisioned concurrency for the function.
+      why: Provisioned concurrency removes cold starts. The 40 seconds here are spent on processing, not on initialization.
+    - text: Increase the reserved concurrency of the function.
+      why: Reserved concurrency controls how many invocations may run at once. It does not change the speed of a single invocation.
+  explain: |
+    Lambda has no CPU setting. CPU power follows the memory setting, so CPU-bound functions are tuned by raising memory.
+  docs:
+    - label: Configure Lambda function memory
+      url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html
+- id: perf-compute-q03
+  competency: perf-compute
+  difficulty: 2
+  stem: |
+    A company processes documents with worker instances in an Amazon EC2 Auto Scaling group. The
+    workers poll an Amazon SQS queue. The group scales on average CPU utilization. During busy hours
+    thousands of messages wait in the queue for a long time, although worker CPU stays moderate
+    because each document spends most of its time waiting for an external API.
+
+    Which scaling approach keeps processing delay low?
+  options:
+    - text: Lower the CPU utilization target of the existing target tracking policy.
+      why: CPU does not follow the load of these I/O-bound workers, so any CPU target reacts late or not at all to a growing queue.
+    - text: Scale on the NetworkOut metric of the Auto Scaling group.
+      why: Network traffic of the workers does not show how many messages are still waiting.
+    - text: Replace the standard queue with a FIFO queue.
+      why: A FIFO queue changes ordering and delivery semantics. It does not add processing capacity.
+    - text: Use a target tracking policy on a custom metric for the queue backlog per instance.
+      correct: true
+      why: The number of waiting messages per running worker follows the real demand, so the group adds workers as the backlog grows.
+  explain: |
+    Scale queue workers on backlog per instance, which is the number of visible messages divided by the number of running instances.
+  docs:
+    - label: Scaling policy based on Amazon SQS
+      url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html
+- id: perf-compute-q04
+  competency: perf-compute
+  difficulty: 1
+  stem: |
+    A company runs five Amazon EC2 instances that form a quorum-based coordination service. All five
+    are in one Availability Zone. No two of the instances may share the same underlying hardware.
+
+    Which placement group strategy meets this requirement?
+  options:
+    - text: A cluster placement group
+      why: Cluster placement packs instances close together, which increases the chance that they share hardware.
+    - text: A spread placement group
+      correct: true
+      why: A spread placement group places each instance on distinct hardware, and five instances fit within the limit of seven per Availability Zone.
+    - text: A partition placement group with two partitions
+      why: Instances in the same partition can share racks, so five instances in two partitions are not all separated.
+    - text: No placement group, with instances of different sizes
+      why: Without a placement group, AWS gives no guarantee about which hardware the instances share.
+  explain: |
+    Spread placement groups put a small number of critical instances on distinct hardware, up to seven running instances per Availability Zone per group.
+  docs:
+    - label: Placement strategies
+      url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html
+- id: perf-compute-q05
+  competency: perf-compute
+  difficulty: 2
+  stem: |
+    A company wants to run a self-managed in-memory analytics engine on Amazon EC2. The engine loads
+    a 400 GB dataset into RAM and answers queries from memory. CPU use is moderate, and the engine
+    does almost no disk I/O after startup.
+
+    Which instance family is the BEST fit?
+  options:
+    - text: Compute optimized (C family)
+      why: C instances have a high ratio of CPU to memory. This workload is limited by memory, so reaching 400 GB would mean paying for CPU that stays idle.
+    - text: Storage optimized (I family)
+      why: I instances are built around fast local NVMe storage, which this workload hardly uses.
+    - text: Memory optimized (R family)
+      correct: true
+      why: R instances offer a high ratio of memory to CPU, which matches a workload that holds a large dataset in RAM.
+    - text: Burstable general purpose (T family)
+      why: T instances are small burstable instances for low average CPU. They do not offer the memory this dataset needs.
+  explain: |
+    Pick the family by the resource that limits the workload. Large datasets held in RAM go to memory optimized instances.
+  docs:
+    - label: Amazon EC2 instance types
+      url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html
+- id: perf-compute-q06
+  competency: perf-compute
+  difficulty: 3
+  stem: |
+    A web API runs on burstable T3 instances in standard mode. Since a product launch, CPU
+    utilization stays around 85 percent for the whole day. The CPU credit balance is at zero, and
+    response times have become slow and uneven. The traffic level is expected to stay.
+
+    Which change gives consistent performance MOST cost-effectively?
+  options:
+    - text: Switch the T3 instances to unlimited mode.
+      why: Performance would recover, but with CPU far above the baseline all day the surplus credit charges make this cost more than a fixed-performance instance.
+    - text: Move the workload to compute optimized instances of a suitable size.
+      correct: true
+      why: Fixed-performance instances deliver full CPU all the time without credits, which is the cheaper choice for sustained high utilization.
+    - text: Stop and start the instances every night to reset the credit balance.
+      why: The credits would be used up again shortly after the start, and the restarts interrupt the service.
+    - text: Attach larger gp3 volumes with more provisioned IOPS to the instances.
+      why: The bottleneck is CPU throttling from exhausted credits, not disk performance.
+  explain: |
+    Burstable instances fit low average CPU with short peaks. Sustained high CPU belongs on fixed-performance families. Unlimited mode is a remedy for occasional longer bursts, not for all-day load.
+  docs:
+    - label: Unlimited mode concepts
+      url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-unlimited-mode-concepts.html
+- id: perf-compute-q07
+  competency: perf-compute
+  difficulty: 2
+  stem: |
+    A genomics company must run several thousand analysis jobs each night. Each job is packaged as a
+    container, needs 4 vCPUs and 16 GB of memory, and runs for 2 to 5 hours. Jobs can start in any
+    order. The company does not want to manage servers or write its own scheduler.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Invoke one AWS Lambda function per job from an Amazon SQS queue.
+      why: Lambda has a maximum function timeout that is far below a run time of several hours.
+    - text: Run a fixed fleet of Amazon EC2 instances that start the containers from a cron schedule.
+      why: The company would manage servers and build its own scheduling, queuing and retry logic.
+    - text: Create an Amazon EMR cluster and submit each container as a cluster step.
+      why: EMR runs big data frameworks such as Spark and Hadoop. It is not a queue and scheduler for arbitrary container jobs.
+    - text: Submit the jobs to an AWS Batch job queue with a managed compute environment.
+      correct: true
+      why: AWS Batch queues the jobs, provisions the compute they ask for, runs the containers for as long as they need and scales the capacity back down.
+  explain: |
+    Many long-running containerized jobs with no servers to manage and no custom scheduler is the description of AWS Batch.
+  docs:
+    - label: What is AWS Batch?
+      url: https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html
+- id: perf-compute-q08
+  competency: perf-compute
+  difficulty: 2
+  stem: |
+    A hospital runs an imaging application that must process scans inside the hospital's own data
+    center, because the scanners need very low latency and the raw images must stay on site. The IT
+    team wants to use the same AWS APIs and tools that it uses in the Region, and wants AWS to
+    operate the infrastructure.
+
+    Which solution meets these requirements?
+  options:
+    - text: Install AWS Outposts in the hospital's data center and run the application on it.
+      correct: true
+      why: Outposts is AWS-managed infrastructure at the customer site with the same APIs, so processing and data stay on premises.
+    - text: Deploy the application in the AWS Local Zone that is closest to the hospital.
+      why: A Local Zone is an AWS site in a metropolitan area. The images would leave the hospital's data center.
+    - text: Deploy the application in an AWS Wavelength Zone.
+      why: Wavelength Zones sit inside telecom carrier networks to serve mobile devices. They are not in the hospital's data center.
+    - text: Deploy the application in the nearest Region and serve it through Amazon CloudFront.
+      why: CloudFront caches content at edge locations. The processing and the images would still be in the Region.
+  explain: |
+    "Must run in our own data center with AWS APIs" is AWS Outposts. Local Zones and Wavelength Zones are AWS-operated locations outside the customer's premises.
+  docs:
+    - label: What is AWS Outposts?
+      url: https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html
+- id: perf-compute-q09
+  competency: perf-compute
+  difficulty: 2
+  stem: |
+    An online store runs its web front end and its order processing code together on the same
+    Amazon EC2 instances. Order processing takes up to a minute per order. During sales the
+    instances are overloaded, pages time out and orders are lost. The company wants the front end
+    to stay responsive and each part to scale according to its own load.
+
+    Which combination of changes meets these requirements?
+  options:
+    - text: Move order processing to its own Auto Scaling group of worker instances.
+      correct: true
+      why: Separate fleets let the front end and the processing tier add capacity independently, each according to its own load.
+    - text: Replace the instances with a larger instance type of the same family.
+      why: The two parts still share the same instances, so they cannot scale independently and a bigger sale overloads them again.
+    - text: Enable sticky sessions on the load balancer in front of the instances.
+      why: Sticky sessions tie a user to one instance. They add no capacity and make load distribution less even.
+    - text: Have the front end send each order to an Amazon SQS queue that the workers poll.
+      correct: true
+      why: The queue accepts orders immediately and holds them until a worker is free, so bursts neither slow the front end nor lose orders.
+    - text: Place all of the instances in a cluster placement group.
+      why: A cluster placement group lowers network latency between instances. The problem here is shared CPU capacity, not network latency.
+  explain: |
+    Decouple the tiers with a queue and give each tier its own fleet. The front end then scales on requests and the workers scale on the backlog.
+  docs:
+    - label: Scaling policy based on Amazon SQS
+      url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html
+- id: perf-compute-q10
+  competency: perf-compute
+  difficulty: 3
+  stem: |
+    An application tier runs on Amazon EC2 instances in an Auto Scaling group behind an Application
+    Load Balancer. Each request spends most of its time waiting for calls to other services. When
+    traffic rises, response times degrade because every instance can handle only a limited number
+    of concurrent requests, but average CPU utilization stays near 30 percent. Memory use is flat.
+
+    Which metric should the target tracking scaling policy use?
+  options:
+    - text: The request count per target of the load balancer's target group.
+      correct: true
+      why: Requests per instance follow the real load on this tier, so the group adds instances before each one reaches its concurrency limit.
+    - text: The average CPU utilization of the Auto Scaling group, with a target of 50 percent.
+      why: CPU stays near 30 percent while the tier is already overloaded, so a 50 percent target would never trigger a scale-out.
+    - text: Memory utilization published by the CloudWatch agent on the instances.
+      why: Memory use is flat in this workload, so it gives no signal when traffic rises.
+    - text: The number of healthy hosts reported by the target group.
+      why: The healthy host count describes current capacity. It does not rise with demand, so it cannot drive scale-out.
+  explain: |
+    Choose the metric that changes in proportion to the load on the tier. For I/O-bound request handling behind an Application Load Balancer, that is request count per target.
+  docs:
+    - label: Target tracking scaling policies
+      url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html

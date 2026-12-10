@@ -1,0 +1,262 @@
+- id: sec-accounts-q01
+  competency: sec-accounts
+  difficulty: 2
+  stem: |
+    A company has 30 AWS accounts in one organizational unit (OU) of AWS Organizations. A compliance
+    rule states that nobody in these accounts may stop or delete AWS CloudTrail trails. The rule
+    must hold for principals that have the `AdministratorAccess` policy in those accounts and for
+    accounts added to the OU later.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: "Attach an IAM policy that denies the CloudTrail actions to every user and role in each account."
+      why: "An account administrator can detach the policy, and it must be repeated for every new principal and account."
+    - text: "Attach a service control policy to the OU that denies the CloudTrail stop and delete actions."
+      correct: true
+      why: "The SCP limits every principal in the OU's accounts, administrators cannot remove it, and new accounts in the OU inherit it."
+    - text: "Deploy an AWS Config rule to each account that reports trails that are not logging."
+      why: "A Config rule detects the change after it happened. It does not prevent it."
+    - text: "Set a permissions boundary without the CloudTrail actions on every administrator role in each account."
+      why: "An administrator can remove the boundary or create a new role, and it must be maintained per account."
+  explain: |
+    "Nobody in these accounts, including administrators" is the signal for an SCP with a deny, attached to the OU so that new accounts inherit it.
+  docs:
+    - label: Service control policies (SCPs)
+      url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html
+
+- id: sec-accounts-q02
+  competency: sec-accounts
+  difficulty: 3
+  stem: |
+    A security team attaches a service control policy (SCP) to the root of its organization. The
+    SCP denies all actions outside the `eu-west-1` Region. One week later an audit finds Amazon EC2
+    instances that an IAM role launched in `us-east-1` after the SCP was attached. The role belongs
+    to the organization's management account, where a legacy workload runs.
+
+    What should a solutions architect do so that the Region restriction applies to this workload?
+  options:
+    - text: "Attach the same SCP directly to the management account in addition to the organization root."
+      why: "SCPs have no effect on users or roles in the management account, wherever the SCP is attached."
+    - text: "Remove the AdministratorAccess policy from the role, because it overrides the deny in the SCP."
+      why: "No IAM policy overrides an SCP. The SCP simply does not apply to the management account."
+    - text: "Detach the FullAWSAccess SCP from the root so that only the Region restriction remains."
+      why: "Without an allow at every level, member accounts lose all access, and the management account is still not restricted."
+    - text: "Move the workload to a member account, because SCPs do not apply to the management account."
+      correct: true
+      why: "SCPs restrict member accounts only, which is one reason to run no workloads in the management account."
+  explain: |
+    SCPs never affect users or roles in the management account. Keep the management account for organization administration and run workloads in member accounts.
+  docs:
+    - label: Service control policies (SCPs)
+      url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html
+
+- id: sec-accounts-q03
+  competency: sec-accounts
+  difficulty: 2
+  stem: |
+    A company is starting on AWS and expects to create about 20 accounts in the first year. It
+    wants a multi-account environment that follows AWS best practices from the start: a separate
+    account for log archives, preventive and detective guardrails on groups of accounts, and a
+    standard way to provision new accounts that are already compliant.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: "Set up a landing zone with AWS Control Tower and provision accounts through Account Factory."
+      correct: true
+      why: "Control Tower creates the log archive and audit accounts, applies controls to OUs and provisions compliant accounts."
+    - text: "Create an organization in AWS Organizations and write SCPs and AWS Config rules for each OU by hand."
+      why: "This can reach the same result, but the company builds and maintains everything that Control Tower provides ready made."
+    - text: "Enable AWS IAM Identity Center and assign permission sets for all 20 accounts."
+      why: "Identity Center handles sign-in. It provides no guardrails, log archive or account provisioning."
+    - text: "Deploy AWS CloudFormation StackSets that create AWS Config rules in every account."
+      why: "This covers detective checks only and leaves preventive guardrails, log archive and account provisioning to build."
+  explain: |
+    Landing zone, guardrails (controls) and Account Factory are the vocabulary of AWS Control Tower. It orchestrates Organizations, IAM Identity Center, CloudTrail and AWS Config for you.
+  docs:
+    - label: What is AWS Control Tower?
+      url: https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html
+
+- id: sec-accounts-q04
+  competency: sec-accounts
+  difficulty: 2
+  stem: |
+    A company has 25 AWS accounts in AWS Organizations and 600 employees whose identities are
+    managed in Microsoft Entra ID. Employees must sign in once with their existing credentials
+    and then choose an account and a level of access. When an employee is removed from Entra ID,
+    access to all accounts must end.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: "Create an IAM user for each employee in every account and enforce the same password policy."
+      why: "This creates thousands of long-term identities to manage, and removing a person from Entra ID does not remove them."
+    - text: "Create an Amazon Cognito user pool that federates with Entra ID and use it to sign in to the console."
+      why: "Cognito user pools authenticate users of applications. They are not the tool for workforce access to AWS accounts."
+    - text: "Enable AWS IAM Identity Center with Entra ID as the identity source and assign permission sets."
+      correct: true
+      why: "Users sign in once with corporate credentials, and permission sets define access per account from one place."
+    - text: "Create a SAML identity provider and a set of federation roles separately in each of the 25 accounts."
+      why: "This works, but the provider and roles must be created and kept in sync in every account, which is more overhead."
+  explain: |
+    Workforce single sign-on to many accounts is IAM Identity Center with the existing identity provider as the identity source. Do not create IAM users for people who already have a corporate identity.
+  docs:
+    - label: What is IAM Identity Center?
+      url: https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html
+
+- id: sec-accounts-q05
+  competency: sec-accounts
+  difficulty: 2
+  stem: |
+    A company moves Windows file shares to Amazon FSx for Windows File Server. Users must access
+    the shares with their accounts from the on-premises Active Directory forest. The company wants
+    a directory that runs in AWS, keeps serving AWS workloads if the VPN to the data center is
+    down, and requires no patching of domain controllers by the company.
+
+    Which solution meets these requirements?
+  options:
+    - text: "Deploy AD Connector in the VPC and point it to the on-premises domain controllers."
+      why: "AD Connector only proxies requests to on premises, so nothing works when the VPN is down."
+    - text: "Deploy Simple AD in the VPC and create a trust with the on-premises forest."
+      why: "Simple AD does not support trust relationships with other domains."
+    - text: "Install Active Directory domain controllers on Amazon EC2 instances and add them to the forest."
+      why: "This runs in AWS, but the company would have to patch and operate the domain controllers."
+    - text: "Deploy AWS Managed Microsoft AD and create a trust with the on-premises forest."
+      correct: true
+      why: "It is a real Active Directory operated by AWS in the VPC, and a trust lets on-premises users access the shares."
+  explain: |
+    A managed directory in AWS that can trust an on-premises forest is AWS Managed Microsoft AD. AD Connector is a proxy and Simple AD has no trusts.
+  docs:
+    - label: AWS Directory Service options
+      url: https://docs.aws.amazon.com/directoryservice/latest/admin-guide/what_is.html
+
+- id: sec-accounts-q06
+  competency: sec-accounts
+  difficulty: 2
+  stem: |
+    A company wants to offer Amazon WorkSpaces desktops to employees. Employees must sign in with
+    their existing on-premises Active Directory credentials. A company policy forbids storing or
+    replicating directory data in the cloud. An AWS Direct Connect connection to the data center
+    is in place.
+
+    Which directory solution meets these requirements?
+  options:
+    - text: "AD Connector that forwards authentication requests to the on-premises domain controllers."
+      correct: true
+      why: "AD Connector is a proxy. Users keep their credentials and no directory data is stored in AWS."
+    - text: "AWS Managed Microsoft AD with a two-way trust to the on-premises domain."
+      why: "This creates a second directory with its own data in the cloud, which the policy forbids."
+    - text: "Simple AD with user accounts that have the same names as the on-premises accounts."
+      why: "Simple AD is a separate directory in the cloud, so users would get new credentials stored in AWS."
+    - text: "An Amazon Cognito user pool that uses the on-premises directory as a SAML provider."
+      why: "WorkSpaces needs an AWS Directory Service directory. A Cognito user pool cannot register WorkSpaces."
+  explain: |
+    AD Connector redirects directory requests to the existing Active Directory without caching or storing directory data in AWS. It depends on the network link to on premises.
+  docs:
+    - label: AD Connector
+      url: https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_ad_connector.html
+
+- id: sec-accounts-q07
+  competency: sec-accounts
+  difficulty: 2
+  stem: |
+    A company buys a cost-analysis service from a software vendor. The vendor's application runs in
+    the vendor's own AWS account and must read billing data in the company's account. The vendor
+    serves many customers from the same account. The company wants no long-term credentials and
+    wants to be sure that another customer of the vendor cannot cause the vendor to read the
+    company's data.
+
+    Which solution meets these requirements?
+  options:
+    - text: "Create an IAM user with read-only permissions and send the access keys to the vendor over an encrypted channel."
+      why: "Access keys are long-term credentials, which the company wants to avoid."
+    - text: "Create an IAM role that trusts the vendor's account, with no conditions in the trust policy."
+      why: "Without a condition, the vendor can be tricked into assuming the role for another customer (confused deputy)."
+    - text: "Create an IAM role that trusts the vendor's account and requires an external ID in the trust policy."
+      correct: true
+      why: "The role gives temporary credentials, and the external ID ties each assume-role call to this customer."
+    - text: "Add a resource-based policy with the aws:PrincipalOrgID condition for the company's organization."
+      why: "The vendor's account is not in the company's organization, so the condition would never match the vendor."
+  explain: |
+    Third-party access to your account is a cross-account role with an `sts:ExternalId` condition. The external ID addresses the confused deputy problem.
+  docs:
+    - label: Access to AWS accounts owned by third parties
+      url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_third-party.html
+
+- id: sec-accounts-q08
+  competency: sec-accounts
+  difficulty: 3
+  stem: |
+    An application runs on Amazon EC2 in account A with an IAM role that can read a private Amazon
+    S3 bucket in account A. The application must copy objects from that bucket directly into a
+    bucket in account B with one `CopyObject` request per object. No long-term credentials may be
+    used.
+
+    Which solution meets these requirements?
+  options:
+    - text: "Create a role in account B with write access to the destination bucket and have the application assume it for each copy."
+      why: "While it uses the role from account B, the application has only that role's permissions and cannot read the source bucket in account A."
+    - text: "Add a bucket policy in account B that allows the application's role to write, and allow the write in the role's own policy."
+      correct: true
+      why: "With a resource-based policy the role keeps its read access in account A and gains write access in account B for the same request."
+    - text: "Create an IAM user in account B with write access and store its access keys in the application's configuration."
+      why: "Access keys of a user are long-term credentials, and those keys cannot read the source bucket either."
+    - text: "Attach a service control policy to account A that allows s3:PutObject on the destination bucket."
+      why: "An SCP never grants permissions, so the write to account B's bucket stays denied."
+  explain: |
+    A principal that assumes a role gives up its own permissions for that session. When one request needs permissions in both accounts, grant cross-account access with a resource-based policy.
+  docs:
+    - label: Cross-account resource access in IAM
+      url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies-cross-account-resource-access.html
+
+- id: sec-accounts-q09
+  competency: sec-accounts
+  difficulty: 1
+  stem: |
+    A network team owns one VPC in a central account. Application teams in other accounts of the
+    same organization must launch their own Amazon EC2 instances and databases into subnets of
+    that VPC. The network team keeps control of the VPC, its route tables and its network ACLs.
+
+    Which service makes the subnets available to the other accounts?
+  options:
+    - text: "VPC peering between the central VPC and a VPC in each application account."
+      why: "Peering connects separate VPCs. It does not let another account launch resources into the central VPC's subnets."
+    - text: "AWS Resource Access Manager (AWS RAM)."
+      correct: true
+      why: "RAM shares subnets with accounts or OUs, and participants create resources in them while the owner keeps the VPC."
+    - text: "AWS Transit Gateway with an attachment from each application account."
+      why: "A transit gateway routes between VPCs. Each team would still need a VPC of its own."
+    - text: "AWS PrivateLink with an interface endpoint in each application account."
+      why: "PrivateLink exposes one service privately. It does not share subnets."
+  explain: |
+    VPC sharing is done with AWS RAM: the owner account shares subnets, and participant accounts launch their own resources into them.
+  docs:
+    - label: Share your VPC subnets with other accounts
+      url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html
+
+- id: sec-accounts-q10
+  competency: sec-accounts
+  difficulty: 2
+  stem: |
+    Engineers sign in to a development account. A few of them must also manage Amazon EC2
+    instances in a separate production account. A role named `ProdOperator` with the required EC2
+    permissions already exists in the production account. Both accounts are in the same
+    organization, and no SCP restricts AWS STS.
+
+    Which steps are required so that the selected engineers can use the role?
+  options:
+    - text: "In the production account, name the development account or the engineers as principals in the trust policy of ProdOperator."
+      correct: true
+      why: "The trust policy is the resource side of the access. Without it nobody outside the production account can assume the role."
+    - text: "In the development account, allow sts:AssumeRole on the ARN of ProdOperator for the selected engineers."
+      correct: true
+      why: "Cross-account access also needs an identity-based allow in the caller's account, limited here to the selected engineers."
+    - text: "In the production account, create IAM users for the selected engineers and add them to a group."
+      why: "This creates a second set of long-term credentials and is not needed to assume a role."
+    - text: "In the organization, attach an SCP to the production account that allows the EC2 actions."
+      why: "SCPs grant nothing, and no SCP is blocking the access in this scenario."
+    - text: "In AWS RAM, share the production EC2 instances with the development account."
+      why: "RAM shares specific resource types such as subnets. It is not how principals get permissions on EC2 instances."
+  explain: |
+    Cross-account role access has two halves: the role's trust policy in the target account, and permission to call `sts:AssumeRole` in the caller's account.
+  docs:
+    - label: Cross-account access using IAM roles
+      url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_aws-accounts.html

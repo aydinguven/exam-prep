@@ -1,0 +1,45 @@
+- id: cost-network-c01
+  competency: cost-network
+  front: Which data transfer is free, into AWS from the internet or out of AWS to the internet?
+  back: |
+    **Inbound** from the internet is free. **Outbound** to the internet is charged per GB.
+- id: cost-network-c02
+  competency: cost-network
+  front: Two EC2 instances in the same Availability Zone exchange a lot of data. When is that traffic free?
+  back: |
+    When they use **private IP addresses**. Traffic through public or Elastic IP addresses is charged in each direction, even in the same zone.
+- id: cost-network-c03
+  competency: cost-network
+  front: What are the two charges of a NAT gateway, apart from normal data transfer?
+  back: |
+    An **hourly** charge while it exists and a **per-GB data processing** charge for all traffic through it.
+- id: cost-network-c04
+  competency: cost-network
+  front: Which VPC endpoints are free, and for which services?
+  back: |
+    **Gateway endpoints**, for **Amazon S3** and **DynamoDB**. Interface endpoints are charged per hour in each Availability Zone and per GB processed.
+- id: cost-network-c05
+  competency: cost-network
+  front: On-premises servers must reach Amazon S3 privately over Direct Connect. Gateway endpoint or interface endpoint?
+  back: |
+    **Interface endpoint**. A gateway endpoint works only from inside the VPC, not from on premises, from another Region or through a transit gateway.
+- id: cost-network-c06
+  competency: cost-network
+  front: Is data transfer from an S3 bucket to CloudFront charged?
+  back: |
+    **No**. Transfer from AWS origins to CloudFront is free. You pay for what CloudFront sends to viewers, and a price class can limit delivery to the cheaper edge regions.
+- id: cost-network-c07
+  competency: cost-network
+  front: Connectivity to a VPC is needed within days for a small amount of traffic. VPN or Direct Connect?
+  back: |
+    **Site-to-Site VPN**. It is up in minutes and billed per connection hour. Direct Connect takes weeks and bills port hours, which only pays off for large, steady volumes.
+- id: cost-network-c08
+  competency: cost-network
+  front: "VPC peering or Transit Gateway: which has no hourly and no processing charge?"
+  back: |
+    **VPC peering**. You pay only data transfer, and none inside one Availability Zone. Transit Gateway charges per attachment hour and per GB processed.
+- id: cost-network-c09
+  competency: cost-network
+  front: Does AWS Global Accelerator reduce data transfer cost?
+  back: |
+    **No**. It adds a fixed hourly fee and a per-GB premium on top of normal data transfer. It is chosen for latency and failover; CloudFront is the one that cuts origin egress.

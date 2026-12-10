@@ -1,0 +1,53 @@
+- id: sec-iam-c01
+  competency: sec-iam
+  front: An application on an EC2 instance must call DynamoDB. How does it get credentials?
+  back: |
+    An **IAM role** attached through an **instance profile**. The credentials are temporary and rotate automatically. Never store access keys on the instance.
+
+- id: sec-iam-c02
+  competency: sec-iam
+  front: One policy allows an action and another policy that applies to the same request explicitly denies it. What is the result?
+  back: |
+    **Denied.** An explicit deny always wins. Order: explicit deny, then an allow is needed, otherwise implicit deny.
+
+- id: sec-iam-c03
+  competency: sec-iam
+  front: What does a permissions boundary do, and what does it not do?
+  back: |
+    It sets the **maximum** permissions that identity-based policies can give a user or role. It **grants nothing** by itself. Effective permissions are the intersection of the boundary and the identity-based policy.
+
+- id: sec-iam-c04
+  competency: sec-iam
+  front: A principal and an S3 bucket are in the same account. The user has no identity-based policy for S3, but the bucket policy allows the user. Is access allowed?
+  back: |
+    **Yes.** Inside one account an allow in either the identity-based policy or the resource-based policy is enough (with no explicit deny). Across accounts, both sides must allow.
+
+- id: sec-iam-c05
+  competency: sec-iam
+  front: Can an IAM group be the principal in a bucket policy or assume a role?
+  back: |
+    **No.** A group is only a way to attach policies to users. Principals are accounts, users, roles, federated users and services.
+
+- id: sec-iam-c06
+  competency: sec-iam
+  front: What are the two kinds of policy on an IAM role?
+  back: |
+    The **trust policy** (a resource-based policy that says who may assume the role) and the **permissions policies** (what the role may do once assumed).
+
+- id: sec-iam-c07
+  competency: sec-iam
+  front: Which tool finds S3 buckets, IAM roles and KMS keys that are shared with principals outside your account or organization?
+  back: |
+    **IAM Access Analyzer** (external access findings). It also reports unused access and can generate a policy from CloudTrail activity.
+
+- id: sec-iam-c08
+  competency: sec-iam
+  front: What are the best practices for the AWS account root user?
+  back: |
+    Enable **MFA**, do not create (or delete) root **access keys**, and use root only for the tasks that require it. Do daily administration with another identity.
+
+- id: sec-iam-c09
+  competency: sec-iam
+  front: Under the shared responsibility model, who patches the guest operating system on EC2 and who patches the database engine on Amazon RDS?
+  back: |
+    EC2 guest OS: the **customer**. RDS engine and its host: **AWS** (the customer chooses the maintenance window). Data and IAM configuration are always the customer's.

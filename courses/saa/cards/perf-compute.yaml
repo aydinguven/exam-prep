@@ -1,0 +1,45 @@
+- id: perf-compute-c01
+  competency: perf-compute
+  front: A Lambda function is CPU-bound and too slow. Which setting gives it more CPU?
+  back: |
+    **Memory**. Lambda allocates CPU in proportion to the configured memory (128 MB to 10,240 MB). There is no separate CPU setting.
+- id: perf-compute-c02
+  competency: perf-compute
+  front: Which placement group gives the lowest network latency between instances, and what is its limit?
+  back: |
+    **Cluster**. Instances are packed close together in a **single Availability Zone**, so it trades resilience for network performance.
+- id: perf-compute-c03
+  competency: perf-compute
+  front: How many instances can a spread placement group hold?
+  back: |
+    **Seven running instances per Availability Zone** per group. Each instance is on distinct hardware.
+- id: perf-compute-c04
+  competency: perf-compute
+  front: A large Cassandra or HDFS cluster must limit the impact of a rack failure. Which placement group?
+  back: |
+    **Partition**. Each partition has its own racks, with up to seven partitions per Availability Zone and many instances per partition.
+- id: perf-compute-c05
+  competency: perf-compute
+  front: What happens when a T instance in standard mode uses up its CPU credits?
+  back: |
+    It is held to its **baseline** CPU level. In unlimited mode it keeps bursting and you pay for the surplus credits.
+- id: perf-compute-c06
+  competency: perf-compute
+  front: Worker instances process messages from an SQS queue. Which metric should drive Auto Scaling?
+  back: |
+    **Backlog per instance**: the number of visible messages divided by the number of running workers. Worker CPU does not show how many messages are waiting.
+- id: perf-compute-c07
+  competency: perf-compute
+  front: What do tightly coupled HPC nodes that use MPI need besides a cluster placement group?
+  back: |
+    An **Elastic Fabric Adapter (EFA)**. It adds an OS-bypass path for low and consistent latency between nodes.
+- id: perf-compute-c08
+  competency: perf-compute
+  front: An application must run inside the company's own data center and use the same AWS APIs and services. Which option?
+  back: |
+    **AWS Outposts**. Local Zones are AWS sites in a metropolitan area, and Wavelength Zones sit inside a telecom carrier's network.
+- id: perf-compute-c09
+  competency: perf-compute
+  front: Thousands of containerized batch jobs, some running for hours, must be queued and run without managing servers. Which service?
+  back: |
+    **AWS Batch**, with Fargate or EC2 (including Spot) compute environments. Lambda has a maximum timeout, so it does not fit long jobs.

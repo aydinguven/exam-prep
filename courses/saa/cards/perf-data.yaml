@@ -1,0 +1,45 @@
+- id: perf-data-c01
+  competency: perf-data
+  front: Streaming records must be delivered to S3 with no code and the least operational overhead. Which service?
+  back: |
+    **Amazon Data Firehose** (formerly Kinesis Data Firehose). It buffers records and delivers them in near real time.
+- id: perf-data-c02
+  competency: perf-data
+  front: Several applications must read the same stream, and one must reprocess yesterday's records. Which service?
+  back: |
+    **Amazon Kinesis Data Streams**. It keeps records for 24 hours by default (up to 365 days), and each consumer reads at its own position.
+- id: perf-data-c03
+  competency: perf-data
+  front: What does an AWS Glue crawler produce?
+  back: |
+    **Table definitions in the Glue Data Catalog**. It scans a data store such as an S3 prefix and infers the schema. Athena, Redshift Spectrum and EMR use those tables.
+- id: perf-data-c04
+  competency: perf-data
+  front: Athena queries on CSV files in S3 are slow. Which two changes to the data help most?
+  back: |
+    Convert the files to a **columnar format** (Parquet or ORC) and **partition** the data, for example by date. Queries then scan far less data.
+- id: perf-data-c05
+  competency: perf-data
+  front: A company runs Apache Kafka on premises and wants a managed service without changing its producers and consumers. Which service?
+  back: |
+    **Amazon MSK** (Amazon Managed Streaming for Apache Kafka).
+- id: perf-data-c06
+  competency: perf-data
+  front: Analysts may see only certain columns and rows of tables in an S3 data lake. Which service grants that centrally?
+  back: |
+    **AWS Lake Formation**. It grants permissions on Data Catalog databases, tables, columns, rows and cells. Bucket policies work only on buckets and prefixes.
+- id: perf-data-c07
+  competency: perf-data
+  front: Partners must keep sending files over SFTP, and the files must land in S3. Which service?
+  back: |
+    **AWS Transfer Family**. It provides managed SFTP, FTPS, FTP and AS2 endpoints backed by S3 or EFS.
+- id: perf-data-c08
+  competency: perf-data
+  front: An on-premises NFS file server must be copied to S3 over the network, with integrity checks and a schedule. Which service?
+  back: |
+    **AWS DataSync**, with an agent on premises. Storage Gateway is for ongoing hybrid access, not for migration.
+- id: perf-data-c09
+  competency: perf-data
+  front: How do you decide between an online transfer and an offline device?
+  back: |
+    Divide the data size by the usable bandwidth. 100 TB over 100 Mbps takes about 93 days. If that exceeds the deadline, ship a **Snow Family** device; otherwise use DataSync.

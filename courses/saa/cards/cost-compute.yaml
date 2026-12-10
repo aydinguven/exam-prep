@@ -1,0 +1,50 @@
+- id: cost-compute-c01
+  competency: cost-compute
+  front: Which Savings Plan keeps its discount when a workload moves from EC2 to Fargate or Lambda?
+  back: |
+    A **Compute Savings Plan**. It covers EC2 in any family, size, Region, operating system and tenancy, plus Fargate and Lambda.
+    An EC2 Instance Savings Plan is tied to one instance family in one Region.
+- id: cost-compute-c02
+  competency: cost-compute
+  front: "Standard or Convertible Reserved Instance: which can be exchanged, and which can be sold?"
+  back: |
+    **Convertible** can be exchanged for another family, operating system or tenancy, but cannot be sold.
+    **Standard** cannot be exchanged, gives the larger discount, and can be sold in the Reserved Instance Marketplace.
+- id: cost-compute-c03
+  competency: cost-compute
+  front: Which Reserved Instance scope reserves capacity?
+  back: |
+    **Zonal** only: capacity in one Availability Zone, no size flexibility.
+    A **regional** Reserved Instance applies in any Availability Zone of the Region but reserves nothing.
+- id: cost-compute-c04
+  competency: cost-compute
+  front: How much warning does a Spot Instance get before Amazon EC2 interrupts it?
+  back: |
+    A **two-minute** interruption notice. Use Spot only for work that can be interrupted: batch, CI, stateless or queue-driven processing.
+- id: cost-compute-c05
+  competency: cost-compute
+  front: A company owns software licences that are bound to physical cores. Dedicated Hosts or Dedicated Instances?
+  back: |
+    **Dedicated Hosts**. They give visibility of sockets and physical cores and are billed per host.
+    Dedicated Instances only guarantee hardware that is not shared with other customers.
+- id: cost-compute-c06
+  competency: cost-compute
+  front: Capacity must be guaranteed in one Availability Zone for a two-week event, with no long-term commitment. What do you use?
+  back: |
+    An **On-Demand Capacity Reservation**. No term, billed at the On-Demand rate whether used or not, cancel when the event ends.
+- id: cost-compute-c07
+  competency: cost-compute
+  front: Which Spot allocation strategy does AWS recommend, and which carries the highest interruption risk?
+  back: |
+    Recommended: **price-capacity-optimized**. Highest interruption risk: **lowest-price**.
+- id: cost-compute-c08
+  competency: cost-compute
+  front: AWS Budgets or AWS Cost Anomaly Detection?
+  back: |
+    **Budgets**: you set a threshold on actual or forecasted cost or usage and get an alert or an action.
+    **Cost Anomaly Detection**: machine learning finds unusual spend without a threshold from you.
+- id: cost-compute-c09
+  competency: cost-compute
+  front: A new tag was applied to all resources, but Cost Explorer cannot group by it. What is missing?
+  back: |
+    The tag must be **activated as a cost allocation tag** in the Billing console (in the management account of an organization). It can take up to 24 hours to appear.

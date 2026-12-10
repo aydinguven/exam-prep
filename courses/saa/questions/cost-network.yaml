@@ -1,0 +1,246 @@
+- id: cost-network-q01
+  competency: cost-network
+  difficulty: 1
+  stem: |
+    Amazon EC2 instances in private subnets process several terabytes of data each day from an
+    Amazon S3 bucket in the same Region. The route to S3 goes through a NAT gateway, and the NAT
+    gateway data processing charge has become the largest line on the network bill.
+
+    Which change reduces this cost the MOST?
+  options:
+    - text: Create an interface VPC endpoint for Amazon S3.
+      why: It bypasses the NAT gateway, but interface endpoints have hourly and per-GB charges that the gateway endpoint does not have.
+    - text: Add a second NAT gateway and split the traffic between them.
+      why: The same bytes are processed at the same rate, and a second hourly charge is added.
+    - text: Create a gateway VPC endpoint for Amazon S3.
+      correct: true
+      why: S3 traffic then bypasses the NAT gateway, and gateway endpoints have no hourly or data processing charge.
+    - text: Enable S3 Transfer Acceleration on the bucket.
+      why: Transfer Acceleration adds a per-GB fee and still sends the traffic through the NAT gateway.
+  explain: |
+    Private subnets reach S3 and DynamoDB through gateway endpoints at no charge. Sending that traffic through a NAT gateway pays processing on every gigabyte.
+  docs:
+    - label: Gateway endpoints for Amazon S3
+      url: https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
+- id: cost-network-q02
+  competency: cost-network
+  difficulty: 2
+  stem: |
+    A news site serves images and video directly from an Amazon S3 bucket to readers around the
+    world. The same popular files are downloaded millions of times, and data transfer out of S3 is
+    the largest cost of the site.
+
+    Which solution reduces the data transfer cost?
+  options:
+    - text: Serve the files through an Amazon CloudFront distribution with the bucket as its origin.
+      correct: true
+      why: Transfer from S3 to CloudFront is free, and popular files are delivered from edge caches instead of from the bucket each time.
+    - text: Enable S3 Transfer Acceleration and give readers the accelerated endpoint.
+      why: Transfer Acceleration adds a charge per gigabyte and is meant to speed up long-distance transfers, mainly uploads.
+    - text: Replicate the bucket to several Regions with S3 Cross-Region Replication.
+      why: Replication adds storage and inter-Region transfer cost, and readers still download from S3.
+    - text: Put AWS Global Accelerator in front of the bucket.
+      why: Global Accelerator does not cache content and adds a premium per gigabyte.
+  explain: |
+    For public content that is downloaded repeatedly, put CloudFront in front of the origin. Origin-to-CloudFront transfer is free and cached objects never leave the origin again.
+  docs:
+    - label: Understanding data transfer charges
+      url: https://docs.aws.amazon.com/cur/latest/userguide/cur-data-transfers-charges.html
+- id: cost-network-q03
+  competency: cost-network
+  difficulty: 2
+  stem: |
+    A company must connect its office network to a VPC by the end of the week. Administrators will
+    send a few gigabytes of encrypted management traffic per day. The office already has an
+    internet connection.
+
+    Which solution is the MOST cost-effective?
+  options:
+    - text: Order a 1 Gbps AWS Direct Connect dedicated connection.
+      why: Provisioning takes weeks, and the port is billed every hour for a few gigabytes of traffic a day.
+    - text: Order a hosted AWS Direct Connect connection from a partner.
+      why: A hosted connection is smaller, but it still has port charges and cannot be ready by the end of the week.
+    - text: Create a transit gateway and attach the VPC to it as the only change.
+      why: A transit gateway alone does not connect the office and adds attachment and processing charges.
+    - text: Create an AWS Site-to-Site VPN connection to the VPC.
+      correct: true
+      why: It is available within minutes, encrypts the traffic, and costs a connection-hour charge plus the small data transfer.
+  explain: |
+    Low volume and a short deadline point to Site-to-Site VPN. Direct Connect is justified by large steady volumes or a need for consistent network performance.
+  docs:
+    - label: AWS Site-to-Site VPN quotas
+      url: https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html
+- id: cost-network-q04
+  competency: cost-network
+  difficulty: 3
+  stem: |
+    A production application runs in private subnets in three Availability Zones and calls
+    third-party APIs on the internet. All three zones route through one NAT gateway in the first
+    zone. The bill shows large inter-AZ data transfer charges for that traffic, and the application
+    must keep internet access if any single zone fails.
+
+    Which solution meets the requirement with the LEAST operational overhead?
+  options:
+    - text: Launch a NAT instance in each Availability Zone and write a script that fails routes over.
+      why: This removes the cross-zone path, but the team must patch, scale and monitor the instances and the script.
+    - text: Create a NAT gateway in each Availability Zone and route each subnet to the one in its zone.
+      correct: true
+      why: Traffic no longer crosses zones to reach a gateway, and the loss of one zone leaves the other two with a working managed gateway.
+    - text: Move all instances into the Availability Zone that contains the NAT gateway.
+      why: The cross-zone charge disappears, but a failure of that one zone stops the whole application.
+    - text: Create gateway VPC endpoints for Amazon S3 and Amazon DynamoDB in the VPC.
+      why: The traffic goes to third-party internet APIs, which gateway endpoints cannot reach.
+  explain: |
+    A NAT gateway lives in one Availability Zone. Production workloads use one per zone, which removes both the cross-zone transfer to the gateway and the single point of failure.
+  docs:
+    - label: NAT gateway basics
+      url: https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html
+- id: cost-network-q05
+  competency: cost-network
+  difficulty: 2
+  stem: |
+    A company has two VPCs in the same Region with CIDR ranges that do not overlap. Applications in
+    one VPC must call a database in the other over private IP addresses. The company has no plans
+    for more VPCs.
+
+    Which connectivity option has the LOWEST cost?
+  options:
+    - text: Attach both VPCs to an AWS Transit Gateway.
+      why: Each attachment is billed per hour and all traffic pays a processing charge, which two VPCs do not need.
+    - text: Create a VPC peering connection between the two VPCs.
+      correct: true
+      why: A peering connection has no hourly or processing charge; only normal data transfer applies.
+    - text: Create an AWS Site-to-Site VPN connection between the two VPCs.
+      why: A VPN connection is billed per hour and adds encryption overhead and endpoints to manage.
+    - text: Expose the database through an AWS PrivateLink interface endpoint.
+      why: An interface endpoint is billed per hour and per gigabyte and needs a Network Load Balancer in front of the database.
+  explain: |
+    For a small number of VPCs, peering is the cheapest private path because the connection itself is free. Transit Gateway earns its charges when many networks must be connected.
+  docs:
+    - label: What is VPC peering?
+      url: https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html
+- id: cost-network-q06
+  competency: cost-network
+  difficulty: 2
+  stem: |
+    A REST API in Amazon API Gateway returns a store's product list from an AWS Lambda function.
+    Thousands of clients request the same list every minute, and the list changes about every ten
+    minutes. Lambda invocations for this method are the main cost. Every client must still receive
+    a response.
+
+    Which change reduces the cost?
+  options:
+    - text: Set a low throttling limit on the method.
+      why: Throttling lowers invocations by rejecting requests, and every client must still receive a response.
+    - text: Configure provisioned concurrency for the Lambda function.
+      why: Provisioned concurrency removes cold starts and adds a charge; the number of invocations stays the same.
+    - text: Increase the memory setting of the Lambda function.
+      why: More memory raises the price per millisecond and does not reduce how often the function runs.
+    - text: Enable API Gateway caching for the stage with a TTL of a few minutes.
+      correct: true
+      why: Repeated requests are answered from the cache without invoking Lambda, and the short TTL keeps the list fresh enough.
+  explain: |
+    Identical responses requested many times are an API Gateway caching case. The cache has an hourly charge by size, so it pays off when it removes many backend calls.
+  docs:
+    - label: Cache settings for REST APIs in API Gateway
+      url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html
+- id: cost-network-q07
+  competency: cost-network
+  difficulty: 2
+  stem: |
+    A development VPC spans three Availability Zones and has a NAT gateway in each zone. The
+    instances in the private subnets download a few gigabytes of software updates per month. A short
+    loss of internet access is acceptable in this environment, and the instances must stay in
+    private subnets.
+
+    Which change reduces cost with the LEAST operational overhead?
+  options:
+    - text: Keep one NAT gateway and route all private subnets to it.
+      correct: true
+      why: Two hourly charges disappear, the small traffic makes cross-zone transfer negligible, and the service stays managed.
+    - text: Replace the NAT gateways with a NAT instance in each Availability Zone.
+      why: Three instances must be patched and monitored, which is more work than one managed gateway.
+    - text: Delete the NAT gateways and assign public IPv4 addresses to the instances.
+      why: The instances must stay in private subnets, and every public IPv4 address has an hourly charge.
+    - text: Create interface VPC endpoints for all AWS services in each Availability Zone.
+      why: Each endpoint is billed per hour in each zone, and software updates from the internet still need a NAT device.
+  explain: |
+    For low-traffic, non-critical environments the hourly charge of each NAT gateway dominates. One shared gateway is the usual saving when a zone failure is tolerable.
+  docs:
+    - label: Pricing for NAT gateways
+      url: https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html
+- id: cost-network-q08
+  competency: cost-network
+  difficulty: 3
+  stem: |
+    Every night a company copies about 15 TB of results from Amazon EC2 to its data center over an
+    AWS Site-to-Site VPN connection. The copy must finish within 8 hours but often runs longer
+    because throughput varies. Data transfer out is the largest item on the bill, and the nightly
+    copy will continue for years.
+
+    Which solution is the MOST cost-effective?
+  options:
+    - text: Add a second Site-to-Site VPN connection and split the copy across both.
+      why: The data still leaves over the internet at internet transfer rates, and throughput over the internet stays inconsistent.
+    - text: Set up a 10 Gbps AWS Direct Connect connection and send the copy over it.
+      correct: true
+      why: Data transfer out over Direct Connect is charged at a lower rate, and the dedicated link gives consistent throughput for the 8-hour window.
+    - text: Route the copy through AWS Global Accelerator.
+      why: Global Accelerator adds a per-gigabyte premium and is built for user traffic into AWS, not bulk copies to a data center.
+    - text: Export the results to AWS Snowball Edge devices every night.
+      why: Shipping devices takes days, so a nightly copy cannot finish within 8 hours.
+  explain: |
+    Direct Connect has a fixed port charge and a lower per-GB rate for data leaving AWS. With large, permanent, steady volumes the lower rate and the consistent throughput decide for it.
+  docs:
+    - label: What is Direct Connect?
+      url: https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html
+- id: cost-network-q09
+  competency: cost-network
+  difficulty: 2
+  stem: |
+    A company delivers software downloads through Amazon CloudFront. Almost all customers are in
+    North America and Europe. A few customers elsewhere must still be able to download, and slower
+    downloads are acceptable for them. The company wants to lower the CloudFront delivery cost.
+
+    Which change meets these requirements?
+  options:
+    - text: Add a geographic restriction that blocks all other continents.
+      why: This stops the remaining customers from downloading, which the scenario does not allow.
+    - text: Lower the cache TTL so that objects expire sooner.
+      why: Shorter TTLs cause more origin requests and do not reduce what is delivered to viewers.
+    - text: Choose the price class that uses only the lowest-priced edge regions.
+      correct: true
+      why: Delivery from the more expensive edge regions stops, and viewers elsewhere are still served from the remaining edges with higher latency.
+    - text: Enable Origin Shield for the distribution.
+      why: Origin Shield reduces origin load for an additional charge and does not change the delivery price to viewers.
+  explain: |
+    A CloudFront price class trades latency in some parts of the world for a lower delivery price. It does not block anyone; geographic restrictions do.
+  docs:
+    - label: CloudFront distribution settings
+      url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/distribution-web-values-specify.html
+- id: cost-network-q10
+  competency: cost-network
+  difficulty: 1
+  stem: |
+    A solutions architect reviews the data transfer charges of a workload that runs on Amazon EC2
+    in one Region.
+
+    Which types of traffic are free of data transfer charges?
+  options:
+    - text: Data sent from the internet to an EC2 instance.
+      correct: true
+      why: Inbound data transfer from the internet is not charged.
+    - text: Data between two instances in different Availability Zones over private IP addresses.
+      why: Traffic between Availability Zones is charged in each direction, private addresses included.
+    - text: Data between two instances in the same Availability Zone over private IP addresses.
+      correct: true
+      why: Traffic inside one Availability Zone over private addresses is free.
+    - text: Data between two instances in the same Availability Zone over Elastic IP addresses.
+      why: Traffic through public or Elastic IPv4 addresses is charged in each direction, even inside one zone.
+    - text: Data sent from an EC2 instance to an instance in another Region.
+      why: Data leaving a Region for another Region is charged at inter-Region rates.
+  explain: |
+    Free: inbound from the internet, and same-zone traffic over private IP addresses. Charged: cross-zone, cross-Region, out to the internet, and anything through public IP addresses.
+  docs:
+    - label: Understanding data transfer charges
+      url: https://docs.aws.amazon.com/cur/latest/userguide/cur-data-transfers-charges.html

@@ -1,0 +1,259 @@
+- id: sec-encrypt-q01
+  competency: sec-encrypt
+  difficulty: 2
+  stem: |
+    A company stores contracts in an Amazon S3 bucket. The security team requires that the company
+    decides in the key policy which IAM roles can decrypt the objects, that it can disable the key
+    at once during an incident, and that every use of the key is recorded in AWS CloudTrail. The
+    company does not want to generate, store or transmit key material itself.
+
+    Which encryption option meets these requirements?
+  options:
+    - text: "Server-side encryption with Amazon S3 managed keys (SSE-S3)."
+      why: "The company has no key policy to write, cannot disable the key and gets no CloudTrail record of key use."
+    - text: "Server-side encryption with the AWS managed key aws/s3 (SSE-KMS)."
+      why: "Key use is logged, but the key policy of an AWS managed key cannot be edited and the key cannot be disabled."
+    - text: "Server-side encryption with a customer managed AWS KMS key (SSE-KMS)."
+      correct: true
+      why: "The company writes the key policy, can disable the key, and KMS logs each use, while KMS holds the key material."
+    - text: "Server-side encryption with customer-provided keys (SSE-C)."
+      why: "The company would have to generate, store and send the key with every request, which it does not want."
+  explain: |
+    Control over the key policy, the ability to disable the key and an audit trail together mean a customer managed KMS key.
+  docs:
+    - label: Using server-side encryption with AWS KMS keys (SSE-KMS)
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html
+
+- id: sec-encrypt-q02
+  competency: sec-encrypt
+  difficulty: 2
+  stem: |
+    An analytics pipeline writes and reads millions of small objects per hour in an Amazon S3
+    bucket that uses SSE-KMS with a customer managed key. The AWS KMS request charges have become
+    a large part of the bill. Compliance requires that the objects stay encrypted with the same
+    customer managed key.
+
+    Which change reduces the cost with the LEAST effort?
+  options:
+    - text: "Enable an S3 Bucket Key for SSE-KMS on the bucket."
+      correct: true
+      why: "S3 then uses a bucket-level key for new objects instead of calling KMS per object, which cuts KMS requests sharply."
+    - text: "Change the default encryption of the bucket to SSE-S3."
+      why: "This removes the KMS charges but breaks the requirement to keep the customer managed key."
+    - text: "Request a higher AWS KMS request quota for the account."
+      why: "A higher quota prevents throttling. Every request is still charged."
+    - text: "Change the default encryption of the bucket to DSSE-KMS with the same key."
+      why: "Dual-layer encryption still calls KMS and costs more, not less."
+  explain: |
+    S3 Bucket Keys reduce the request traffic from S3 to KMS and with it the KMS cost of SSE-KMS, without changing the key.
+  docs:
+    - label: Reducing the cost of SSE-KMS with Amazon S3 Bucket Keys
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html
+
+- id: sec-encrypt-q03
+  competency: sec-encrypt
+  difficulty: 2
+  stem: |
+    A company runs an Amazon RDS for PostgreSQL DB instance that was created two years ago without
+    encryption. A new policy requires all databases to be encrypted at rest with an AWS KMS key. A
+    short maintenance window is acceptable.
+
+    Which solution meets this requirement?
+  options:
+    - text: "Modify the DB instance, enable storage encryption and apply the change in the maintenance window."
+      why: "Encryption can only be chosen when a DB instance is created. It cannot be enabled by modifying the instance."
+    - text: "Create an encrypted read replica of the DB instance and promote it to a standalone instance."
+      why: "An unencrypted DB instance cannot have an encrypted read replica."
+    - text: "Require TLS for all client connections with a DB parameter group setting."
+      why: "This encrypts data in transit. The stored data stays unencrypted."
+    - text: "Take a snapshot, copy the snapshot with encryption enabled and restore a new DB instance from the copy."
+      correct: true
+      why: "An encrypted copy of the snapshot can be restored as an encrypted instance, which then replaces the original."
+  explain: |
+    RDS encryption is set at creation. For an existing instance: snapshot, encrypted copy of the snapshot, restore, switch the application to the new endpoint.
+  docs:
+    - label: Encrypting Amazon RDS resources
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html
+
+- id: sec-encrypt-q04
+  competency: sec-encrypt
+  difficulty: 2
+  stem: |
+    An application runs in `us-east-1` and `eu-west-1`. It encrypts sensitive attributes on the
+    client side with an AWS KMS key before writing items to an Amazon DynamoDB global table, so
+    items written in one Region are read in the other. Each Region must be able to decrypt all
+    items without calling AWS KMS in the other Region, also when the other Region is unavailable.
+
+    Which solution meets these requirements?
+  options:
+    - text: "Create a customer managed key in each Region and give both keys the same alias."
+      why: "The alias is only a name. The two keys have different key material, so one cannot decrypt the other's ciphertext."
+    - text: "Create a multi-Region primary key in one Region and a replica key in the other Region."
+      correct: true
+      why: "Both keys share key ID and key material, so each Region decrypts locally what the other encrypted."
+    - text: "Use the AWS managed key for DynamoDB, which is available in both Regions."
+      why: "AWS managed keys are always single-Region keys with different key material per Region."
+    - text: "Keep one key in us-east-1 and allow the role in eu-west-1 to call it in the key policy."
+      why: "Decryption in eu-west-1 would depend on a cross-Region call that fails when us-east-1 is unavailable."
+  explain: |
+    Multi-Region keys have the same key ID and key material in several Regions. Use them when ciphertext moves between Regions and must be decrypted locally.
+  docs:
+    - label: Multi-Region keys in AWS KMS
+      url: https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html
+
+- id: sec-encrypt-q05
+  competency: sec-encrypt
+  difficulty: 3
+  stem: |
+    A payment company moves a signing application to AWS. Its regulator requires that the signing
+    keys are kept in hardware security modules that are dedicated to the company and that only
+    the company's own staff can administer key users. The application accesses keys through a
+    PKCS #11 library.
+
+    Which solution meets these requirements?
+  options:
+    - text: "Create an AWS CloudHSM cluster in the company's VPC and use its PKCS #11 client library."
+      correct: true
+      why: "CloudHSM provides single-tenant HSMs where the company manages keys and users, and it supports PKCS #11."
+    - text: "Create a customer managed AWS KMS key with imported key material from the company."
+      why: "The company supplies the material, but it is still held in shared KMS HSMs and used through the KMS API, not PKCS #11."
+    - text: "Create a customer managed AWS KMS key and limit its key policy to the application role."
+      why: "The key policy limits who can use the key. The HSMs are still the multi-tenant fleet of KMS."
+    - text: "Store the signing keys in AWS Secrets Manager, encrypted with a customer managed KMS key."
+      why: "Secrets Manager stores secret values. It is not a hardware security module and offers no PKCS #11 interface."
+  explain: |
+    Dedicated single-tenant HSMs under the customer's control, or a standard interface such as PKCS #11, point to AWS CloudHSM. Everything else is cheaper and easier with KMS.
+  docs:
+    - label: What is AWS CloudHSM?
+      url: https://docs.aws.amazon.com/cloudhsm/latest/userguide/introduction.html
+
+- id: sec-encrypt-q06
+  competency: sec-encrypt
+  difficulty: 2
+  stem: |
+    A website runs behind an Application Load Balancer in `eu-central-1`. The load balancer uses a
+    public certificate for `www.example.com` that AWS Certificate Manager (ACM) issued in
+    `eu-central-1`. The company now adds an Amazon CloudFront distribution in front of the load
+    balancer and wants viewers to reach it over HTTPS at `www.example.com`. The certificate cannot
+    be selected in the distribution settings.
+
+    What should a solutions architect do?
+  options:
+    - text: "Move the Application Load Balancer and its certificate to us-east-1."
+      why: "The origin can be in any Region. Only the certificate that CloudFront presents must be in us-east-1."
+    - text: "Issue a certificate for the domain from AWS Private CA and attach it to the distribution."
+      why: "Browsers on the internet do not trust private certificates, so viewers would get certificate errors."
+    - text: "Request a public ACM certificate for the domain in us-east-1 and attach it to the distribution."
+      correct: true
+      why: "CloudFront uses ACM certificates only from the US East (N. Virginia) Region."
+    - text: "Copy the existing ACM certificate from eu-central-1 to the edge locations with a CloudFront function."
+      why: "ACM certificates cannot be copied between Regions, and CloudFront functions do not handle certificates."
+  explain: |
+    ACM certificates are regional. For a CloudFront alternate domain name, the certificate must be requested or imported in `us-east-1`.
+  docs:
+    - label: Requirements for using SSL/TLS certificates with CloudFront
+      url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html
+
+- id: sec-encrypt-q07
+  competency: sec-encrypt
+  difficulty: 2
+  stem: |
+    A public website on an Application Load Balancer had an outage because its TLS certificate
+    expired. The certificate was bought from a third-party certificate authority and imported
+    into AWS Certificate Manager (ACM). The domain is hosted in Amazon Route 53. The company wants
+    certificate expiry never to need human action again.
+
+    Which solution meets this requirement with the LEAST operational overhead?
+  options:
+    - text: "Keep the imported certificate and create an Amazon EventBridge rule that notifies the team before it expires."
+      why: "ACM does not renew imported certificates, so a person still has to buy and import a new one."
+    - text: "Request a public ACM certificate with DNS validation and attach it to the load balancer."
+      correct: true
+      why: "ACM renews certificates it issued automatically while they are in use and the DNS validation record stays in place."
+    - text: "Request a public ACM certificate with email validation and attach it to the load balancer."
+      why: "With email validation the domain owner must act on an email at renewal, so human action is still needed."
+    - text: "Install a self-signed certificate with a long validity on the targets and use a TCP listener."
+      why: "Browsers do not trust self-signed certificates, so a public website would show errors."
+  explain: |
+    Managed renewal without human action needs a certificate issued by ACM and validated with DNS. Imported certificates are never renewed by ACM.
+  docs:
+    - label: Managed certificate renewal in ACM
+      url: https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html
+
+- id: sec-encrypt-q08
+  competency: sec-encrypt
+  difficulty: 3
+  stem: |
+    A company keeps a golden data volume as an Amazon EBS snapshot in its build account. The
+    snapshot is encrypted with the AWS managed key `aws/ebs`. A second account of the company must
+    create volumes from this snapshot. The data must stay encrypted at rest at all times.
+
+    Which solution meets these requirements?
+  options:
+    - text: "Share the snapshot with the second account, which then decrypts it with its own aws/ebs key."
+      why: "A snapshot encrypted with an AWS managed key cannot be shared, and each account's aws/ebs key is a different key."
+    - text: "Edit the key policy of aws/ebs to allow the second account, then share the snapshot."
+      why: "The key policy of an AWS managed key cannot be edited."
+    - text: "Create an unencrypted copy of the snapshot, share it, and let the second account encrypt its volumes."
+      why: "Encryption cannot be removed by copying a snapshot, and the data would not stay encrypted at all times."
+    - text: "Copy the snapshot with a customer managed key, share the copy and allow the second account in the key policy."
+      correct: true
+      why: "Only snapshots under a customer managed key can be shared, and the other account needs permission to use that key."
+  explain: |
+    To share encrypted snapshots or AMIs across accounts, encrypt them with a customer managed key and share both the snapshot and the key.
+  docs:
+    - label: Share an Amazon EBS snapshot with other AWS accounts
+      url: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modifying-snapshot-permissions.html
+
+- id: sec-encrypt-q09
+  competency: sec-encrypt
+  difficulty: 2
+  stem: |
+    Amazon EC2 instances in several Availability Zones share an Amazon EFS file system that was
+    created without encryption. An audit requires that the data is encrypted at rest and that
+    traffic between the instances and the file system is encrypted in transit.
+
+    Which combination of actions meets these requirements?
+  options:
+    - text: "Enable encryption at rest in the settings of the existing file system."
+      why: "Encryption at rest of an EFS file system is fixed at creation and cannot be changed afterwards."
+    - text: "Create a new EFS file system with encryption at rest enabled and copy the data to it."
+      correct: true
+      why: "A new encrypted file system plus a data copy, for example with AWS DataSync, is the way to encrypt existing EFS data."
+    - text: "Mount the file system on the instances with the EFS mount helper and the TLS option."
+      correct: true
+      why: "The mount helper sets up a TLS tunnel, which encrypts NFS traffic between the instance and EFS."
+    - text: "Restrict the security group of the mount targets to NFS traffic from the instances only."
+      why: "This limits who can connect. It does not encrypt the traffic."
+    - text: "Enable Amazon EBS encryption by default in the Region of the instances."
+      why: "This encrypts new EBS volumes. It has no effect on an EFS file system."
+  explain: |
+    EFS encryption at rest is chosen at creation, so existing data moves to a new encrypted file system. Encryption in transit is a mount option (TLS) and is independent of encryption at rest.
+  docs:
+    - label: Data encryption in Amazon EFS
+      url: https://docs.aws.amazon.com/efs/latest/ug/encryption.html
+
+- id: sec-encrypt-q10
+  competency: sec-encrypt
+  difficulty: 1
+  stem: |
+    A company enables automatic key rotation on a symmetric customer managed AWS KMS key that
+    several applications already use to encrypt data.
+
+    What is the effect of a rotation on the applications and on the data that is already
+    encrypted?
+  options:
+    - text: "The key gets a new key ID, so the applications must be updated to reference the new key."
+      why: "Rotation changes only the key material. Key ID, ARN, aliases and policies stay the same."
+    - text: "AWS KMS re-encrypts all existing data under the new key material in the background."
+      why: "KMS does not re-encrypt anything. It does not even hold the data that services and applications encrypted."
+    - text: "Nothing changes for the applications, and old data is still decrypted with the retained old key material."
+      correct: true
+      why: "KMS keeps previous key material and selects the right version for decryption, under the same key ID."
+    - text: "Existing data can no longer be decrypted unless it was re-encrypted before the rotation."
+      why: "Old key material is kept for as long as the key exists, so earlier ciphertext stays readable."
+  explain: |
+    Automatic rotation creates new key material for the same KMS key. New encryptions use the new material, old ciphertext is decrypted with the old material, and no application change is needed.
+  docs:
+    - label: Rotate AWS KMS keys
+      url: https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html

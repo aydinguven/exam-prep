@@ -1,0 +1,49 @@
+- id: res-dr-c01
+  competency: res-dr
+  front: RPO or RTO? "The business accepts losing at most 10 minutes of orders."
+  back: |
+    **RPO** (recovery point objective), the acceptable data loss measured in time.
+    RTO is how long the workload may be down.
+- id: res-dr-c02
+  competency: res-dr
+  front: Order the four DR strategies from cheapest and slowest to most expensive and fastest.
+  back: |
+    **Backup and restore**, **pilot light**, **warm standby**, **multi-site active-active**.
+- id: res-dr-c03
+  competency: res-dr
+  front: What separates a pilot light from a warm standby?
+  back: |
+    Pilot light. Data is replicated, but the application servers are off and cannot serve requests yet.
+    Warm standby. A complete copy already runs at reduced size and can take traffic at once.
+- id: res-dr-c04
+  competency: res-dr
+  front: What does S3 Replication Time Control add to Cross-Region Replication?
+  back: |
+    A time commitment. **99.9% of objects are replicated within 15 minutes**, with replication metrics and events.
+- id: res-dr-c05
+  competency: res-dr
+  front: A faulty deployment wrote bad data to a DynamoDB table two hours ago. What restores it?
+  back: |
+    **Point-in-time recovery**. Restore to any second of the last 35 days, into a **new table**.
+    Global tables would not help, because they replicate the bad writes.
+- id: res-dr-c06
+  competency: res-dr
+  front: How many Regions accept writes in an Aurora global database?
+  back: |
+    **One**, the primary Region. The secondary Regions (up to 10) are read-only until one is promoted.
+    For writes in every Region use DynamoDB global tables.
+- id: res-dr-c07
+  competency: res-dr
+  front: Backups must not be deletable by anyone, including administrators, until retention ends. Which feature?
+  back: |
+    **AWS Backup Vault Lock** in compliance mode.
+- id: res-dr-c08
+  competency: res-dr
+  front: On-premises servers need DR in AWS with an RPO of seconds and an RTO of minutes, without a running duplicate. Which service?
+  back: |
+    **AWS Elastic Disaster Recovery.** Continuous block-level replication to a low-cost staging area, recovery instances launched on demand.
+- id: res-dr-c09
+  competency: res-dr
+  front: Which S3 feature must be enabled on both buckets before replication can be configured?
+  back: |
+    **Versioning**, on the source and the destination bucket.

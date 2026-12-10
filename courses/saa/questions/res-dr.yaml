@@ -1,0 +1,232 @@
+- id: res-dr-q01
+  competency: res-dr
+  difficulty: 1
+  stem: |
+    A company writes its disaster recovery requirements for an inventory system. After a disaster, the system must be running again within 4 hours, and no more than 15 minutes of transactions may be lost.
+
+    Which statement describes these requirements correctly?
+  options:
+    - text: The RTO is 15 minutes and the RPO is 4 hours.
+      why: This swaps the two terms. Data loss is the recovery point, downtime is the recovery time.
+    - text: The RTO is 4 hours and the RPO is 4 hours.
+      why: The acceptable data loss in the scenario is 15 minutes, which is the RPO.
+    - text: The RTO is 4 hours and the RPO is 15 minutes.
+      correct: true
+      why: RTO is the acceptable downtime (4 hours) and RPO is the acceptable data loss measured in time (15 minutes).
+    - text: The RTO is 15 minutes and the RPO is 15 minutes.
+      why: The acceptable downtime in the scenario is 4 hours, which is the RTO.
+  explain: |
+    RPO is how much data you may lose, RTO is how long you may be down.
+  docs:
+    - label: Disaster recovery options in the cloud
+      url: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html
+
+- id: res-dr-q02
+  competency: res-dr
+  difficulty: 2
+  stem: |
+    An internal reporting application runs on Amazon EC2 instances with an Amazon RDS for MySQL database in one Region. The business accepts an RPO of 24 hours and an RTO of 24 hours if the Region becomes unavailable. The infrastructure is defined in AWS CloudFormation templates.
+
+    Which disaster recovery approach is MOST cost-effective?
+  options:
+    - text: Use AWS Backup to take daily backups and copy them to a second Region. Create the stack there from the templates after a disaster.
+      correct: true
+      why: Daily copies meet the 24-hour RPO, a rebuild from templates fits a 24-hour RTO, and nothing runs in the second Region in the meantime.
+    - text: Create a cross-Region read replica of the database and keep the EC2 instances stopped in the second Region.
+      why: This pilot light meets the objectives but pays for a running replica that a 24-hour RPO and RTO do not need.
+    - text: Run a smaller copy of the whole application in a second Region and scale it out after a disaster.
+      why: A warm standby recovers in minutes, which is far more than required, at a much higher running cost.
+    - text: Run the application at full capacity in two Regions behind Amazon Route 53 latency routing.
+      why: Multi-site active-active is the most expensive strategy and is not justified by objectives of 24 hours.
+  explain: |
+    Pick the cheapest strategy that still meets RPO and RTO. Objectives measured in many hours point to backup and restore.
+  docs:
+    - label: Disaster recovery options in the cloud
+      url: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html
+
+- id: res-dr-q03
+  competency: res-dr
+  difficulty: 3
+  stem: |
+    A booking application runs on Amazon EC2 instances in an Auto Scaling group with an Amazon Aurora MySQL database. The company needs a disaster recovery design in a second Region with an RPO of 5 minutes and an RTO of 1 hour. Management wants the LOWEST possible cost in the second Region while both objectives are met.
+
+    Which design should a solutions architect recommend?
+  options:
+    - text: Copy nightly Aurora snapshots and AMIs to the second Region and deploy the whole stack there after a disaster.
+      why: Nightly snapshots can lose up to a day of data, which fails the 5-minute RPO.
+    - text: Add a secondary Region to an Aurora global database. Keep AMIs and an Auto Scaling group with zero instances there, and scale it out in a disaster.
+      correct: true
+      why: Continuous replication meets the RPO, and starting the prepared application tier fits within an hour. No application servers run before that.
+    - text: Add a secondary Region to an Aurora global database and run a small Auto Scaling group there behind a load balancer at all times.
+      why: This warm standby meets both objectives but pays for application servers that an RTO of 1 hour does not require.
+    - text: Run the full application in both Regions with Amazon Route 53 weighted routing and an Aurora global database.
+      why: Full capacity in two Regions meets the objectives at the highest cost of all options.
+  explain: |
+    Pilot light and warm standby both replicate data continuously. If the RTO leaves time to start the application tier, the pilot light is cheaper.
+  docs:
+    - label: Disaster recovery options in the cloud
+      url: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html
+
+- id: res-dr-q04
+  competency: res-dr
+  difficulty: 2
+  stem: |
+    A company runs its customer database on an Amazon Aurora PostgreSQL cluster with replicas in three Availability Zones. A new policy requires that the database survives the loss of the whole Region with an RPO of a few seconds and an RTO of a few minutes.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Copy an Aurora snapshot to a second Region every hour with a scheduled AWS Lambda function.
+      why: Hourly snapshots can lose up to an hour of data, and restoring a snapshot takes longer than a few minutes.
+    - text: Add more Aurora Replicas and spread them over all Availability Zones of the Region.
+      why: All replicas of a cluster are in the same Region and are lost together with it.
+    - text: Run an AWS DMS task with ongoing replication to a second Aurora cluster in another Region.
+      why: This can work but adds a replication instance and tasks to operate and monitor, which Aurora can do natively.
+    - text: Convert the cluster to an Aurora global database with a secondary cluster in a second Region.
+      correct: true
+      why: Aurora replicates at the storage layer to the secondary Region with lag typically in seconds, and the secondary can be promoted in minutes.
+  explain: |
+    Cross-Region disaster recovery for Aurora with small RPO and RTO is Aurora Global Database. Replicas inside one cluster protect against an Availability Zone failure only.
+  docs:
+    - label: Using Amazon Aurora Global Database
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html
+
+- id: res-dr-q05
+  competency: res-dr
+  difficulty: 2
+  stem: |
+    A financial company stores trade confirmations in an Amazon S3 bucket. An auditor requires that new objects are copied to a bucket in another Region within 15 minutes, and that the company can monitor and prove how long replication takes.
+
+    Which solution meets these requirements?
+  options:
+    - text: Configure S3 Cross-Region Replication with S3 Replication Time Control.
+      correct: true
+      why: Replication Time Control adds the 15-minute commitment and the replication metrics and events to prove it.
+    - text: Configure S3 Cross-Region Replication with the default settings.
+      why: Standard replication is asynchronous without a time commitment, so the 15-minute requirement is not guaranteed.
+    - text: Enable S3 Transfer Acceleration on both buckets.
+      why: Transfer Acceleration speeds up client transfers to a bucket. It does not copy objects between buckets.
+    - text: Invoke an AWS Lambda function from S3 Event Notifications to copy each new object.
+      why: Custom copy code gives no replication time commitment and no built-in metrics to prove the 15 minutes.
+  explain: |
+    Cross-Region Replication alone has no deadline. S3 Replication Time Control replicates 99.9% of objects within 15 minutes and publishes metrics.
+  docs:
+    - label: S3 Replication Time Control
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html
+
+- id: res-dr-q06
+  competency: res-dr
+  difficulty: 2
+  stem: |
+    A game stores player profiles in an Amazon DynamoDB global table with replicas in two Regions. A faulty release ran for three hours and overwrote attributes in thousands of items. The team needs the data as it was just before the release.
+
+    Which feature allows this recovery with the LEAST effort?
+  options:
+    - text: Fail over the application to the replica table in the second Region.
+      why: Global tables replicate every write, so the replica contains the same overwritten items.
+    - text: Restore the weekly on-demand backup of the table.
+      why: A weekly backup can be several days old, so the profile changes made before the release would be lost.
+    - text: Restore the table to the time before the release with point-in-time recovery.
+      correct: true
+      why: Point-in-time recovery restores a new table to any second within the recovery period, here just before the release.
+    - text: Read the change records from DynamoDB Streams and reverse each write.
+      why: Stream records are kept for only 24 hours and would need custom code to undo thousands of writes.
+  explain: |
+    Replication protects against the loss of a location, not against bad writes. Undoing bad writes needs point-in-time recovery or a backup.
+  docs:
+    - label: Point-in-time recovery for DynamoDB
+      url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html
+
+- id: res-dr-q07
+  competency: res-dr
+  difficulty: 2
+  stem: |
+    A company runs 60 physical and VMware servers in its own data centre and has no second site. It wants to use AWS for disaster recovery with an RPO of seconds and an RTO of minutes. Outside of a disaster and regular drills the cost in AWS must stay low, and drills must not interrupt production.
+
+    Which solution meets these requirements?
+  options:
+    - text: Back up the servers every night to Amazon S3 through AWS Storage Gateway and restore them to Amazon EC2 in a disaster.
+      why: Nightly backups give an RPO of up to a day, and rebuilding 60 servers from backups takes far longer than minutes.
+    - text: Replicate the servers with AWS Elastic Disaster Recovery and launch recovery instances for drills and in a disaster.
+      correct: true
+      why: Continuous block-level replication to a low-cost staging area gives an RPO of seconds, and instances launch in minutes without touching the source servers.
+    - text: Migrate the servers with AWS Application Migration Service and shut down the data centre.
+      why: This is a one-time migration to AWS. It does not provide a recovery site for the data centre workload.
+    - text: Run a duplicate of every server on Amazon EC2 and synchronise the data with AWS DataSync.
+      why: A full running duplicate is expensive all the time, and scheduled file synchronisation does not give an RPO of seconds.
+  explain: |
+    Whole servers, RPO of seconds, RTO of minutes, low standby cost: AWS Elastic Disaster Recovery.
+  docs:
+    - label: What is AWS Elastic Disaster Recovery?
+      url: https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html
+
+- id: res-dr-q08
+  competency: res-dr
+  difficulty: 2
+  stem: |
+    A company uses Amazon EBS volumes, Amazon RDS databases, Amazon EFS file systems and Amazon DynamoDB tables. After a ransomware exercise, the security team requires one backup policy for all of these resources, a copy of every backup in a second Region, and backups that nobody can delete before the end of a one-year retention period, including administrators.
+
+    Which combination of actions meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Create an AWS Backup plan that selects the resources by tag and has a copy rule to a vault in a second Region.
+      correct: true
+      why: One backup plan covers all four services, and the copy rule places each recovery point in the second Region.
+    - text: Create Amazon Data Lifecycle Manager policies with cross-Region copy for all resources.
+      why: Data Lifecycle Manager handles EBS snapshots and AMIs. It does not back up RDS, EFS or DynamoDB.
+    - text: Attach an IAM policy that denies backup deletion to every user and role.
+      why: An administrator can detach or change an IAM policy, so the backups are not protected from administrators.
+    - text: Enable AWS Backup Vault Lock in compliance mode on the backup vaults with a one-year minimum retention.
+      correct: true
+      why: After the grace time a compliance-mode lock cannot be removed, and recovery points cannot be deleted before their retention ends.
+    - text: Export all backups to an Amazon S3 bucket and enable S3 Versioning on it.
+      why: Exports need custom jobs for each service, and versioning alone does not stop an administrator from deleting versions.
+  explain: |
+    AWS Backup centralises policy and cross-Region copies across services. Vault Lock in compliance mode makes the recovery points immutable.
+  docs:
+    - label: AWS Backup Vault Lock
+      url: https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html
+
+- id: res-dr-q09
+  competency: res-dr
+  difficulty: 3
+  stem: |
+    A company runs an Amazon RDS for PostgreSQL Multi-AZ DB instance. A compliance rule now requires that the database can be recovered in a second Region with at most a few minutes of data loss. An RTO of several hours is acceptable. Nothing in the second Region needs to serve queries before a disaster.
+
+    Which solution is MOST cost-effective?
+  options:
+    - text: Create a cross-Region read replica and promote it in a disaster.
+      why: This meets the objectives, but a running replica instance costs more than stored backups, and nothing has to serve queries or recover fast.
+    - text: Copy a manual DB snapshot to the second Region once a day.
+      why: A daily snapshot can lose up to 24 hours of data, which fails the RPO of a few minutes.
+    - text: Add a second standby by converting the deployment to a Multi-AZ DB cluster.
+      why: All instances of a Multi-AZ deployment are in one Region, so the database is still lost with the Region.
+    - text: Enable cross-Region automated backup replication and restore to a point in time in a disaster.
+      correct: true
+      why: Snapshots and transaction logs are replicated, so a recent point in time can be restored in the second Region, and only storage is paid for until then.
+  explain: |
+    RDS across Regions: replicated automated backups are the cheapest and need a restore, a read replica is faster and costs a running instance. Let the RTO decide.
+  docs:
+    - label: Replicating automated backups to another AWS Region
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReplicateBackups.html
+
+- id: res-dr-q10
+  competency: res-dr
+  difficulty: 2
+  stem: |
+    A ticketing platform will run active-active in two Regions. Users are routed to the nearest Region, and the application in each Region must write to a database in its own Region. If one Region fails, the other must continue with no database promotion step. The data model is key-value.
+
+    Which database solution meets these requirements?
+  options:
+    - text: An Amazon Aurora global database with a secondary cluster in the second Region.
+      why: Only the primary Region accepts writes, and the secondary must be promoted when the primary Region fails.
+    - text: An Amazon DynamoDB global table with a replica in each Region.
+      correct: true
+      why: Every replica of a global table accepts reads and writes, so each Region writes locally and no promotion is needed.
+    - text: An Amazon RDS for MySQL DB instance with a cross-Region read replica.
+      why: The replica is read-only until it is promoted manually, so the second Region cannot write locally.
+    - text: An Amazon DynamoDB table with point-in-time recovery and backups copied to the second Region.
+      why: Backups allow a restore after a failure. They do not give the second Region a live table to write to.
+  explain: |
+    Multi-Region writes with no failover step are DynamoDB global tables. Aurora Global Database and cross-Region read replicas have a single writer.
+  docs:
+    - label: DynamoDB global tables
+      url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html
