@@ -6,13 +6,15 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { assembleLab, computeLabHash, loadCourse, loadCourses, renderCoreLab, ROOT } from '../scripts/courses.mjs';
+import { assembleLab, computeLabHash, loadCourse, loadCourses, loadLabCourses, renderCoreLab, ROOT } from '../scripts/courses.mjs';
 import { courseOfRequest } from '../scripts/lab-bridge.mjs';
 import { nodeStateScript, parseNodeState } from '../scripts/lab-ops.mjs';
 import { findPublicKey, identityArgs } from '../scripts/lab-provision.mjs';
 import { spawnSync } from 'node:child_process';
 
-const courses = loadCourses();
+// Names on cp1, VM ids and ssh keys exist only for courses with a lab.
+const courses = loadLabCourses();
+const everyCourse = loadCourses();
 const hasBash = spawnSync('bash', ['-c', 'command -v sha256sum >/dev/null && echo ok'], { encoding: 'utf8' }).stdout?.trim() === 'ok';
 
 /** Every file under dir (relative paths), skipping the named folders. */
@@ -33,7 +35,7 @@ function files(dir, skip = []) {
 describe('the core belongs to no course', () => {
   it('names no course in src, scripts, lab or tests', () => {
     // A course's command or code as a whole word, in any case: abc, ABC1, "abc-lab", /opt/abc.
-    const names = courses.flatMap((c) => [c.id, c.cmd]).map((n) => n.replace(/[^a-z0-9]/g, ''));
+    const names = everyCourse.flatMap((c) => [c.id, c.cmd]).filter(Boolean).map((n) => n.replace(/[^a-z0-9]/g, ''));
     const re = new RegExp(`(^|[^a-z0-9])(${[...new Set(names)].join('|')})(1d?)?([^a-z0-9]|$)`, 'i');
     for (const dir of ['src', 'scripts', 'lab', 'tests']) {
       for (const f of files(join(ROOT, dir))) {
@@ -51,6 +53,10 @@ describe('the core belongs to no course', () => {
     assert.throws(() => courseOfRequest({ url: '/?course=..%2F..' }, ROOT), /Unknown course/);
     assert.throws(() => courseOfRequest({ url: '/' }, ROOT), /Unknown course/);
     assert.equal(courseOfRequest({ url: `/?course=${courses[0].id}` }, ROOT).id, courses[0].id);
+    // The dev server only talks to lab machines: a course without a lab gets no answer from it.
+    for (const c of everyCourse.filter((x) => !x.hasLab)) {
+      assert.throws(() => courseOfRequest({ url: `/?course=${c.id}` }, ROOT), /has no lab/);
+    }
   });
 });
 

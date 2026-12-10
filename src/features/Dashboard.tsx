@@ -1,9 +1,9 @@
-import { labNoun } from '../course';
+import { examItems, hasLab, labNoun } from '../course';
 import { Link } from 'react-router-dom';
 import { EXAM, EXAM_DOMAINS } from '../content/curriculum';
-import { cards, exams, lessons, tasks } from '../content';
+import { cards, exams, lessons, questions, tasks } from '../content';
 import { Bar, DomainTag, PageHeader, formatDate } from '../components/ui';
-import { domainReadiness, overallReadiness, taskStatus } from '../lib/scoring';
+import { domainReadiness, overallReadiness, questionStatus, taskStatus } from '../lib/scoring';
 import { isDue } from '../lib/srs';
 import { buildPlan } from '../lib/plan';
 import { todayISO, useProgress } from '../lib/store';
@@ -24,6 +24,18 @@ export function Dashboard() {
     .flatMap(({ d }) => tasks.filter((t) => t.domain === d.id && taskStatus(p.tasks[t.id]) !== 'passed'))
     .slice(0, 5);
 
+  // Next questions: the topics with open questions, from the same domains.
+  const nextTopics = gap
+    .flatMap(({ d }) =>
+      d.competencies.map((c) => ({
+        c,
+        d,
+        open: questions.filter((q) => q.competency === c.id && questionStatus(p.questions[q.id]) !== 'passed').length,
+      })),
+    )
+    .filter((x) => x.open > 0)
+    .slice(0, Math.max(0, 5 - nextTasks.length));
+
   const foundationsLeft = lessons.filter((l) => l.domain === 'foundations' && !p.lessons[l.id]);
   const lastExam = exams
     .flatMap((e) => (p.exams[e.id] ?? []).map((a) => ({ e, a })))
@@ -33,7 +45,7 @@ export function Dashboard() {
     <>
       <PageHeader
         title="Dashboard"
-        sub={`The exam: ${EXAM.tasksRange} hands-on tasks, ${EXAM.minutes} minutes, ${EXAM.passMark}% to pass.`}
+        sub={`The exam: ${EXAM.tasksRange} ${examItems}, ${EXAM.minutes} minutes, ${EXAM.passMark}% to pass.`}
       />
 
       {!p.settings.examDate && (
@@ -51,8 +63,9 @@ export function Dashboard() {
           </div>
           <Bar value={overall} tone={overall >= 0.8 ? 'good' : overall >= 0.5 ? 'warn' : undefined} />
           <p className="muted small">
-            Share of practice passed, weighted like the exam. It measures what you have proven on your {labNoun}, not a
-            predicted score. Aim for 80% or more before exam day.
+            Share of practice passed, weighted like the exam. It measures{' '}
+            {hasLab ? `what you have proven on your ${labNoun}` : 'the practice questions you answered right at the last try'}, not
+            a predicted score. Aim for 80% or more before exam day.
           </p>
           {lastExam && (
             <p>
@@ -69,10 +82,12 @@ export function Dashboard() {
               {domains.map(({ d, r }) => (
                 <tr key={d.id}>
                   <td>
-                    <Link to={`/tasks?domain=${d.id}`}>{d.short}</Link>
+                    <Link to={r.tasksTotal > 0 || !r.questionsTotal ? `/tasks?domain=${d.id}` : `/questions?topic=${d.id}`}>{d.short}</Link>
                     <div className="muted small">
-                      {d.weight}% of exam · {r.tasksPassed}/{r.tasksTotal} tasks · {r.lessonsDone}/{r.lessonsTotal}{' '}
-                      lessons
+                      {d.weight}% of exam
+                      {(r.tasksTotal > 0 || !r.questionsTotal) && ` · ${r.tasksPassed}/${r.tasksTotal} tasks`}
+                      {r.questionsTotal > 0 && ` · ${r.questionsRight}/${r.questionsTotal} questions`} · {r.lessonsDone}/
+                      {r.lessonsTotal} lessons
                     </div>
                   </td>
                   <td className="bar-cell">
@@ -102,7 +117,9 @@ export function Dashboard() {
             <p className="muted">
               {p.settings.examDate
                 ? 'Nothing scheduled for today.'
-                : 'No plan yet. Start with the lab setup and the first lessons.'}{' '}
+                : hasLab
+                  ? 'No plan yet. Start with the lab setup and the first lessons.'
+                  : 'No plan yet. Start with the first lessons.'}{' '}
               <Link to="/plan">Open the study plan</Link>
             </p>
           )}
@@ -128,7 +145,15 @@ export function Dashboard() {
                 <DomainTag id={t.domain} />
               </li>
             ))}
-            {nextTasks.length === 0 && due === 0 && foundationsLeft.length === 0 && (
+            {nextTopics.map(({ c, d, open }) => (
+              <li key={c.id}>
+                <Link to={`/questions?topic=${c.id}`}>
+                  {open} question{open === 1 ? '' : 's'}: {c.title}
+                </Link>
+                <DomainTag id={d.id} />
+              </li>
+            ))}
+            {nextTasks.length === 0 && nextTopics.length === 0 && due === 0 && foundationsLeft.length === 0 && (
               <li className="muted">Everything is passed. Sit a mock exam.</li>
             )}
           </ul>

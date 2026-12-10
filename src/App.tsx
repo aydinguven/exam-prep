@@ -1,6 +1,6 @@
 import { NavLink, Route, Routes } from 'react-router-dom';
-import { cards } from './content';
-import { course, courses, examBasis, leaveCourse, switchCourse } from './course';
+import { cards, questions, tasks } from './content';
+import { course, courses, examBasis, hasLab, leaveCourse, switchCourse } from './course';
 import { isDue } from './lib/srs';
 import { useProgress } from './lib/store';
 import { daysBetween } from './lib/plan';
@@ -12,6 +12,7 @@ import { TaskList } from './features/TaskList';
 import { TaskPage } from './features/TaskPage';
 import { CardsPage } from './features/CardsPage';
 import { ExamList, ExamPage } from './features/Exams';
+import { QuestionsPage } from './features/Questions';
 import { GuidePage } from './features/GuidePage';
 import { SettingsPage } from './features/SettingsPage';
 import { DocsPage } from './features/DocsPage';
@@ -50,7 +51,8 @@ export function App() {
         </NavLink>
         <NavLink to="/plan">Study plan</NavLink>
         <NavLink to="/learn">Lessons</NavLink>
-        <NavLink to="/tasks">Tasks</NavLink>
+        {(hasLab || tasks.length > 0) && <NavLink to="/tasks">Tasks</NavLink>}
+        {questions.length > 0 && <NavLink to="/questions">Questions</NavLink>}
         <NavLink to="/cards">
           Speed cards {due > 0 && <span className="badge">{due}</span>}
         </NavLink>
@@ -62,9 +64,9 @@ export function App() {
             {g.label}
           </NavLink>
         ))}
-        <TerminalNavButton />
+        {hasLab && <TerminalNavButton />}
         <NavLink to="/settings">Settings</NavLink>
-        <LabPowerNav />
+        {hasLab && <LabPowerNav />}
         {daysLeft !== null && (
           <div className="countdown">
             <strong>{daysLeft < 0 ? 0 : daysLeft}</strong>
@@ -80,6 +82,7 @@ export function App() {
           <Route path="/learn/:id" element={<LessonPage />} />
           <Route path="/tasks" element={<TaskList />} />
           <Route path="/tasks/:id" element={<TaskPage />} />
+          <Route path="/questions" element={<QuestionsPage />} />
           <Route path="/cards" element={<CardsPage />} />
           <Route path="/exams" element={<ExamList />} />
           <Route path="/exams/:id" element={<ExamPage />} />
@@ -89,7 +92,7 @@ export function App() {
           <Route path="*" element={<p>Page not found.</p>} />
         </Routes>
       </main>
-      <TerminalDock />
+      {hasLab && <TerminalDock />}
     </div>
   );
 }

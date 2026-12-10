@@ -3,7 +3,7 @@
 //
 // The course is the first part of the address (#/<course>/tasks) and is fixed for the life of the
 // page: content and progress are loaded once for it. Switching course reloads the page.
-import type { CourseManifest } from './content/types';
+import type { ActiveCourse, CourseManifest } from './content/types';
 
 const manifests = import.meta.glob('../courses/*/course.json', { eager: true, import: 'default' }) as Record<
   string,
@@ -53,8 +53,18 @@ const resolved = resolve();
 /** False when the address names no course: the app then shows the list of courses instead. */
 export const hasCourse = resolved !== null;
 
+const manifest: CourseManifest = resolved ?? courses[0];
+
+/** False for a course of lessons, cards and questions only: no lab machines, no tasks, no terminal. */
+export const hasLab = manifest.lab !== false;
+
 /** The active course. Only meaningful when hasCourse is true. */
-export const course: CourseManifest = resolved ?? courses[0];
+export const course: ActiveCourse = {
+  ...manifest,
+  cli: manifest.cli ?? { cmd: '', code: '', remoteLabDir: '', examTaskPrefix: '', sshKeys: [] },
+  lab: manifest.lab || { ipCp1: '', ipW1: '', ipW2: '', idTemplate: '', idCp1: '', idW1: '', idW2: '' },
+  clusterGuide: manifest.clusterGuide ?? '',
+};
 
 /** What the exam is based on, as shown under the course name. */
 export const examBasis = (c: CourseManifest) => c.exam.basis ?? `Kubernetes v${c.exam.k8sVersion}`;
@@ -69,8 +79,11 @@ export const defaultOsKey = osVariants[0]?.key ?? '';
 export const osUser = course.lab.os?.user ?? 'ubuntu';
 
 /** What the three VMs are together: a Kubernetes cluster, or just machines. */
-export const hasCluster = course.kubernetes !== false;
+export const hasCluster = hasLab && course.kubernetes !== false;
 export const labNoun = hasCluster ? 'cluster' : 'lab';
+
+/** What the exam is made of: "hands-on tasks", or what the course says. */
+export const examItems = course.exam.itemsLabel ?? 'hands-on tasks';
 
 /** Command on cp1 and the tag of its result lines (`<CODE>1 <task> 101`). */
 export const cmd = course.cli.cmd;

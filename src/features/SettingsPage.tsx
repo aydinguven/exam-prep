@@ -1,26 +1,16 @@
 import { useRef, useState } from 'react';
-import { cmd, course, labNoun, osUser } from '../course';
+import { cmd, course, hasLab, labNoun, osUser } from '../course';
 import { LabLog, useLabRunner } from '../components/LabRunner';
 import { PageHeader } from '../components/ui';
 import { useLabBridge } from '../lib/labClient';
 import { exportProgress, importProgress, resetProgress, todayISO, update, useProgress } from '../lib/store';
 
-export function SettingsPage() {
+/** The cp1 ssh target and the lab folder's sync state. Only for a course with a lab. */
+function LabConnection() {
   const p = useProgress();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [message, setMessage] = useState('');
   const [remoteHash, setRemoteHash] = useState<string | null>(null);
   const bridge = useLabBridge();
   const runner = useLabRunner(bridge.host);
-
-  const download = () => {
-    const blob = new Blob([exportProgress()], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${course.id}-progress-${todayISO()}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
 
   const checkSync = async () => {
     const res = await runner.run('hash');
@@ -37,6 +27,79 @@ export function SettingsPage() {
 
   const hashMatch =
     remoteHash && bridge.localHash ? remoteHash === bridge.localHash : null;
+
+  return (
+    <section className="card">
+      <h2>Lab connection (optional)</h2>
+      <p className="muted">
+        Set your <code>cp1</code> SSH target to run <code>{cmd}</code> commands and sync <code>lab/</code> straight from
+        task and exam pages. Requires passwordless SSH keys and passwordless <code>sudo</code> on <code>cp1</code>.
+      </p>
+      <div className="filters">
+        <label>
+          cp1 SSH host
+          <input
+            type="text"
+            value={p.settings.labHost}
+            placeholder={`${osUser}@${course.lab.ipCp1}`}
+            onChange={(e) => {
+              setRemoteHash(null);
+              update((d) => void (d.settings.labHost = e.target.value));
+            }}
+          />
+        </label>
+      </div>
+      {bridge.available ? (
+        <>
+          <div className="actions">
+            <button type="button" disabled={!bridge.host || runner.busy} onClick={() => runner.run('doctor')}>
+              {runner.activeAction === 'doctor' ? 'Checking...' : `Check ${labNoun} (${cmd} doctor)`}
+            </button>
+            <button type="button" disabled={!bridge.host || runner.busy} onClick={checkSync}>
+              {runner.activeAction === 'hash' ? 'Checking...' : 'Check sync status'}
+            </button>
+            <button type="button" className="primary" disabled={!bridge.host || runner.busy} onClick={syncLab}>
+              {runner.activeAction === 'sync' ? 'Syncing...' : 'Sync lab to cp1'}
+            </button>
+            {bridge.localHash && (
+              <span className="muted small">
+                Local: <code>{bridge.localHash}</code>
+                {remoteHash && (
+                  <>
+                    {' · '}Remote: <code>{remoteHash}</code>{' '}
+                    <span className={`status-pill ${hashMatch ? 'good' : 'warn'}`}>
+                      {hashMatch ? 'In sync' : 'Out of sync'}
+                    </span>
+                  </>
+                )}
+              </span>
+            )}
+          </div>
+          <LabLog output={runner.output} status={runner.status} onClear={runner.clear} />
+        </>
+      ) : (
+        <p className="muted small">
+          Direct SSH actions are active when running the local dev server (<code>npm run dev</code>). In static
+          builds, copy commands from each task page as usual.
+        </p>
+      )}
+    </section>
+  );
+}
+
+export function SettingsPage() {
+  const p = useProgress();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState('');
+
+  const download = () => {
+    const blob = new Blob([exportProgress()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${course.id}-progress-${todayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
 
   return (
     <>
@@ -65,61 +128,7 @@ export function SettingsPage() {
         <p className="muted small">The study plan is spread between these two dates.</p>
       </section>
 
-      <section className="card">
-        <h2>Lab connection (optional)</h2>
-        <p className="muted">
-          Set your <code>cp1</code> SSH target to run <code>{cmd}</code> commands and sync <code>lab/</code> straight from
-          task and exam pages. Requires passwordless SSH keys and passwordless <code>sudo</code> on <code>cp1</code>.
-        </p>
-        <div className="filters">
-          <label>
-            cp1 SSH host
-            <input
-              type="text"
-              value={p.settings.labHost}
-              placeholder={`${osUser}@${course.lab.ipCp1}`}
-              onChange={(e) => {
-                setRemoteHash(null);
-                update((d) => void (d.settings.labHost = e.target.value));
-              }}
-            />
-          </label>
-        </div>
-        {bridge.available ? (
-          <>
-            <div className="actions">
-              <button type="button" disabled={!bridge.host || runner.busy} onClick={() => runner.run('doctor')}>
-                {runner.activeAction === 'doctor' ? 'Checking...' : `Check ${labNoun} (${cmd} doctor)`}
-              </button>
-              <button type="button" disabled={!bridge.host || runner.busy} onClick={checkSync}>
-                {runner.activeAction === 'hash' ? 'Checking...' : 'Check sync status'}
-              </button>
-              <button type="button" className="primary" disabled={!bridge.host || runner.busy} onClick={syncLab}>
-                {runner.activeAction === 'sync' ? 'Syncing...' : 'Sync lab to cp1'}
-              </button>
-              {bridge.localHash && (
-                <span className="muted small">
-                  Local: <code>{bridge.localHash}</code>
-                  {remoteHash && (
-                    <>
-                      {' · '}Remote: <code>{remoteHash}</code>{' '}
-                      <span className={`status-pill ${hashMatch ? 'good' : 'warn'}`}>
-                        {hashMatch ? 'In sync' : 'Out of sync'}
-                      </span>
-                    </>
-                  )}
-                </span>
-              )}
-            </div>
-            <LabLog output={runner.output} status={runner.status} onClear={runner.clear} />
-          </>
-        ) : (
-          <p className="muted small">
-            Direct SSH actions are active when running the local dev server (<code>npm run dev</code>). In static
-            builds, copy commands from each task page as usual.
-          </p>
-        )}
-      </section>
+      {hasLab && <LabConnection />}
 
       <section className="card">
         <h2>Progress</h2>

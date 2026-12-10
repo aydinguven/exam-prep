@@ -85,11 +85,16 @@ export function loadCourse(id, root = ROOT) {
   const dir = join(root, 'courses', id);
   const manifest = JSON.parse(readFileSync(join(dir, 'course.json'), 'utf8'));
   if (manifest.id !== id) throw new Error(`courses/${id}/course.json has id "${manifest.id}"`);
-  const { cmd, code, remoteLabDir, examTaskPrefix, sshKeys } = manifest.cli;
+  // "lab": false is a course without lab machines: lessons, cards and questions only.
+  const hasLab = manifest.lab !== false;
+  const { cmd, code, remoteLabDir, examTaskPrefix, sshKeys = [] } = manifest.cli ?? {};
   const os = { ...DEFAULT_OS, ...manifest.lab?.os, images: manifest.lab?.os ? { ...manifest.lab.os.images } : DEFAULT_OS.images };
   delete os.variants;
   return courseWithOs({
     ...manifest,
+    /** false when the course has no lab machines: then nothing below about the lab applies */
+    hasLab,
+    lab: hasLab ? manifest.lab : {},
     /** The lab VMs' operating system, image and login */
     os,
     /** The systems the user may choose between in Lab setup; empty when the course has one */
@@ -115,11 +120,14 @@ export function loadCourse(id, root = ROOT) {
     templateName: `${cmd}-${os.slug}`,
     /** Marks the VMs and snapshots this course made */
     labTag: `${cmd}-lab`,
-    isExamTask: (taskId) => new RegExp(`^${examTaskPrefix}[ab]-`).test(taskId),
+    isExamTask: (taskId) => hasLab && new RegExp(`^${examTaskPrefix}[ab]-`).test(taskId),
   });
 }
 
 export const loadCourses = (root = ROOT) => listCourseIds(root).map((id) => loadCourse(id, root));
+
+/** The courses that have lab machines. Everything about ssh, VMs and task scripts is for these only. */
+export const loadLabCourses = (root = ROOT) => loadCourses(root).filter((c) => c.hasLab);
 
 /** The course named on the command line or in COURSE, or every course when neither is set. */
 export function coursesFromArgs(argv = process.argv.slice(2), root = ROOT) {

@@ -1,9 +1,9 @@
 import { OpenTerminalButton } from './TerminalDock';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { cmd, course, labNoun, resultTag } from '../course';
+import { cmd, course, examItems, hasLab, labNoun, resultTag } from '../course';
 import { EXAM, domainById } from '../content/curriculum';
-import { examById, exams, taskById } from '../content';
+import { examById, exams, examSize, taskById } from '../content';
 import type { Exam } from '../content/types';
 import { Command, Markdown } from '../components/Markdown';
 import { LabLog, useLabRunner } from '../components/LabRunner';
@@ -14,6 +14,7 @@ import { parseResultCode } from '../lib/resultCode';
 import { scoreExam } from '../lib/scoring';
 import { update, useProgress, type ExamAttempt } from '../lib/store';
 import { CheckResults } from './TaskPage';
+import { QuestionExam } from './QuestionExam';
 import { examDetailsFor, parseCheckDetails, rememberExamDetails } from '../lib/checkDetails';
 
 const letter = (examId: string) => examId.replace('exam-', '');
@@ -24,7 +25,11 @@ export function ExamList() {
     <>
       <PageHeader
         title="Mock exams"
-        sub={`${EXAM.minutes} minutes, tasks weighted like the real exam, ${EXAM.passMark}% to pass. No hints, no solutions until you finish.`}
+        sub={
+          exams.some((e) => e.questions.length)
+            ? `${EXAM.minutes} minutes and ${EXAM.tasksRange} ${examItems}, spread over the domains like the real exam, ${EXAM.passMark}% to pass. No answers until you hand in.`
+            : `${EXAM.minutes} minutes, tasks weighted like the real exam, ${EXAM.passMark}% to pass. No hints, no solutions until you finish.`
+        }
       />
       {exams.length === 0 && <p className="muted">No mock exams are installed.</p>}
       {exams.map((e) => {
@@ -37,7 +42,7 @@ export function ExamList() {
               <div>
                 <h2>{e.title}</h2>
                 <p className="muted">
-                  {e.tasks.length} tasks · {e.minutes} minutes
+                  {examSize(e)} {e.questions.length ? 'questions' : 'tasks'} · {e.minutes} minutes
                   {best !== null && (
                     <>
                       {' '}
@@ -59,11 +64,17 @@ export function ExamList() {
         <ul>
           <li>Sit each exam once, in one go, when the study plan says so. A second sitting tells you much less.</li>
           <li>
-            {course.docs.offline
-              ? 'The exam has no internet. Use only the man pages and the documentation installed on the machines.'
-              : 'Use only the documentation sites allowed in the exam, in one extra browser tab.'}
+            {!hasLab
+              ? 'The exam gives you no documentation and no notes. Close everything else.'
+              : course.docs.offline
+                ? 'The exam has no internet. Use only the man pages and the documentation installed on the machines.'
+                : 'Use only the documentation sites allowed in the exam, in one extra browser tab.'}
           </li>
-          <li>Skip anything that stalls for more than a few minutes, flag it, and come back.</li>
+          <li>
+            {hasLab
+              ? 'Skip anything that stalls for more than a few minutes, flag it, and come back.'
+              : 'When a question stalls for more than two minutes, choose your best guess, flag it, and come back.'}
+          </li>
         </ul>
       </section>
     </>
@@ -73,7 +84,8 @@ export function ExamList() {
 export function ExamPage() {
   const { id = '' } = useParams();
   const exam = examById(id);
-  return exam ? <ExamView key={exam.id} exam={exam} /> : <p>Exam not found.</p>;
+  if (!exam) return <p>Exam not found.</p>;
+  return exam.questions.length ? <QuestionExam key={exam.id} exam={exam} /> : <ExamView key={exam.id} exam={exam} />;
 }
 
 function ExamView({ exam }: { exam: Exam }) {

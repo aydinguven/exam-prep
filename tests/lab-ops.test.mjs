@@ -18,12 +18,12 @@ import {
   validateStepExtras,
 } from '../scripts/lab-ops.mjs';
 import { validateProvisionConfig } from '../scripts/lab-provision.mjs';
-import { assembleLab, loadCourses, renderCoreLab } from '../scripts/courses.mjs';
+import { assembleLab, loadLabCourses, renderCoreLab } from '../scripts/courses.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Every test runs once per course: the core must behave the same whatever the course is called.
-for (const course of loadCourses()) {
+for (const course of loadLabCourses()) {
 const TASK = readdirSync(course.tasksDir).find((id) => !course.isExamTask(id));
 const TAG = `${course.code}1`;
 const OPT = `/opt/${course.cmd}`;

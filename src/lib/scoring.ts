@@ -1,7 +1,7 @@
 import { EXAM_DOMAINS } from '../content/curriculum';
-import { lessons, tasks, taskById } from '../content';
-import type { DomainId, Exam } from '../content/types';
-import type { Progress, TaskAttempt } from './store';
+import { lessons, questions, tasks, taskById } from '../content';
+import type { DomainId, Exam, Question } from '../content/types';
+import type { Progress, QuestionAttempt, TaskAttempt } from './store';
 
 export const bitsRatio = (bits: string, expectedLength?: number) => {
   if (!bits) return 0;
@@ -23,12 +23,32 @@ export const taskStatus = (attempts: TaskAttempt[] | undefined): TaskStatus => {
   return attempts.some((a) => bitsRatio(a.bits) === 1 && !a.solutionSeen) ? 'passed' : 'partial';
 };
 
+/** True when exactly the correct options are chosen. A multiple-response question gives no partial credit, as in the exam. */
+export const isCorrect = (q: Question, picked: number[] | undefined) => {
+  if (!picked) return false;
+  const want = q.options.flatMap((o, i) => (o.correct ? [i] : []));
+  return want.length === picked.length && want.every((i) => picked.includes(i));
+};
+
+export const correctCount = (q: Question) => q.options.filter((o) => o.correct).length;
+
+/**
+ * A practice question counts by its latest answer: 'passed' when that was right.
+ * An old right answer followed by a wrong one is not knowledge.
+ */
+export const questionStatus = (attempts: QuestionAttempt[] | undefined): TaskStatus => {
+  if (!attempts?.length) return 'new';
+  return attempts[attempts.length - 1].correct ? 'passed' : 'partial';
+};
+
 export interface DomainReadiness {
   id: DomainId;
   lessonsDone: number;
   lessonsTotal: number;
   tasksPassed: number;
   tasksTotal: number;
+  questionsRight: number;
+  questionsTotal: number;
   /** 0..1 */
   readiness: number;
 }
@@ -38,7 +58,11 @@ export function domainReadiness(p: Progress, id: DomainId): DomainReadiness {
   const ts = tasks.filter((t) => t.domain === id);
   const lessonsDone = ls.filter((l) => p.lessons[l.id]).length;
   const tasksPassed = ts.filter((t) => taskStatus(p.tasks[t.id]) === 'passed').length;
-  const taskAvg = ts.length ? ts.reduce((sum, t) => sum + bestScore(p.tasks[t.id]), 0) / ts.length : 0;
+  const qs = questions.filter((q) => q.domain === id);
+  const questionsRight = qs.filter((q) => questionStatus(p.questions[q.id]) === 'passed').length;
+  // Practice is tasks and questions together, each task and each question counting the same.
+  const practiceSum = ts.reduce((sum, t) => sum + bestScore(p.tasks[t.id]), 0) + questionsRight;
+  const practiceAvg = ts.length + qs.length ? practiceSum / (ts.length + qs.length) : 0;
   const lessonFrac = ls.length ? lessonsDone / ls.length : 0;
   return {
     id,
@@ -46,7 +70,9 @@ export function domainReadiness(p: Progress, id: DomainId): DomainReadiness {
     lessonsTotal: ls.length,
     tasksPassed,
     tasksTotal: ts.length,
-    readiness: 0.2 * lessonFrac + 0.8 * taskAvg,
+    questionsRight,
+    questionsTotal: qs.length,
+    readiness: 0.2 * lessonFrac + 0.8 * practiceAvg,
   };
 }
 
@@ -61,7 +87,24 @@ export interface ExamScore {
   byTask: { id: string; points: number; ratio: number }[];
 }
 
+/** The results of an exam made of questions: questionId -> '1' or '0'. An unanswered question is wrong. */
+export function gradeAnswers(exam: Exam, answers: Record<string, number[]>): Record<string, string> {
+  return Object.fromEntries(exam.questions.map((q) => [q.id, isCorrect(q, answers[q.id]) ? '1' : '0']));
+}
+
+function scoreQuestionExam(exam: Exam, results: Record<string, string>): ExamScore {
+  const each = 100 / (exam.questions.length || 1);
+  const byTask = exam.questions.map((q) => ({ id: q.id, points: each, ratio: results[q.id] === '1' ? 1 : 0 }));
+  const byDomain = EXAM_DOMAINS.map((d) => {
+    const mine = exam.questions.filter((q) => q.domain === d.id);
+    return { id: d.id, earned: mine.filter((q) => results[q.id] === '1').length, possible: mine.length };
+  });
+  const right = byTask.filter((t) => t.ratio === 1).length;
+  return { score: (right / (exam.questions.length || 1)) * 100, byDomain, byTask };
+}
+
 export function scoreExam(exam: Exam, results: Record<string, string>): ExamScore {
+  if (exam.questions.length) return scoreQuestionExam(exam, results);
   const byTask = exam.tasks.map((t) => ({
     id: t.id,
     points: t.points,

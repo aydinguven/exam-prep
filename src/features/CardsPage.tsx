@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DOMAINS } from '../content/curriculum';
+import { hasLab } from '../course';
 import { cards } from '../content';
 import { Markdown } from '../components/Markdown';
 import { DomainTag, PageHeader } from '../components/ui';
@@ -108,7 +109,7 @@ export function CardsPage() {
             </>
           ) : (
             <>
-              <p className="muted">Say it or type it in a terminal first, then reveal.</p>
+              <p className="muted">{hasLab ? 'Say it or type it in a terminal first, then reveal.' : 'Say the answer first, then reveal.'}</p>
               <button type="button" className="primary" onClick={() => setShown(true)}>
                 Show answer (space)
               </button>
@@ -123,7 +124,11 @@ export function CardsPage() {
     <>
       <PageHeader
         title="Speed cards"
-        sub="Commands and YAML you should produce without the docs. Cards you miss come back sooner."
+        sub={
+          hasLab
+            ? 'Commands and YAML you should produce without the docs. Cards you miss come back sooner.'
+            : 'Facts and decisions you should know without thinking. Cards you miss come back sooner.'
+        }
       />
       {queue && (
         <div className="notice">Session finished: {reviewed} cards reviewed.</div>

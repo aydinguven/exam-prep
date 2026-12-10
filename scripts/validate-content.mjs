@@ -5,6 +5,7 @@ import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse, parseAllDocuments } from 'yaml';
 import { coursesFromArgs, loadCourses, renderCoreLab, ROOT } from './courses.mjs';
+import { checkQuestion, examQuestionSpread } from './question-rules.mjs';
 
 const read = (p) => readFileSync(p, 'utf8');
 
@@ -127,7 +128,8 @@ for (const f of readdirSync(guideDir).filter((f) => f.endsWith('.md'))) {
 // ---- Tasks ----
 const taskDir = course.tasksDir;
 const tasks = new Map();
-for (const id of readdirSync(taskDir).filter((d) => statSync(join(taskDir, d)).isDirectory())) {
+if (!course.hasLab && existsSync(taskDir)) err('lab/tasks', 'a course with "lab": false cannot have tasks');
+for (const id of (course.hasLab ? readdirSync(taskDir) : []).filter((d) => statSync(join(taskDir, d)).isDirectory())) {
   const where = `tasks/${id}`;
   const dir = join(taskDir, id);
   const md = join(dir, 'task.md');
@@ -196,12 +198,66 @@ for (const f of readdirSync(cardDir).filter((f) => f.endsWith('.yaml') && !f.sta
   }
 }
 
+// ---- Questions ----
+const questionDir = join(course.dir, 'questions');
+const questions = new Map();
+const addQuestion = (q, where, idRe) => {
+  const w = `${where} ${q?.id}`;
+  for (const m of checkQuestion(q, { competencyDomain, allowedUrl, idRe })) (m.warn ? warn : err)(w, m.text);
+  if (questions.has(q?.id)) err(w, 'duplicate question id');
+  questions.set(q?.id, q);
+  for (const part of [q?.stem, q?.explain, ...(q?.options ?? []).flatMap((o) => [o?.text, o?.why])]) checkMarkdown(String(part ?? ''), w);
+};
+const practiceQuestions = [];
+for (const f of existsSync(questionDir) ? readdirSync(questionDir).filter((f) => f.endsWith('.yaml') && !f.startsWith('_')) : []) {
+  const where = `questions/${f}`;
+  let list;
+  try {
+    list = parse(read(join(questionDir, f)));
+  } catch (e) {
+    err(where, `not valid YAML: ${e.message.split('\n')[0]}`);
+    continue;
+  }
+  if (!Array.isArray(list)) {
+    err(where, 'must be a YAML list');
+    continue;
+  }
+  for (const q of list) {
+    addQuestion(q, where, /^[a-z]+(-[a-z]+)+-q\d\d$/);
+    if (q?.id && !String(q.id).startsWith(`${q.competency}-q`)) err(`${where} ${q.id}`, `id must start with its competency: ${q.competency}-qNN`);
+    practiceQuestions.push(q);
+  }
+}
+for (const [cid] of competencyDomain) {
+  if (practiceQuestions.length && !practiceQuestions.some((q) => q?.competency === cid)) warn('questions', `no practice question for competency ${cid}`);
+}
+
 // ---- Exams ----
 const examDir = join(course.dir, 'exams');
 const examFiles = existsSync(examDir) ? readdirSync(examDir).filter((f) => f.endsWith('.yaml')) : [];
 for (const f of examFiles) {
   const where = `exams/${f}`;
-  const exam = parse(read(join(examDir, f)));
+  let exam;
+  try {
+    exam = parse(read(join(examDir, f)));
+  } catch (e) {
+    err(where, `not valid YAML: ${e.message.split('\n')[0]}`);
+    continue;
+  }
+  if (exam.id !== f.replace(/\.yaml$/, '')) err(where, `id "${exam.id}" does not match the file name`);
+  if (Array.isArray(exam.questions)) {
+    // An exam made of questions: they live in the exam file, apart from the practice questions.
+    if (exam.tasks) err(where, 'an exam has tasks or questions, not both');
+    if (!(exam.minutes > 0)) err(where, 'missing minutes');
+    const x = String(exam.id).replace('exam-', '');
+    for (const q of exam.questions) addQuestion(q, where, new RegExp(`^x${x}-\\d\\d$`));
+    for (const m of examQuestionSpread(exam.questions, course.domains)) (m.warn ? warn : err)(where, m.text);
+    continue;
+  }
+  if (!course.hasLab) {
+    err(where, 'a course with "lab": false needs an exam made of questions');
+    continue;
+  }
   const letter = String(exam.id).replace('exam-', '');
   const folderTasks = [...tasks.keys()].filter((t) => t.startsWith(`${course.examTaskPrefix}${letter}-`)).sort();
   const listed = (exam.tasks ?? []).map((t) => t.id);
@@ -220,6 +276,8 @@ for (const f of examFiles) {
 }
 
 // ---- Lab tooling ----
+if (!course.hasLab && course.cli) err('course.json', 'a course with "lab": false has no "cli"');
+if (course.hasLab) {
 for (const f of shellFiles(course.labDir, ['tasks'])) noCRLF(join(course.labDir, f), `lab/${f}`);
 try {
   for (const [rel, text] of renderCoreLab(course)) {
@@ -229,10 +287,12 @@ try {
 } catch (e) {
   err('lab', e.message);
 }
+}
 
 // ---- Manifest ----
 const examIds = new Set(examFiles.map((f) => f.replace(/\.yaml$/, '')));
 for (const g of course.guides ?? []) if (!guideIds.has(g.id)) err('course.json', `guides lists "${g.id}", which has no page in guide/`);
+if (course.hasLab) {
 if (!(course.guides ?? []).some((g) => g.id === course.clusterGuide)) err('course.json', `clusterGuide "${course.clusterGuide}" is not one of guides`);
 if (!/^[a-z][a-z0-9]*$/.test(course.cmd ?? '')) err('course.json', `cli.cmd "${course.cmd}" must be lower-case letters and digits`);
 if (!/^[A-Z][A-Z0-9]*$/.test(course.code ?? '')) err('course.json', `cli.code "${course.code}" must be upper-case letters and digits`);
@@ -240,6 +300,7 @@ if (!/^[a-z][a-z0-9-]*$/.test(course.remoteLabDir ?? '')) err('course.json', `cl
 if (!Array.isArray(course.sshKeys) || course.sshKeys.some((k) => !/^[A-Za-z0-9_-]+$/.test(k))) err('course.json', 'cli.sshKeys must be plain file names');
 for (const c of competencyDomain.keys()) {
   if (new RegExp(`^${course.examTaskPrefix}[ab]$`).test(c)) err('course.json', `competency "${c}" looks like a mock exam task prefix`);
+}
 }
 (course.plan?.days ?? []).forEach((day, i) => {
   const where = `course.json plan day ${i + 1}`;
@@ -258,7 +319,13 @@ const per = {};
 for (const [, t] of practice) per[t.domain] = (per[t.domain] ?? 0) + 1;
 console.log(`${course.name} (courses/${course.id})`);
 console.log(`Lessons: ${lessonIds.size}   Practice tasks: ${practice.length}   Exam tasks: ${tasks.size - practice.length}   Cards: ${cardIds.size}   Exams: ${examFiles.length}`);
-console.log('Practice tasks by domain:', JSON.stringify(per));
+if (course.hasLab) console.log('Practice tasks by domain:', JSON.stringify(per));
+if (questions.size) {
+  const perQ = {};
+  for (const q of practiceQuestions) perQ[competencyDomain.get(q?.competency)] = (perQ[competencyDomain.get(q?.competency)] ?? 0) + 1;
+  console.log(`Practice questions: ${practiceQuestions.length}   Exam questions: ${questions.size - practiceQuestions.length}`);
+  console.log('Practice questions by domain:', JSON.stringify(perQ));
+}
 if (warnings.length) console.log(`\n${warnings.length} warning(s):\n  ` + warnings.join('\n  '));
 if (errors.length) console.log(`\n${errors.length} error(s):\n  ` + errors.join('\n  '));
 console.log();
@@ -269,8 +336,10 @@ return { errors: errors.length, taskIds: [...tasks.keys()], prefixes: [...new Se
  * Courses may be installed on the same lab cluster and are served by one app, so nothing that
  * names a course on cp1, on the Proxmox host or in the browser may be used twice.
  */
-function validateTogether(all, results) {
+function validateTogether(everyCourse, results) {
   const errors = [];
+  // A course without a lab has no names on cp1 or on the Proxmox host.
+  const all = everyCourse.filter((c) => c.hasLab);
   const unique = (label, value) => {
     const seen = new Map();
     for (const c of all) {
@@ -288,7 +357,7 @@ function validateTogether(all, results) {
   // Task ids are also namespaces on the cluster, and start with a competency prefix or the exam prefix.
   unique('task id prefix', (c) => [...(results.get(c.id)?.prefixes ?? []), `${c.examTaskPrefix}a`, `${c.examTaskPrefix}b`]);
   unique('task id', (c) => results.get(c.id)?.taskIds ?? []);
-  for (const c of all) {
+  for (const c of everyCourse) {
     if (c.sharesLabWith && !all.some((o) => o.id === c.sharesLabWith)) errors.push(`${c.id}: sharesLabWith names "${c.sharesLabWith}", which is not a course`);
   }
   return errors;

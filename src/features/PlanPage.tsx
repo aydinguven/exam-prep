@@ -2,11 +2,23 @@ import { Link } from 'react-router-dom';
 import { course } from '../course';
 import { PageHeader, StatusDot, formatDate } from '../components/ui';
 import { buildPlan, TEMPLATE_DAYS, type PlanItem } from '../lib/plan';
-import { taskStatus } from '../lib/scoring';
+import { questions } from '../content';
+import { questionStatus, taskStatus } from '../lib/scoring';
 import { todayISO, update, useProgress, type Progress } from '../lib/store';
+
+/** How many of a competency's practice questions have an answer, and how many there are. */
+function questionsAnswered(p: Progress, competency: string) {
+  const qs = questions.filter((q) => q.competency === competency);
+  return { answered: qs.filter((q) => questionStatus(p.questions[q.id]) !== 'new').length, total: qs.length };
+}
 
 function itemDone(p: Progress, item: PlanItem): boolean {
   switch (item.type) {
+    case 'questions': {
+      // Done when every question has been tried once. Getting them right is what readiness measures.
+      const { answered, total } = questionsAnswered(p, item.competency);
+      return total > 0 && answered === total;
+    }
     case 'lesson':
       return Boolean(p.lessons[item.id]);
     case 'task':
@@ -26,6 +38,8 @@ export function PlanItemRow({ item }: { item: PlanItem }) {
       ? `/learn/${item.id}`
       : item.type === 'task'
         ? `/tasks/${item.id}`
+        : item.type === 'questions'
+          ? `/questions?topic=${item.competency}`
         : item.type === 'exam'
           ? `/exams/${item.id}`
           : item.type === 'guide'
@@ -34,7 +48,10 @@ export function PlanItemRow({ item }: { item: PlanItem }) {
               ? '/cards'
               : null;
   const manual = item.type === 'guide' || item.type === 'cards' || item.type === 'review';
-  const partial = item.type === 'task' && !done && taskStatus(p.tasks[item.id]) === 'partial';
+  const partial =
+    !done &&
+    ((item.type === 'task' && taskStatus(p.tasks[item.id]) === 'partial') ||
+      (item.type === 'questions' && questionsAnswered(p, item.competency).answered > 0));
   return (
     <li className={done ? 'done' : ''}>
       {manual ? (

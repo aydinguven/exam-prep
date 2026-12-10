@@ -40,8 +40,36 @@ export interface CourseManifest {
   certification: string;
   curriculumNote: string;
   /** `k8sVersion` for Kubernetes courses; `basis` is what any other exam is based on ("RHEL 10") */
-  exam: { k8sVersion?: string; basis?: string; minutes: number; passMark: number; tasksRange: string };
-  cli: {
+  exam: {
+    k8sVersion?: string;
+    basis?: string;
+    minutes: number;
+    passMark: number;
+    tasksRange: string;
+    /** What the exam is made of, after the number in tasksRange. Missing: "hands-on tasks" */
+    itemsLabel?: string;
+  };
+  /** Missing in a course without a lab */
+  cli?: CourseCli;
+  /** Defaults of the Lab setup form: addresses and VM ids no other course uses. `false`: the course has no lab machines */
+  lab: CourseLab | false;
+  /** false when the lab is plain machines, without a Kubernetes cluster */
+  kubernetes?: boolean;
+  /** True when building Kubernetes on the VMs is part of the course */
+  userBuildsCluster: boolean;
+  /** Guide that follows Lab setup. Missing in a course without a lab */
+  clusterGuide?: string;
+  /** Id of a course whose lab cluster this one can reuse */
+  sharesLabWith?: string;
+  /** `offline`: the exam has no internet, so the links are background reading only */
+  docs: { hosts: string[]; allowed: string[]; offline?: boolean };
+  /** Guide pages in the sidebar, in order */
+  guides: { id: string; label: string }[];
+  domains: Domain[];
+  plan: { note: string; days: PlanTemplateDay[] };
+}
+
+export interface CourseCli {
     /** Command on cp1 */
     cmd: string;
     /** Upper-case tag of result lines: <code>1 <task> <bits> */
@@ -52,9 +80,9 @@ export interface CourseManifest {
     examTaskPrefix: string;
     /** Lab-only ssh keys in ~/.ssh, tried in order */
     sshKeys: string[];
-  };
-  /** Defaults of the Lab setup form: addresses and VM ids no other course uses */
-  lab: {
+}
+
+export interface CourseLab {
     ipCp1: string;
     ipW1: string;
     ipW2: string;
@@ -81,22 +109,14 @@ export interface CourseManifest {
     };
     /** Sizes in GB of the empty extra disks every lab VM gets */
     extraDisks?: number[];
-  };
-  /** false when the lab is plain machines, without a Kubernetes cluster */
-  kubernetes?: boolean;
-  /** True when building Kubernetes on the VMs is part of the course */
-  userBuildsCluster: boolean;
-  /** Guide that follows Lab setup */
-  clusterGuide: string;
-  /** Id of a course whose lab cluster this one can reuse */
-  sharesLabWith?: string;
-  /** `offline`: the exam has no internet, so the links are background reading only */
-  docs: { hosts: string[]; allowed: string[]; offline?: boolean };
-  /** Guide pages in the sidebar, in order */
-  guides: { id: string; label: string }[];
-  domains: Domain[];
-  plan: { note: string; days: PlanTemplateDay[] };
 }
+
+/** The active course as the app uses it: a course without a lab gets empty lab names, and `hasLab` is false. */
+export type ActiveCourse = Omit<CourseManifest, 'cli' | 'lab' | 'clusterGuide'> & {
+  cli: CourseCli;
+  lab: CourseLab;
+  clusterGuide: string;
+};
 
 export type HostName = 'cp1' | 'w1' | 'w2';
 
@@ -142,12 +162,36 @@ export interface Card {
   back: string;
 }
 
+export interface QuestionOption {
+  /** Markdown */
+  text: string;
+  correct: boolean;
+  /** Why this option is right or wrong in this scenario */
+  why: string;
+}
+
+/** A multiple-choice (one correct option) or multiple-response (two or three) question. */
+export interface Question {
+  id: string;
+  domain: DomainId;
+  competency: string;
+  difficulty: 1 | 2 | 3;
+  /** Scenario and question (markdown) */
+  stem: string;
+  options: QuestionOption[];
+  /** The rule to remember (markdown) */
+  explain: string;
+  docs: DocLink[];
+}
+
 export interface Exam {
   id: string;
   title: string;
   minutes: number;
-  /** Ordered tasks with their point weights (sum to 100) */
+  /** Ordered tasks with their point weights (sum to 100). Empty in an exam made of questions */
   tasks: { id: string; points: number }[];
+  /** The questions of an exam made of questions, each worth the same. They are in no practice list */
+  questions: Question[];
 }
 
 export interface Lesson {

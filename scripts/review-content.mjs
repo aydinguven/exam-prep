@@ -20,6 +20,72 @@ const idPrefixes = (course) => [
   `${course.examTaskPrefix}b`,
 ];
 
+/**
+ * A course without a lab: lessons, cards and questions. Looks at what validate-content.mjs does not:
+ * lesson sections and length, questions that repeat, where the right answers sit, and the table per competency.
+ */
+function reviewQuestionCourse(course) {
+  const problems = [];
+  const note = (where, msg) => problems.push(`${where}: ${msg}`);
+  const competencies = course.domains.flatMap((d) => d.competencies.map((c) => c.id));
+  const list = (dir) => (existsSync(dir) ? readdirSync(dir).filter((x) => x.endsWith('.yaml') && !x.startsWith('_')) : []);
+
+  const lessonDir = join(course.dir, 'lessons');
+  for (const f of existsSync(lessonDir) ? readdirSync(lessonDir).filter((x) => x.endsWith('.md')) : []) {
+    const text = read(join(lessonDir, f));
+    const body = text.replace(/^---[\s\S]*?\n---\r?\n/, '');
+    const heads = [...body.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
+    for (const need of ['The idea', 'Exam traps', 'How the exam asks it', 'Read more']) if (!heads.includes(need)) note(`lessons/${f}`, `missing "## ${need}"`);
+    const words = body.split(/\s+/).length;
+    if (words < 800 || words > 1600) note(`lessons/${f}`, `${words} words`);
+    if (text.includes('\r')) note(`lessons/${f}`, 'carriage return');
+  }
+
+  const cardsPer = {};
+  for (const f of list(join(course.dir, 'cards'))) {
+    for (const c of parse(read(join(course.dir, 'cards', f))) ?? []) {
+      if (!String(c.id).startsWith(`${c.competency}-c`)) note(`cards/${f}`, `${c.id} does not start with ${c.competency}-c`);
+      cardsPer[c.competency] = (cardsPer[c.competency] ?? 0) + 1;
+    }
+  }
+
+  // Questions: the practice files and the ones inside each exam.
+  const sets = list(join(course.dir, 'questions')).map((f) => [`questions/${f}`, parse(read(join(course.dir, 'questions', f))) ?? []]);
+  const examSets = list(join(course.dir, 'exams')).map((f) => [`exams/${f}`, parse(read(join(course.dir, 'exams', f)))?.questions ?? []]);
+  const questionsPer = {};
+  const stems = new Map();
+  const firstWords = (q) => String(q.stem).toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/).slice(0, 14).join(' ');
+  for (const [where, qs] of [...sets, ...examSets]) {
+    const at = [0, 0, 0, 0];
+    let single = 0;
+    for (const q of qs) {
+      if (where.startsWith('questions/')) questionsPer[q.competency] = (questionsPer[q.competency] ?? 0) + 1;
+      const key = firstWords(q);
+      if (stems.has(key)) note(where, `${q.id} starts like ${stems.get(key)}`);
+      stems.set(key, q.id);
+      const right = (q.options ?? []).filter((o) => o.correct === true);
+      // The exact text of a right answer should not sit in the stem.
+      for (const o of right) if (String(q.stem).includes(String(o.text).trim())) note(where, `${q.id}: the stem contains a correct option word for word`);
+      if ((q.options ?? []).length === 4) {
+        single++;
+        at[q.options.findIndex((o) => o.correct === true)]++;
+      }
+    }
+    if (single >= 8 && Math.max(...at) > single / 2) note(where, `the right answer is in one position ${Math.max(...at)} times out of ${single} (${at.join('/')})`);
+  }
+
+  const width = Math.max(...competencies.map((c) => c.length), 10) + 2;
+  console.log(`${course.name} (courses/${course.id})\n`);
+  console.log(`${'competency'.padEnd(width)} lesson questions cards`);
+  for (const c of competencies) {
+    const lesson = existsSync(join(lessonDir, `${c}.md`)) ? 'yes' : ' - ';
+    console.log(`${c.padEnd(width)} ${lesson}   ${String(questionsPer[c] ?? 0).padStart(7)}   ${String(cardsPer[c] ?? 0).padStart(3)}`);
+  }
+  console.log(`\nMock exam questions: ${examSets.map(([w, qs]) => `${qs.length} (${w})`).join(', ') || 'none'}`);
+  console.log(problems.length ? `\n${problems.length} thing(s) to look at:\n  ` + problems.join('\n  ') : '\nNothing to flag.');
+  console.log();
+}
+
 function reviewCourse(course, others) {
   const problems = [];
   const note = (where, msg) => problems.push(`${where}: ${msg}`);
@@ -197,7 +263,9 @@ function reviewCourse(course, others) {
   console.log();
 }
 
-const all = loadCourses();
+// Names on a lab cluster only clash between courses that have a lab.
+const all = loadCourses().filter((c) => c.hasLab);
 for (const course of coursesFromArgs()) {
-  reviewCourse(course, all.filter((o) => o.id !== course.id));
+  if (!course.hasLab) reviewQuestionCourse(course);
+  else reviewCourse(course, all.filter((o) => o.id !== course.id));
 }

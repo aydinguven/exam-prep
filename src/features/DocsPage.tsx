@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { lessons, tasks } from '../content';
+import { lessons, questions, tasks } from '../content';
 import { ALLOWED_DOC_HOSTS, DOMAINS } from '../content/curriculum';
-import { course } from '../course';
+import { course, hasLab } from '../course';
 import { PageHeader } from '../components/ui';
 
 interface DocEntry {
@@ -38,6 +38,7 @@ function buildIndex(): Map<string, DocEntry[]> {
     for (const [, label, url] of l.body.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)) add(l.competency, url, label, { lesson: l.id });
   }
   for (const t of tasks) for (const d of t.docs) add(t.competency, d.url, d.label, { task: t.id });
+  for (const q of questions) for (const d of q.docs) add(q.competency, d.url, d.label, {});
   return new Map([...byCompetency].map(([c, pages]) => [c, [...pages.values()].sort((a, b) => a.label.localeCompare(b.label))]));
 }
 
@@ -53,7 +54,9 @@ export function DocsPage() {
       <PageHeader
         title="Official docs"
         sub={
-          course.docs.offline
+          !hasLab
+            ? `${total} pages of official documentation behind the lessons and questions. The exam gives you no documentation, so read them now.`
+            : course.docs.offline
             ? `${total} pages of official documentation behind the lessons and tasks. The exam has no internet, so read them now; in the exam you have the man pages and the documentation on the machines.`
             : `${total} pages of the official documentation, by competency. These sites are open in the exam, so learn where things are.`
         }
@@ -79,7 +82,7 @@ export function DocsPage() {
       <div className="filters">
         <label>
           Find a page
-          <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="rbac, ingress, volume ..." />
+          <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={hasLab ? 'rbac, ingress, volume ...' : 'Type a word ...'} />
         </label>
       </div>
       {DOMAINS.map((d) => {

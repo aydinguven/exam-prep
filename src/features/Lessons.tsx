@@ -1,17 +1,17 @@
-import { labNoun } from '../course';
+import { hasLab, labNoun } from '../course';
 import { Link, useParams } from 'react-router-dom';
 import { DOMAINS, domainById } from '../content/curriculum';
-import { lessonById, lessons, tasks } from '../content';
+import { lessonById, lessons, questions, tasks } from '../content';
 import { Markdown } from '../components/Markdown';
 import { DomainTag, PageHeader, StatusDot } from '../components/ui';
-import { taskStatus } from '../lib/scoring';
+import { questionStatus, taskStatus } from '../lib/scoring';
 import { update, useProgress } from '../lib/store';
 
 export function LessonList() {
   const p = useProgress();
   return (
     <>
-      <PageHeader title="Lessons" sub={`One per exam competency. Read, try the commands on your ${labNoun}, then do the tasks.`} />
+      <PageHeader title="Lessons" sub={hasLab ? `One per exam competency. Read, try the commands on your ${labNoun}, then do the tasks.` : 'One per topic of the exam. Read, then answer the questions of the topic.'} />
       {DOMAINS.map((d) => {
         const ls = lessons.filter((l) => l.domain === d.id);
         if (!ls.length) return null;
@@ -42,6 +42,7 @@ export function LessonPage() {
   const lesson = lessonById(id);
   if (!lesson) return <p>Lesson not found.</p>;
   const related = tasks.filter((t) => t.competency === lesson.competency);
+  const relatedQuestions = questions.filter((q) => q.competency === lesson.competency);
   const siblings = lessons.filter((l) => l.domain === lesson.domain);
   const next = siblings[siblings.indexOf(lesson) + 1];
   const done = Boolean(p.lessons[lesson.id]);
@@ -72,10 +73,20 @@ export function LessonPage() {
                 })
               }
             />
-            I have read this and tried the commands
+            {hasLab ? 'I have read this and tried the commands' : 'I have read this'}
           </label>
           {next && <Link to={`/learn/${next.id}`}>Next lesson: {next.title}</Link>}
         </div>
+        {relatedQuestions.length > 0 && (
+          <p>
+            <Link className="button" to={`/questions?topic=${lesson.competency}`}>
+              Practise the {relatedQuestions.length} questions of this topic
+            </Link>{' '}
+            <span className="muted small">
+              {relatedQuestions.filter((q) => questionStatus(p.questions[q.id]) === 'passed').length} right at the last try
+            </span>
+          </p>
+        )}
         {related.length > 0 && (
           <>
             <h2>Tasks for this topic</h2>

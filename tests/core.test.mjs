@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { loadCourses } from '../scripts/courses.mjs';
+import { loadLabCourses } from '../scripts/courses.mjs';
 import {
   buildSshArgs,
   computeLabHash,
@@ -40,8 +40,8 @@ const goodLabConfig = {
   idW2: '203',
 };
 
-// Every test runs once per course: the core must behave the same whatever the course is called.
-for (const course of loadCourses()) {
+// Every test runs once per course that has a lab: the core must behave the same whatever the course is called.
+for (const course of loadLabCourses()) {
 const TASK = readdirSync(course.tasksDir).find((id) => !course.isExamTask(id));
 const X = course.examTaskPrefix;
 const TAG = `${course.code}1`;

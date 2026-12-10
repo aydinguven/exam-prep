@@ -21,7 +21,7 @@ const bash =
         join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Git', 'bin', 'bash.exe'),
       ].find((p) => p && existsSync(p)) ?? 'bash');
 const args = process.argv.slice(2);
-const courses = coursesFromArgs(args);
+const courses = coursesFromArgs(args).filter((c) => c.hasLab);
 const named = args.filter((a) => !listCourseIds().includes(a));
 const modes = named.length ? named : ['ok', 'fail', 'mix'];
 const shards = Math.max(1, Number(process.env.LAB_SHARDS) || Math.floor(availableParallelism() / modes.length));

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { loadCourses } from '../scripts/courses.mjs';
+import { loadLabCourses } from '../scripts/courses.mjs';
 import { sshLogin } from '../scripts/lab-provision.mjs';
 import { guestinfo, noCloudSeed, userData, vmwareMetadata } from '../scripts/platforms/cloudinit.mjs';
 import { followJob, jobState, nodeKeyScript, nodePrepScript, startJob, stopJob, vmName } from '../scripts/platforms/common.mjs';
@@ -53,7 +53,7 @@ function parses(text, posix = false) {
   }
 }
 
-for (const course of loadCourses()) {
+for (const course of loadLabCourses()) {
   const cfg = (id) => {
     const res = validateLabConfig(good[id], course);
     assert.deepEqual(res.errors, {}, id);

@@ -23,8 +23,10 @@ export interface CardState {
 export interface ExamAttempt {
   at: string;
   seconds: number;
-  /** taskId -> bits */
+  /** taskId -> bits. In an exam made of questions: questionId -> '1' (right) or '0' */
   results: Record<string, string>;
+  /** Exam made of questions: questionId -> the options that were chosen, by position */
+  answers?: Record<string, number[]>;
   score: number;
 }
 
@@ -33,6 +35,16 @@ export interface ExamRun {
   startedAt: number;
   flagged: string[];
   done: string[];
+  /** Exam made of questions: questionId -> the options chosen so far, by position */
+  answers?: Record<string, number[]>;
+}
+
+/** One answer to a practice question. */
+export interface QuestionAttempt {
+  at: string;
+  /** The options that were chosen, by position */
+  picked: number[];
+  correct: boolean;
 }
 
 /** Answers for the Lab setup wizard. Kept as strings because they are form fields. */
@@ -68,6 +80,8 @@ export interface Progress {
   lessons: Record<string, string>;
   tasks: Record<string, TaskAttempt[]>;
   cards: Record<string, CardState>;
+  /** Answers to practice questions, oldest first */
+  questions: Record<string, QuestionAttempt[]>;
   exams: Record<string, ExamAttempt[]>;
   examRun: ExamRun | null;
   /** Free-form checklist ticks (lab setup steps, plan items) */
@@ -88,6 +102,7 @@ function empty(): Progress {
     lessons: {},
     tasks: {},
     cards: {},
+    questions: {},
     exams: {},
     examRun: null,
     ticks: {},

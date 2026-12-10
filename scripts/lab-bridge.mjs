@@ -279,7 +279,10 @@ export function readJsonBody(req) {
 /** The course a request is about: ?course=<id>, checked against the folders under courses/. Throws when unknown. */
 export function courseOfRequest(req, root) {
   const id = new URL(req.url ?? '/', 'http://localhost').searchParams.get('course');
-  return loadCourse(id, root);
+  const course = loadCourse(id, root);
+  // Everything this server does is about lab machines.
+  if (!course.hasLab) throw new Error(`Course ${course.id} has no lab.`);
+  return course;
 }
 
 export function labBridgePlugin(root = process.cwd()) {

@@ -12,6 +12,10 @@ if (!listCourseIds().includes(courseId) || !validateHost(host)) {
 }
 
 const course = loadCourse(courseId);
+if (!course.hasLab) {
+  console.error(`${course.name} has no lab to sync.`);
+  process.exit(1);
+}
 console.log(`Syncing the ${course.name} lab to ${host}:~/${course.remoteLabDir} ...`);
 const res = await syncLabToHost(course, host, (stream, text) => {
   (stream === 'stderr' ? process.stderr : process.stdout).write(text);

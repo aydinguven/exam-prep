@@ -1,12 +1,14 @@
 import { course } from '../course';
 import { competencyTitle } from '../content/curriculum';
 import type { PlanTemplateDay } from '../content/types';
-import { exams, guides, lessons, tasks } from '../content';
+import { exams, guides, lessons, questions, tasks } from '../content';
 import { todayISO } from './store';
 
 export type PlanItem =
   | { type: 'lesson'; id: string; label: string }
   | { type: 'task'; id: string; label: string }
+  /** The practice questions of one competency */
+  | { type: 'questions'; id: string; label: string; competency: string }
   | { type: 'guide'; id: string; label: string }
   | { type: 'exam'; id: string; label: string }
   | { type: 'cards'; id: string; label: string }
@@ -53,7 +55,11 @@ function itemsFor(t: TemplateDay): PlanItem[] {
     for (const task of tasks.filter((x) => x.competency === c)) {
       items.push({ type: 'task', id: task.id, label: `Task: ${task.title}` });
     }
-    if (!lessons.some((x) => x.competency === c) && !tasks.some((x) => x.competency === c)) {
+    const qs = questions.filter((x) => x.competency === c);
+    if (qs.length) {
+      items.push({ type: 'questions', id: `questions-${c}`, label: `Questions: ${competencyTitle(c)} (${qs.length})`, competency: c });
+    }
+    if (!lessons.some((x) => x.competency === c) && !tasks.some((x) => x.competency === c) && !qs.length) {
       items.push({ type: 'review', id: `todo-${c}`, label: competencyTitle(c) });
     }
   }
@@ -88,7 +94,7 @@ export function buildPlan(startDate: string, examDate: string): PlanDay[] {
         t = {
           title: 'Extra practice',
           reviewId: `extra-${i - (n - 2) + 1}`,
-          review: 'Clear open tasks in your weakest domain and review due speed cards.',
+          review: `Clear open ${tasks.length ? 'tasks' : 'questions'} in your weakest domain and review due speed cards.`,
         };
       else t = TEMPLATE[i - extra];
       buckets.push({ index: i, date: addDays(startDate, i), title: t.title, items: itemsFor(t) });

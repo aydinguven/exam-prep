@@ -13,6 +13,7 @@ export function CoursePicker() {
             <span>{c.certification}</span>
             <span className="muted small">
               {examBasis(c)} · {c.exam.minutes} minutes · {c.exam.passMark}% to pass
+              {c.lab === false && ' · no lab needed'}
             </span>
           </button>
         ))}

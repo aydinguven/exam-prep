@@ -1,7 +1,7 @@
 import { parse } from 'yaml';
-import { course } from '../course';
+import { course, hasLab } from '../course';
 import { DOMAINS } from './curriculum';
-import type { Card, DomainId, Exam, Lesson, Task } from './types';
+import type { Card, DomainId, Exam, Lesson, Question, Task } from './types';
 
 // Vite needs literal patterns, so every course is matched here and the active one is picked by path.
 const mine = `/courses/${course.id}/`;
@@ -15,6 +15,9 @@ const cardFiles = raw(
   import.meta.glob(['../../courses/*/cards/*.yaml', '!../../courses/*/cards/_*.yaml'], { query: '?raw', import: 'default', eager: true }),
 );
 const examFiles = raw(import.meta.glob('../../courses/*/exams/*.yaml', { query: '?raw', import: 'default', eager: true }));
+const questionFiles = raw(
+  import.meta.glob(['../../courses/*/questions/*.yaml', '!../../courses/*/questions/_*.yaml'], { query: '?raw', import: 'default', eager: true }),
+);
 
 function splitFrontmatter(text: string): { data: Record<string, any>; body: string } {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
@@ -102,7 +105,7 @@ const allTasks: Task[] = Object.values(taskFiles)
   .sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
 
 const examTaskRe = new RegExp(`^${course.cli.examTaskPrefix}[ab]-`);
-export const isExamTask = (id: string) => examTaskRe.test(id);
+export const isExamTask = (id: string) => hasLab && examTaskRe.test(id);
 
 /** Practice tasks (mock exam tasks are kept apart so they stay unseen). */
 export const tasks: Task[] = allTasks.filter((t) => !isExamTask(t.id));
@@ -123,8 +126,42 @@ export const cards: Card[] = Object.values(cardFiles).flatMap((text) => {
   }));
 });
 
+function toQuestion(q: any): Question {
+  return {
+    id: String(q.id),
+    competency: String(q.competency),
+    domain: competencyDomain.get(String(q.competency)) ?? 'foundations',
+    difficulty: (Number(q.difficulty ?? 2) as 1 | 2 | 3),
+    stem: String(q.stem ?? ''),
+    options: (Array.isArray(q.options) ? q.options : []).map((o: any) => ({
+      text: String(o.text ?? ''),
+      correct: o.correct === true,
+      why: String(o.why ?? ''),
+    })),
+    explain: String(q.explain ?? ''),
+    docs: Array.isArray(q.docs) ? q.docs : [],
+  };
+}
+
+/** Practice questions, in the order of the curriculum. The questions of a mock exam are not among them. */
+export const questions: Question[] = Object.values(questionFiles)
+  .flatMap((text) => ((parse(text) as any[]) ?? []).map(toQuestion))
+  .sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+
 export const exams: Exam[] = Object.values(examFiles)
-  .map((text) => parse(text) as Exam)
+  .map((text) => {
+    const e = parse(text) as any;
+    return {
+      id: String(e.id),
+      title: String(e.title),
+      minutes: Number(e.minutes),
+      tasks: Array.isArray(e.tasks) ? e.tasks : [],
+      questions: (Array.isArray(e.questions) ? e.questions : []).map(toQuestion),
+    } as Exam;
+  })
   .sort((a, b) => a.id.localeCompare(b.id));
+
+/** How many things an exam asks: its questions, or its tasks. */
+export const examSize = (e: Exam) => e.questions.length || e.tasks.length;
 
 export const examById = (id: string) => exams.find((e) => e.id === id);
