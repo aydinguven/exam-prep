@@ -1,0 +1,242 @@
+- id: ml-services-q01
+  competency: ml-services
+  difficulty: 1
+  stem: |
+    A media company publishes hundreds of hours of podcasts each month. It wants a text version of every
+    episode so that listeners can search for topics. The company has no ML experience.
+
+    Which AWS service should it use?
+  options:
+    - text: Amazon Polly
+      why: Polly converts text into speech, the opposite of what the company needs.
+    - text: Amazon Comprehend
+      why: Comprehend analyzes text that already exists. It cannot turn audio into text.
+    - text: Amazon Transcribe
+      correct: true
+      why: Transcribe is the managed speech-to-text service and works on audio files stored in Amazon S3.
+    - text: Amazon Rekognition
+      why: Rekognition analyzes images and video. It does not convert the speech in audio into text.
+  explain: |
+    Speech to text is Transcribe; text to speech is Polly.
+  docs:
+    - label: What is Amazon Transcribe?
+      url: https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html
+- id: ml-services-q02
+  competency: ml-services
+  difficulty: 2
+  stem: |
+    An insurance company receives thousands of scanned claim forms each day. It must capture the policy
+    number, the claimant's details from labeled fields, and the rows of an itemized cost table, and load
+    them into a database. The company wants to use a managed service.
+
+    Which AWS service meets these requirements?
+  options:
+    - text: Amazon Textract
+      correct: true
+      why: Textract extracts text, form key-value pairs and tables from scanned documents and keeps their structure.
+    - text: Amazon Rekognition text detection
+      why: Rekognition detects short text in images, up to 100 words per image, and returns no form fields or table structure.
+    - text: Amazon Comprehend entity recognition
+      why: Comprehend works on text that has already been extracted, and it finds entities, not form fields or table rows.
+    - text: Amazon Rekognition Custom Labels
+      why: Custom Labels detects objects and scenes you train it on. It does not read the text in a form.
+  explain: |
+    Structured content from scanned documents (forms, tables, invoices, IDs) is Textract.
+  docs:
+    - label: What is Amazon Textract?
+      url: https://docs.aws.amazon.com/textract/latest/dg/what-is.html
+- id: ml-services-q03
+  competency: ml-services
+  difficulty: 2
+  stem: |
+    A consumer electronics brand collects thousands of written product reviews a week. It wants to know
+    whether each review is positive, negative, neutral or mixed, and how customers feel about specific
+    things they mention, such as the battery or the screen.
+
+    Which AWS service meets this requirement with the LEAST development effort?
+  options:
+    - text: Amazon Translate
+      why: Translate converts text between languages. It does not detect sentiment.
+    - text: Amazon Textract
+      why: Textract extracts text from scanned documents. The reviews are already text and need analysis, not extraction.
+    - text: Amazon Personalize
+      why: Personalize recommends items from interaction data. It does not analyze the sentiment of text.
+    - text: Amazon Comprehend
+      correct: true
+      why: Comprehend returns document sentiment and targeted sentiment for each entity mentioned, with pre-trained models.
+  explain: |
+    Sentiment, entities, key phrases and PII in text are Comprehend. Targeted sentiment gives the sentiment toward each thing mentioned.
+  docs:
+    - label: What is Amazon Comprehend?
+      url: https://docs.aws.amazon.com/comprehend/latest/dg/what-is.html
+- id: ml-services-q04
+  competency: ml-services
+  difficulty: 2
+  stem: |
+    A game studio uses Amazon Translate to localize in-game text into eight languages. The names of
+    characters and places must never be translated, and the studio's own term for each game item must be
+    used in every language.
+
+    Which Amazon Translate feature meets this requirement?
+  options:
+    - text: Parallel data
+      why: Parallel data adapts style and word choice from example translations. It does not force specific terms to a fixed result.
+    - text: Custom terminology
+      correct: true
+      why: A terminology file defines how specific terms are translated, or kept as they are, whenever they appear.
+    - text: The formality setting
+      why: Formality changes the tone of the output, not how particular names are translated.
+    - text: A custom vocabulary
+      why: Custom vocabulary is an Amazon Transcribe feature that helps recognize spoken words. It does not affect translation.
+  explain: |
+    Fixed translations for names and brand terms: Translate custom terminology. Speech recognition of unusual words: Transcribe custom vocabulary.
+  docs:
+    - label: Customizing your translations with custom terminology
+      url: https://docs.aws.amazon.com/translate/latest/dg/how-custom-terminology.html
+- id: ml-services-q05
+  competency: ml-services
+  difficulty: 2
+  stem: |
+    A hotel chain wants a bot on its website and phone line that lets guests book rooms. The bot must
+    understand requests in natural language, ask for missing details such as dates and room type, and
+    then create the booking in the existing reservation system.
+
+    Which solution meets these requirements?
+  options:
+    - text: Amazon Transcribe for the phone audio and Amazon Polly for the spoken replies
+      why: These convert speech to text and back, but neither understands the request or manages the dialog to collect the details.
+    - text: Amazon Comprehend custom classification to label each guest message
+      why: Classification labels a message but does not hold a conversation or ask for missing details.
+    - text: An Amazon Lex bot with a booking intent, slots and Lambda fulfillment
+      correct: true
+      why: Lex understands the intent, prompts for each slot until all details are known, and calls Lambda to create the booking.
+    - text: Amazon Personalize to suggest rooms from each guest's past stays
+      why: Personalize recommends items. It does not converse with guests or complete a booking.
+  explain: |
+    A conversational bot that collects details and completes a task is Lex: intents, slots, and fulfillment, usually through Lambda.
+  docs:
+    - label: Amazon Lex V2 core concepts
+      url: https://docs.aws.amazon.com/lexv2/latest/dg/how-it-works.html
+- id: ml-services-q06
+  competency: ml-services
+  difficulty: 3
+  stem: |
+    A city's traffic department stores millions of photos from road cameras in Amazon S3. It wants to read
+    the license plate number in each photo and store it with the photo's timestamp, using a managed
+    service.
+
+    Which AWS service fits this requirement BEST?
+  options:
+    - text: Amazon Textract document text detection
+      why: Textract is built for documents such as forms, invoices and IDs, not for short text in photos of road scenes.
+    - text: Amazon Rekognition text detection
+      correct: true
+      why: Rekognition detects and reads text in images of real-world scenes, and AWS names license plates as an example use.
+    - text: Amazon Rekognition Custom Labels
+      why: Custom Labels can find where a plate is in a photo, but it classifies objects and does not read the characters.
+    - text: Amazon Comprehend
+      why: Comprehend analyzes text that already exists. It cannot read text from an image.
+  explain: |
+    Text in scenes (signs, plates, captions) is Rekognition text detection. Text and structure in documents is Textract.
+  docs:
+    - label: Detecting text with Amazon Rekognition
+      url: https://docs.aws.amazon.com/rekognition/latest/dg/text-detection.html
+- id: ml-services-q07
+  competency: ml-services
+  difficulty: 2
+  stem: |
+    A contact center records customer calls in Spanish and French. Managers who read only English want a
+    written English version of every call and a list of the key phrases and named entities, such as
+    products and places, in each call. The company wants to use managed AI services only.
+
+    Which combination of services meets these requirements?
+  options:
+    - text: Amazon Transcribe
+      correct: true
+      why: Transcribe produces the written transcript of each recorded call.
+    - text: Amazon Polly
+      why: Polly produces speech from text. Nobody needs audio output here.
+    - text: Amazon Translate
+      correct: true
+      why: Translate turns the Spanish and French transcripts into English.
+    - text: Amazon Rekognition
+      why: Rekognition analyzes images and video. The input here is audio.
+    - text: Amazon Textract
+      why: Textract reads scanned documents. The input here is audio.
+    - text: Amazon Comprehend
+      correct: true
+      why: Comprehend extracts key phrases and named entities from the transcript text.
+  explain: |
+    Managed services chain: Transcribe (speech to text), Translate (language), Comprehend (meaning).
+- id: ml-services-q08
+  competency: ml-services
+  difficulty: 2
+  stem: |
+    An e-learning platform wants every course page read aloud in a natural-sounding voice. Several
+    technical acronyms are pronounced wrongly in the first tests, and the platform must control how those
+    words are spoken.
+
+    Which solution meets these requirements?
+  options:
+    - text: Amazon Transcribe with a custom vocabulary for the acronyms
+      why: Transcribe converts speech to text. Its custom vocabulary helps recognize words, not pronounce them.
+    - text: Amazon Lex with sample utterances that contain the acronyms
+      why: Lex utterances teach a bot to recognize what users say. They do not control speech output for course pages.
+    - text: Amazon Translate with custom terminology for the acronyms
+      why: Custom terminology controls how terms are translated, not how they are spoken.
+    - text: Amazon Polly with a pronunciation lexicon for the acronyms
+      correct: true
+      why: Polly converts text to lifelike speech, and a lexicon defines how specific words are pronounced.
+  explain: |
+    Text to speech is Polly. Lexicons and SSML tags control pronunciation, volume and speaking rate.
+  docs:
+    - label: Managing lexicons in Amazon Polly
+      url: https://docs.aws.amazon.com/polly/latest/dg/managing-lexicons.html
+- id: ml-services-q09
+  competency: ml-services
+  difficulty: 3
+  stem: |
+    A company stores support chat logs as plain text files in Amazon S3. Before the logs are shared with
+    an analytics team, names, addresses and bank account numbers in them must be replaced with
+    placeholders. The company wants the LEAST development effort.
+
+    Which solution meets these requirements?
+  options:
+    - text: Run an Amazon Comprehend PII redaction job on the files.
+      correct: true
+      why: An asynchronous Comprehend job detects PII in the text files and writes copies with the PII redacted.
+    - text: Use Amazon Macie to discover the PII in the S3 bucket.
+      why: Macie finds and reports sensitive data in S3, but it does not write redacted copies of the files.
+    - text: Use Amazon Transcribe PII redaction on the chat logs.
+      why: Transcribe redacts PII while transcribing audio. The chat logs are already text.
+    - text: Use Amazon Rekognition to detect the personal data in the files.
+      why: Rekognition analyzes images and video, not plain text files.
+  explain: |
+    To redact PII in text, use a Comprehend asynchronous PII job. Real-time Comprehend calls only locate PII; Macie only discovers it in S3.
+  docs:
+    - label: Personally identifiable information (PII) in Amazon Comprehend
+      url: https://docs.aws.amazon.com/comprehend/latest/dg/pii.html
+- id: ml-services-q10
+  competency: ml-services
+  difficulty: 2
+  stem: |
+    An online retailer with no ML team wants product pages to show "frequently bought together" items and
+    a "recommended for you" list for each signed-in shopper. It has years of clickstream and purchase
+    data.
+
+    Which AWS service meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Amazon SageMaker AI, with a custom recommendation model trained on the clickstream data
+      why: This works, but building, training and hosting a custom model needs ML skills the retailer does not have.
+    - text: Amazon Personalize
+      correct: true
+      why: Personalize builds recommenders from interaction data for exactly these use cases and needs no ML expertise.
+    - text: Amazon Comprehend custom classification on product descriptions
+      why: Classification sorts products into categories. It does not use shopper behavior to recommend items.
+    - text: An Amazon Bedrock knowledge base over the product catalog
+      why: A knowledge base retrieves documents to answer questions. It does not learn which items shoppers buy together.
+  explain: |
+    Recommendations from user interaction data, without ML expertise, is Personalize. Build in SageMaker AI only when no managed service fits.
+  docs:
+    - label: What is Amazon Personalize?
+      url: https://docs.aws.amazon.com/personalize/latest/dg/what-is-personalize.html

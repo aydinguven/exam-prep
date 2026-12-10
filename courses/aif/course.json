@@ -71,7 +71,7 @@
       "short": "Responsible AI",
       "weight": 14,
       "competencies": [
-        { "id": "rai-practices", "title": "Responsible AI: fairness, bias and variance, datasets, legal risks, Guardrails and Clarify" },
+        { "id": "rai-practices", "title": "Responsible AI: fairness, bias and variance, datasets, legal risks and Guardrails" },
         { "id": "rai-explain", "title": "Transparency and explainability: Model Cards, human review and human-centered design" }
       ]
     },

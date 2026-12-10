@@ -1,0 +1,236 @@
+- id: ml-usecases-q01
+  competency: ml-usecases
+  difficulty: 2
+  stem: |
+    A small software company has 30 enterprise customers. It wants a model that predicts which contracts
+    will renew each year. Its history covers three years, about 90 renewal decisions, stored in a
+    spreadsheet. Account managers would use the prediction as one input to their own judgment.
+
+    Which factor argues MOST strongly against building an ML model for this task?
+  options:
+    - text: The history is too small to learn a reliable pattern.
+      correct: true
+      why: About 90 records are too few to train and test a dependable model, so its predictions would add little over the managers' judgment.
+    - text: The data is stored as a table in a spreadsheet.
+      why: Tabular data is the most common input for traditional ML models. The format is not a problem.
+    - text: The answer the company needs is a yes or no category.
+      why: A yes or no answer is a normal binary classification task, which ML handles well.
+    - text: People, not the model, make the final decision.
+      why: Assisting human decisions is one of the main ways ML adds value. It is not a reason against ML.
+  explain: |
+    ML needs enough relevant, good-quality data. With too few examples, collect more data first or keep a manual or rule-based process.
+  docs:
+    - label: Business goal identification (Machine Learning Lens)
+      url: https://docs.aws.amazon.com/wellarchitected/latest/machine-learning-lens/business-goal-identification.html
+- id: ml-usecases-q02
+  competency: ml-usecases
+  difficulty: 2
+  stem: |
+    A utility company wants to estimate how many kilowatt-hours each business customer will use next month.
+    It has several years of usage records together with building size, industry and weather data.
+
+    Which ML technique fits this requirement?
+  options:
+    - text: Binary classification
+      why: Classification predicts a category such as high or low use. The company needs an amount.
+    - text: Clustering
+      why: Clustering groups similar customers without labels. It does not predict a value for each customer.
+    - text: Regression
+      correct: true
+      why: Regression predicts a number on a continuous scale from input features, here the expected kilowatt-hours.
+    - text: Anomaly detection
+      why: Anomaly detection flags unusual readings. It does not estimate future usage.
+  explain: |
+    "How much" or "how many" means regression. "Which category" means classification.
+  docs:
+    - label: How custom models work in SageMaker Canvas
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/canvas-build-model.html
+- id: ml-usecases-q03
+  competency: ml-usecases
+  difficulty: 2
+  stem: |
+    A streaming service wants to know which subscribers will cancel in the next 30 days. It has two years
+    of subscriber records, each marked with whether the subscriber cancelled. The model should output
+    the likelihood of cancelling for each subscriber.
+
+    Which ML technique should the team use?
+  options:
+    - text: Regression, because the output is a number between 0 and 1
+      why: The number is the model's confidence in a yes or no outcome. The thing being predicted is a category.
+    - text: Clustering of subscribers by viewing behavior
+      why: Clustering finds groups without labels and does not predict cancellation, although labeled history is available.
+    - text: Time series forecasting of total cancellations
+      why: Forecasting predicts future totals over time. The team needs a prediction for each subscriber.
+    - text: Binary classification trained on the labeled records
+      correct: true
+      why: Cancel or stay is a two-class label, and classification models return a probability for each class.
+  explain: |
+    A yes or no outcome is binary classification, even when the model reports it as a probability.
+  docs:
+    - label: Built-in algorithms and pretrained models in SageMaker AI
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/algos.html
+- id: ml-usecases-q04
+  competency: ml-usecases
+  difficulty: 2
+  stem: |
+    A factory collects readings from thousands of machine sensors every minute. Machine failures are rare,
+    and only a handful of past failures were recorded. The operations team wants to be alerted when a
+    machine's readings start to differ from its normal behavior.
+
+    Which ML technique fits this requirement?
+  options:
+    - text: Binary classification of failure versus normal
+      why: Classification needs many labeled examples of each class, and only a handful of failures were recorded.
+    - text: Anomaly detection
+      correct: true
+      why: Anomaly detection learns the normal pattern, usually without labels, and flags readings that do not fit it.
+    - text: Regression of the time until failure
+      why: Regression would need labeled failure times for many machines, which the factory does not have.
+    - text: A recommendation model
+      why: Recommendation ranks items for users. It does not detect unusual sensor readings.
+  explain: |
+    "Unusual compared with normal" and "few labeled examples" point to anomaly detection.
+  docs:
+    - label: Built-in algorithms and pretrained models in SageMaker AI
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/algos.html
+- id: ml-usecases-q05
+  competency: ml-usecases
+  difficulty: 3
+  stem: |
+    A lender wants to automate small business loan decisions. It has ten years of applications in a
+    database, each with the outcome. A regulator requires the lender to show, for every rejected
+    application, which factors led to the decision, and the same application must always get the same
+    result.
+
+    Which approach BEST meets these requirements?
+  options:
+    - text: Train an interpretable model, such as a decision tree, on the past applications.
+      correct: true
+      why: Its logic can be inspected, it shows which factors drove each decision, and it gives the same output for the same input.
+    - text: Prompt a large language model with each application and ask it to explain its decision.
+      why: The written explanation is generated text that need not reflect how the decision was made, and the output can vary between runs.
+    - text: Fine-tune a foundation model on the historical applications and outcomes.
+      why: Fine-tuning adapts the model to the task, but its decisions still cannot be traced to specific factors.
+    - text: Cluster the applications and reject those in the highest-risk cluster.
+      why: Clustering ignores the known outcomes and does not explain individual decisions to the regulator.
+  explain: |
+    Regulatory explainability and repeatable results on tabular data favour a traditional, interpretable model over a foundation model.
+  docs:
+    - label: What are foundation models?
+      url: https://aws.amazon.com/what-is/foundation-models/
+- id: ml-usecases-q06
+  competency: ml-usecases
+  difficulty: 2
+  stem: |
+    A payment company must score every card transaction for fraud during checkout, within a few
+    milliseconds and at very high volume. Each transaction is a set of structured fields, and the company
+    has millions of past transactions labeled as fraud or legitimate. Cost per prediction must stay low.
+
+    Which approach meets these requirements?
+  options:
+    - text: Send each transaction to a large language model with a prompt that asks whether it looks fraudulent.
+      why: A large model per request adds latency and cost per transaction, and the labeled history would go unused.
+    - text: Cluster last month's transactions and review the smallest clusters by hand.
+      why: A monthly manual review does not score each transaction during checkout.
+    - text: Train a classification model on the labeled history and serve it from a real-time endpoint.
+      correct: true
+      why: A small classification model on structured data answers in milliseconds at low cost and learns from the labeled history.
+    - text: Use Amazon Comprehend custom classification on the transaction records.
+      why: Comprehend custom classification sorts text documents into categories. Fraud scoring here works on numeric and categorical fields.
+  explain: |
+    Strict latency, high volume, low cost per prediction and labeled tabular data point to a traditional ML model, not a foundation model.
+  docs:
+    - label: Inference options in Amazon SageMaker AI
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html
+- id: ml-usecases-q07
+  competency: ml-usecases
+  difficulty: 2
+  stem: |
+    A hospital's operations team is choosing which processes to improve with AI. It wants projects where
+    AI adds value, and it will keep any process that needs an exact, rule-defined result in regular
+    software.
+
+    Which projects are good fits for AI/ML?
+  options:
+    - text: Calculating each patient's bill from the published fee schedule
+      why: The bill follows fixed rules and must be exact every time, so regular software fits and a prediction adds risk.
+    - text: Converting doctors' dictated notes into text
+      correct: true
+      why: Speech recognition is a pattern problem that rules cannot solve, and a managed service such as Amazon Transcribe does it at scale.
+    - text: Checking that a patient's insurance number exists in the policy database
+      why: This is an exact lookup with a yes or no answer that a database query gives with certainty.
+    - text: Blocking appointments that overlap with an existing booking
+      why: A simple rule covers every case, so a model would only add cost and uncertainty.
+    - text: Sorting thousands of patient feedback messages by topic and sentiment
+      correct: true
+      why: Understanding free text at volume is where NLP adds value through scale and automation.
+  explain: |
+    AI fits pattern problems on messy data at scale. Exact calculations, lookups and simple rules belong in deterministic code.
+- id: ml-usecases-q08
+  competency: ml-usecases
+  difficulty: 1
+  stem: |
+    An online bookstore wants to show each signed-in visitor a list of books that this visitor is likely
+    to buy, based on the visitor's browsing and purchase history and on what similar readers bought.
+
+    Which type of AI application is this?
+  options:
+    - text: Computer vision
+      why: Computer vision interprets images and video. The input here is browsing and purchase history.
+    - text: Time series forecasting
+      why: Forecasting predicts future values over time, such as total sales, not a personal list of items.
+    - text: Clustering
+      why: Clustering groups similar readers, but it does not produce a ranked list of books for each visitor.
+    - text: Recommendation system
+      correct: true
+      why: A recommendation system ranks items for each user from interaction data, for example with Amazon Personalize.
+  explain: |
+    "Items this user is likely to want" is a recommendation system.
+  docs:
+    - label: What is Amazon Personalize?
+      url: https://docs.aws.amazon.com/personalize/latest/dg/what-is-personalize.html
+- id: ml-usecases-q09
+  competency: ml-usecases
+  difficulty: 3
+  stem: |
+    A retail chain that is new to machine learning on AWS wants to predict weekly unit sales for each store
+    for the next 12 weeks, using three years of weekly sales data. Its business analysts will build the
+    model themselves and cannot write code.
+
+    Which solution meets these requirements?
+  options:
+    - text: Build a 2 category prediction model in SageMaker Canvas that labels each week as high or low demand.
+      why: A high or low label does not give the unit quantities the chain needs to plan.
+    - text: Build a time series forecasting model in Amazon SageMaker Canvas.
+      correct: true
+      why: Canvas builds forecasts from time-ordered tabular data without code, which matches both the task and the analysts.
+    - text: Create a forecast predictor in Amazon Forecast.
+      why: Amazon Forecast is no longer available to new customers, and this chain is new to ML on AWS.
+    - text: Train a recommendation model in Amazon Personalize on the sales history.
+      why: Personalize recommends items to users. It does not forecast store sales over time.
+  explain: |
+    Future values from past values in time order is forecasting. For no-code forecasting, use SageMaker Canvas; Amazon Forecast is closed to new customers.
+  docs:
+    - label: Time series forecasts in Amazon SageMaker Canvas
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/canvas-time-series.html
+- id: ml-usecases-q10
+  competency: ml-usecases
+  difficulty: 2
+  stem: |
+    A support team receives long customer emails in many languages. It wants each email summarized in
+    English and a draft reply written for an agent to review. The team has no labeled training data and
+    no ML engineers.
+
+    Which approach meets these requirements?
+  options:
+    - text: Train a custom classification model on the support emails.
+      why: Classification assigns a label. It does not write summaries or replies, and there are no labels to train on.
+    - text: Use Amazon Comprehend to extract key phrases and sentiment.
+      why: Comprehend analyzes text but does not write a summary or a reply.
+    - text: Use Amazon Translate to translate every email into English.
+      why: Translation alone leaves the summary and the draft reply to be written by hand.
+    - text: Prompt a foundation model through a managed API.
+      correct: true
+      why: A foundation model generates summaries and drafts from instructions, needs no labeled data, and a managed API needs no ML team.
+  explain: |
+    Generating content from unstructured input with no labeled data is a job for a foundation model. Traditional models and analysis services predict or extract; they do not write.

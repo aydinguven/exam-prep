@@ -1,0 +1,45 @@
+- id: ml-lifecycle-c01
+  competency: ml-lifecycle
+  front: Precision and recall in plain words?
+  back: |
+    **Precision**: of the items the model flagged, how many were right. **Recall**: of the items that really were positive, how many the model found.
+- id: ml-lifecycle-c02
+  competency: ml-lifecycle
+  front: Only 1% of transactions are fraud and the model is 99% accurate. Why is that not good news?
+  back: |
+    A model that flags **nothing** is also 99% accurate. On imbalanced data, judge by **recall**, **precision** or **F1**.
+- id: ml-lifecycle-c03
+  competency: ml-lifecycle
+  front: Business analysts must prepare data and build a predictive model without writing code. Which SageMaker AI feature?
+  back: |
+    **Amazon SageMaker Canvas.** It now includes Data Wrangler for data preparation and the former Autopilot (AutoML) interface.
+- id: ml-lifecycle-c04
+  competency: ml-lifecycle
+  front: What is SageMaker Feature Store for?
+  back: |
+    Storing, sharing and reusing features so that training and inference use the **same** feature values, which reduces training-serving skew.
+- id: ml-lifecycle-c05
+  competency: ml-lifecycle
+  front: SageMaker Pipelines or SageMaker Model Registry?
+  back: |
+    **Pipelines** automates the workflow steps (process, train, evaluate, deploy). **Model Registry** catalogs model versions with metrics and approval status.
+- id: ml-lifecycle-c06
+  competency: ml-lifecycle
+  front: A model was accurate at launch and gets worse as customer behavior changes. What is happening and what is the fix?
+  back: |
+    **Drift**: production data no longer looks like the training data. Monitor for it and **retrain** on recent data through a repeatable pipeline.
+- id: ml-lifecycle-c07
+  competency: ml-lifecycle
+  front: Which SageMaker AI features in older study material are no longer open to new customers?
+  back: |
+    **Ground Truth** (labeling), **Model Monitor** (drift monitoring), and also Clarify and Augmented AI. Existing customers can keep using them.
+- id: ml-lifecycle-c08
+  competency: ml-lifecycle
+  front: Managed API service or self-hosted endpoint for the LEAST operational overhead?
+  back: |
+    **Managed API** (Amazon Bedrock, managed AI services): nothing to provision or scale. Self-host on a SageMaker AI endpoint when you need your own model or full control.
+- id: ml-lifecycle-c09
+  competency: ml-lifecycle
+  front: Name business metrics that judge an ML project, as opposed to model metrics.
+  back: |
+    **Cost per user**, **development cost**, **customer feedback** and **return on investment (ROI)**: the value gained against the total cost.

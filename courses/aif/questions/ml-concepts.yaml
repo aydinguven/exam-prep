@@ -1,0 +1,239 @@
+- id: ml-concepts-q01
+  competency: ml-concepts
+  difficulty: 1
+  stem: |
+    A data science team has finished building a model that estimates delivery times. The model is now
+    deployed, and the order application sends it new orders to get an estimate for each one.
+
+    Which term describes what the model does for each new order?
+  options:
+    - text: Training
+      why: Training is the earlier step in which the algorithm learned patterns from historical examples. The model is no longer learning here.
+    - text: Inference
+      correct: true
+      why: Using a trained model on new data to produce a prediction is inference.
+    - text: Feature engineering
+      why: Feature engineering creates and selects input variables before training. It does not produce predictions.
+    - text: Fine-tuning
+      why: Fine-tuning further trains an existing model on new data. The scenario only uses the model as it is.
+  explain: |
+    Training builds the model from example data; inference uses the trained model to answer new requests. Training happens now and then, inference every time the model is used.
+  docs:
+    - label: Overview of machine learning with Amazon SageMaker AI
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/how-it-works-mlconcepts.html
+- id: ml-concepts-q02
+  competency: ml-concepts
+  difficulty: 2
+  stem: |
+    A retailer has five years of purchase records for its loyalty members. The records contain no
+    customer categories. The marketing team wants to discover groups of customers who shop in similar
+    ways so that it can design a campaign for each group.
+
+    Which machine learning approach meets this requirement?
+  options:
+    - text: Supervised classification that assigns each customer to a segment
+      why: Classification needs records labeled with the correct segment, and the retailer has no categories to learn from.
+    - text: Regression that predicts each customer's yearly spend
+      why: Regression predicts a number for each customer. It does not find groups of similar customers.
+    - text: Unsupervised clustering of the purchase records
+      correct: true
+      why: Clustering finds groups of similar records in unlabeled data, which is exactly what the team needs.
+    - text: Reinforcement learning that rewards purchases after each campaign
+      why: Reinforcement learning optimizes actions through rewards over time. It is not a way to segment existing records.
+  explain: |
+    No labels and "find groups" means unsupervised learning, usually clustering. Classification and regression are supervised and need known answers.
+  docs:
+    - label: Built-in algorithms in SageMaker AI
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/algos.html
+- id: ml-concepts-q03
+  competency: ml-concepts
+  difficulty: 2
+  stem: |
+    A model that predicts equipment failures reaches 97% accuracy on its training data. On a held-out test
+    set drawn from the same time period as the training data, it reaches only 68%.
+
+    Which term describes this behavior?
+  options:
+    - text: Overfitting
+      correct: true
+      why: The model learned the training data too closely and does not generalize to examples it has not seen.
+    - text: Underfitting
+      why: An underfit model performs poorly on the training data as well. This one does very well on it.
+    - text: Drift caused by changing conditions in production
+      why: The test set comes from the same period as the training data, so nothing has changed over time.
+    - text: Low variance in the model
+      why: A large gap between training and test results is a sign of high variance, not low variance.
+  explain: |
+    Good on training data and poor on new data is overfitting (high variance). Poor on both is underfitting (high bias).
+  docs:
+    - label: "Model fit: underfitting vs. overfitting"
+      url: https://docs.aws.amazon.com/machine-learning/latest/dg/model-fit-underfitting-vs-overfitting.html
+- id: ml-concepts-q04
+  competency: ml-concepts
+  difficulty: 2
+  stem: |
+    An insurance company has a trained model in Amazon SageMaker AI. Once a week it must score all 2 million
+    policies stored in Amazon S3 to set renewal prices. Nobody waits for individual results, the model is
+    not used between runs, and the team does not want to write code that sends policies one at a time.
+
+    Which inference option is the MOST cost-effective?
+  options:
+    - text: A real-time inference endpoint on a small instance type
+      why: A real-time endpoint answers one request at a time, so the team would need code to send each policy, and it pays for instances between runs.
+    - text: A serverless inference endpoint that receives one request per policy
+      why: Serverless inference answers individual requests, so the team would have to write code that sends 2 million policies one at a time.
+    - text: An asynchronous inference endpoint that queues each policy
+      why: Asynchronous inference also takes one request at a time, so it needs the same sending code. It suits individual large or slow requests.
+    - text: A batch transform job that reads the policies from Amazon S3
+      correct: true
+      why: Batch transform scores a whole dataset offline and needs no persistent endpoint, so nothing is billed between runs.
+  explain: |
+    A full dataset available up front, scored on a schedule, with nobody waiting, is batch transform.
+  docs:
+    - label: Inference options in Amazon SageMaker AI
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html
+- id: ml-concepts-q05
+  competency: ml-concepts
+  difficulty: 3
+  stem: |
+    A medical imaging company runs a model on SageMaker AI. Scans arrive one at a time throughout the day
+    and must each be processed as soon as possible after arrival. Each scan is about 300 MB, analysis takes
+    up to 10 minutes, and the result can be picked up later. There are long periods with no scans, and the
+    company does not want to pay for idle instances.
+
+    Which inference option meets these requirements?
+  options:
+    - text: Real-time inference
+      why: Real-time inference accepts payloads up to 25 MB and processing up to 60 seconds, far below what each scan needs.
+    - text: Asynchronous inference
+      correct: true
+      why: It queues each request as it arrives, accepts payloads up to 1 GB and processing up to one hour, and can scale to zero when idle.
+    - text: Serverless inference
+      why: Serverless inference accepts payloads up to 4 MB and processing up to 60 seconds, which rules it out for 300 MB scans.
+    - text: Batch transform
+      why: Batch transform runs over a dataset collected up front. Scans arriving one at a time must be processed on arrival.
+  explain: |
+    Large payloads, long processing and results that can arrive later point to asynchronous inference. It also scales to zero between requests.
+  docs:
+    - label: Asynchronous inference
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/async-inference.html
+- id: ml-concepts-q06
+  competency: ml-concepts
+  difficulty: 2
+  stem: |
+    An HR application calls a small classification model a few dozen times a day at unpredictable times.
+    Each request is a small JSON document, and employees wait for the answer in the application. A few
+    seconds of extra delay on the first request after a quiet period is acceptable. The company wants the
+    lowest cost and no instances to manage.
+
+    Which SageMaker AI inference option should the company use?
+  options:
+    - text: A real-time endpoint on the smallest available instance
+      why: A real-time endpoint runs on instances that the company chooses and pays for while they run, and the requirement is no instances to manage.
+    - text: A daily batch transform job over the collected requests
+      why: Employees wait for the answer in the application, and a daily job would make them wait until the next run.
+    - text: Serverless inference
+      correct: true
+      why: It runs without instances to manage, bills only while requests are processed, and the occasional cold start is acceptable here.
+    - text: Asynchronous inference with results written to Amazon S3
+      why: Results arrive later in Amazon S3, which suits large or slow requests. Here employees need the answer in the same request.
+  explain: |
+    Intermittent traffic, small payloads and tolerance for cold starts point to serverless inference: no idle cost and no capacity to manage.
+  docs:
+    - label: Serverless inference
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/serverless-endpoints.html
+- id: ml-concepts-q07
+  competency: ml-concepts
+  difficulty: 1
+  stem: |
+    A logistics company trains software to control warehouse robots. The software tries different routes,
+    receives a positive score when an order is picked quickly and a negative score when a robot is blocked,
+    and improves its choices over many attempts.
+
+    Which type of machine learning is this?
+  options:
+    - text: Reinforcement learning
+      correct: true
+      why: An agent acts in an environment and learns from rewards and penalties, which is reinforcement learning.
+    - text: Supervised learning
+      why: Supervised learning trains on examples labeled with the correct answer. Here no correct routes are given in advance.
+    - text: Unsupervised learning
+      why: Unsupervised learning finds structure in an existing unlabeled dataset. It does not learn from rewards for actions.
+    - text: Self-supervised learning
+      why: Self-supervised learning creates labels from the input data itself, as in pre-training a language model. It involves no actions or rewards.
+  explain: |
+    Actions, an environment and a reward signal mean reinforcement learning.
+  docs:
+    - label: What is reinforcement learning?
+      url: https://aws.amazon.com/what-is/reinforcement-learning/
+- id: ml-concepts-q08
+  competency: ml-concepts
+  difficulty: 3
+  stem: |
+    A company wants a system that receives a goal such as "resolve this customer's refund request". The
+    system must look up the order, decide which steps are needed, call the refund API, and send the
+    customer a confirmation, adjusting its plan when a step fails.
+
+    Which term BEST describes this system?
+  options:
+    - text: Generative AI
+      why: Generative AI creates content in answer to a prompt. Planning steps and calling APIs to reach a goal goes beyond generating content.
+    - text: Natural language processing
+      why: NLP analyzes or produces language. It does not by itself decide on actions and run them against other systems.
+    - text: Supervised machine learning
+      why: A supervised model predicts a label or a value from inputs. It does not plan and carry out a sequence of actions.
+    - text: Agentic AI
+      correct: true
+      why: Agentic AI pursues a goal with some autonomy, plans steps, uses tools and APIs, and adapts to results.
+  explain: |
+    GenAI generates; agentic AI acts. A system that plans, calls tools and adapts to reach a goal is agentic AI, usually with an FM doing the reasoning.
+  docs:
+    - label: What is agentic AI?
+      url: https://aws.amazon.com/what-is/agentic-ai/
+- id: ml-concepts-q09
+  competency: ml-concepts
+  difficulty: 2
+  stem: |
+    A bank is listing its data sources to plan an AI project. The team wants to know which sources are
+    unstructured, because those need different tools than its existing tabular models.
+
+    Which data sources are unstructured data?
+  options:
+    - text: Recordings of customer service phone calls
+      correct: true
+      why: Audio has no fixed schema of rows and columns, so it is unstructured.
+    - text: A relational table of account balances by customer
+      why: A relational table follows a fixed schema, so it is structured data.
+    - text: A CSV file of daily exchange rates for the last ten years
+      why: These are time series values in a fixed tabular layout, so they are structured.
+    - text: Scanned images of signed loan agreements
+      correct: true
+      why: Scanned images are pixels with no fixed schema, so they are unstructured until text is extracted from them.
+    - text: A customer table with a column that marks who closed their account
+      why: This is labeled tabular data. The label column does not make it unstructured.
+  explain: |
+    Structured data fits a fixed schema, such as tables and CSV files. Text, images, audio and video are unstructured.
+- id: ml-concepts-q10
+  competency: ml-concepts
+  difficulty: 2
+  stem: |
+    A company has 1 million support emails. Only 2,000 of them are labeled with the correct department,
+    and labeling the rest by hand is too expensive. The company wants to train a classifier that uses
+    the unlabeled emails as well as the labeled ones.
+
+    Which learning approach fits this requirement?
+  options:
+    - text: Semi-supervised learning
+      correct: true
+      why: It trains on the small labeled set, labels the unlabeled data with the partly trained model, and learns from both.
+    - text: Supervised learning on the 2,000 labeled emails only
+      why: This can train a classifier, but it ignores the unlabeled emails, which the requirement says to use.
+    - text: Unsupervised clustering of all the emails
+      why: Clustering finds its own groups and ignores the labels, so the groups need not match the company's departments.
+    - text: Reinforcement learning with a reward per correct routing
+      why: Reinforcement learning needs an agent acting in an environment with rewards. It is not a method for combining labeled and unlabeled data.
+  explain: |
+    A small labeled set plus a large unlabeled set is the case for semi-supervised learning.
+  docs:
+    - label: What is machine learning?
+      url: https://aws.amazon.com/what-is/machine-learning/

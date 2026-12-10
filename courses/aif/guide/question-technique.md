@@ -27,12 +27,13 @@ The last sentence tells you what kind of answer is wanted: a service, a techniqu
 | sentiment, entities, key phrases in text | Amazon Comprehend |
 | speech to text / text to speech | Amazon Transcribe / Amazon Polly |
 | company documents, cite sources, up to date | RAG with Amazon Bedrock Knowledge Bases |
-| same answer every time, factual | A low temperature |
+| consistent, focused, factual answers | A low temperature |
 | varied, creative | A higher temperature or top P |
 | labeled examples, predict a category | Supervised learning, classification |
 | no labels, find groups | Unsupervised learning, clustering |
 | block topics, filter harmful content, mask PII | Amazon Bedrock Guardrails |
-| detect bias, explain a prediction | Amazon SageMaker Clarify |
+| unfair results for one group of people | Bias: check the data and labels, compare results per subgroup, have people audit them |
+| document what a model is for and how it was evaluated | Amazon SageMaker Model Cards |
 | takes actions, calls tools, plans steps | An agent |
 | audit API calls / compliance reports from AWS | AWS CloudTrail / AWS Artifact |
 

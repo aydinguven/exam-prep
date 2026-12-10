@@ -1,0 +1,45 @@
+- id: ml-usecases-c01
+  competency: ml-usecases
+  front: A result must be exactly right every time and follows known rules (tax, interest, invoice totals). ML or not?
+  back: |
+    **Not ML.** A model gives a probable answer. Deterministic code gives the specific outcome the task requires.
+- id: ml-usecases-c02
+  competency: ml-usecases
+  front: Which technique predicts a number on a continuous scale, such as a price or a delivery time?
+  back: |
+    **Regression.** If the answer is a category instead (approve or reject), it is classification.
+- id: ml-usecases-c03
+  competency: ml-usecases
+  front: "\"Predict whether a customer will churn\": the model outputs a probability. Regression or classification?"
+  back: |
+    **Binary classification.** The probability is the model's confidence in a yes or no label, not a quantity to predict.
+- id: ml-usecases-c04
+  competency: ml-usecases
+  front: Fraud cases are rare and hardly any are labeled. Which technique flags transactions that do not fit the normal pattern?
+  back: |
+    **Anomaly detection.** It learns what normal looks like, usually without labels. Classification needs many labeled fraud examples.
+- id: ml-usecases-c05
+  competency: ml-usecases
+  front: In Amazon SageMaker Canvas, what are "numeric prediction" and "categorical prediction" in ML terms?
+  back: |
+    Numeric prediction is **regression**; categorical prediction is **classification** (2 categories is binary, 3+ is multiclass).
+- id: ml-usecases-c06
+  competency: ml-usecases
+  front: A regulator requires the reasons behind every credit decision. Foundation model or traditional ML?
+  back: |
+    A **traditional, interpretable model** (linear model, decision tree) on the tabular history. An FM's reasoning cannot be fully traced and its output can vary.
+- id: ml-usecases-c07
+  competency: ml-usecases
+  front: Name the three ways the exam says AI/ML adds value.
+  back: |
+    **Assisting human decisions**, **scaling** a task beyond what people can handle, and **automating** repetitive work.
+- id: ml-usecases-c08
+  competency: ml-usecases
+  front: Which two former AWS answers for forecasting and fraud detection are closed to new customers?
+  back: |
+    **Amazon Forecast** and **Amazon Fraud Detector** (closed November 7, 2025). For forecasting, SageMaker Canvas has time series forecasting; for fraud, train a model in SageMaker AI.
+- id: ml-usecases-c09
+  competency: ml-usecases
+  front: When does a foundation model fit better than a traditional ML model?
+  back: |
+    When the input is unstructured (free text, images), content must be **generated** (summaries, drafts, conversation), or there is little labeled data for the task.

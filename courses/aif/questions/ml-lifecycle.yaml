@@ -1,0 +1,234 @@
+- id: ml-lifecycle-q01
+  competency: ml-lifecycle
+  difficulty: 1
+  stem: |
+    A hospital evaluates a model that screens scans for a disease. The team wants one number that answers
+    this question: of all the patients who really have the disease, what share did the model identify?
+
+    Which metric answers this question?
+  options:
+    - text: Precision
+      why: Precision answers a different question, namely how many of the patients the model flagged really have the disease.
+    - text: Recall
+      correct: true
+      why: Recall is the share of actual positive cases that the model found.
+    - text: Accuracy
+      why: Accuracy counts all correct predictions, positive and negative, so it mixes in the healthy patients.
+    - text: Root mean squared error (RMSE)
+      why: RMSE measures the error of numeric predictions in regression, not how many positive cases were found.
+  explain: |
+    Recall: of the real positives, how many were found. Precision: of the flagged items, how many were right.
+  docs:
+    - label: Metrics and validation (Autopilot)
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-metrics-validation.html
+- id: ml-lifecycle-q02
+  competency: ml-lifecycle
+  difficulty: 2
+  stem: |
+    A bank's model decides which card transactions to block automatically. Each legitimate transaction
+    that is blocked by mistake leads to an angry customer and a costly support call. The bank wants to
+    keep these false alarms as rare as possible.
+
+    Which metric should the bank focus on when it compares candidate models?
+  options:
+    - text: Recall
+      why: Recall rewards finding more of the fraud, even at the cost of more false alarms, which is the opposite of the priority here.
+    - text: Accuracy
+      why: Fraud is rare, so accuracy stays high even for a model that handles the important cases badly.
+    - text: Mean absolute error (MAE)
+      why: MAE is a regression metric for numeric predictions. Blocking a transaction is a classification decision.
+    - text: Precision
+      correct: true
+      why: Precision is the share of blocked transactions that really were fraud, so high precision means few false alarms.
+  explain: |
+    When a false positive is expensive, optimize precision. When a missed case is expensive, optimize recall.
+  docs:
+    - label: Metrics and validation (Autopilot)
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-metrics-validation.html
+- id: ml-lifecycle-q03
+  competency: ml-lifecycle
+  difficulty: 3
+  stem: |
+    A manufacturer trains a model to reject defective parts on an assembly line. Only 2% of parts are
+    defective. Letting a defective part through and rejecting a good part are both costly, and the team
+    wants a single metric to compare candidate models.
+
+    Which metric should the team use?
+  options:
+    - text: Accuracy
+      why: With 2% defects, a model that never rejects anything is 98% accurate, so accuracy hides poor performance on the defects.
+    - text: Recall
+      why: Recall counts only missed defects. A model could reach high recall by rejecting many good parts.
+    - text: F1 score
+      correct: true
+      why: F1 combines precision and recall in one number, so it penalizes both missed defects and rejected good parts on imbalanced data.
+    - text: Mean absolute error (MAE)
+      why: MAE measures numeric errors in regression. Rejecting a part is a classification decision.
+  explain: |
+    On imbalanced classes where both kinds of error matter, use the F1 score. Accuracy is misleading when one class is rare.
+  docs:
+    - label: Metrics and validation (Autopilot)
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-metrics-validation.html
+- id: ml-lifecycle-q04
+  competency: ml-lifecycle
+  difficulty: 2
+  stem: |
+    The marketing analysts of a subscription company want to predict which customers will cancel, using a
+    CSV export of customer data in Amazon S3. The analysts know the data well but cannot write code, and
+    there is no data science team.
+
+    Which solution meets these requirements?
+  options:
+    - text: Amazon SageMaker Canvas
+      correct: true
+      why: Canvas lets analysts prepare data, build a classification model and generate predictions through a visual interface without code.
+    - text: SageMaker AI training jobs with the built-in XGBoost algorithm
+      why: Training jobs need code or SDK calls to configure, run and deploy, which the analysts cannot write.
+    - text: Amazon SageMaker Ground Truth
+      why: Ground Truth labels data with human workers. It does not build a model, and it is no longer open to new customers.
+    - text: Amazon Comprehend custom classification
+      why: Comprehend classifies text documents into categories. Churn prediction from tabular customer data is a different task.
+  explain: |
+    No-code model building for business analysts is SageMaker Canvas, which now includes Data Wrangler and the former Autopilot interface.
+  docs:
+    - label: Amazon SageMaker Canvas
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/canvas.html
+- id: ml-lifecycle-q05
+  competency: ml-lifecycle
+  difficulty: 2
+  stem: |
+    Three data science teams each calculate "customer lifetime value" and "days since last order" in their
+    own way. A model also performs worse in production because the live application computes these inputs
+    differently from the training code. The company wants one shared, consistent source for these inputs
+    in training and inference.
+
+    Which SageMaker AI feature meets this requirement?
+  options:
+    - text: SageMaker Model Registry
+      why: Model Registry catalogs model versions and approvals. It does not store the input features themselves.
+    - text: SageMaker JumpStart
+      why: JumpStart offers pre-trained models and solution templates. It does not share feature values between teams.
+    - text: SageMaker Feature Store
+      correct: true
+      why: Feature Store stores features once for reuse across teams and for both training and inference, which reduces training-serving skew.
+    - text: SageMaker Pipelines
+      why: Pipelines automates workflow steps. Each team's pipeline could still compute the features its own way.
+  explain: |
+    Shared, consistent features for training and inference: SageMaker Feature Store.
+  docs:
+    - label: Create, store, and share features with Feature Store
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html
+- id: ml-lifecycle-q06
+  competency: ml-lifecycle
+  difficulty: 2
+  stem: |
+    A financial company's compliance team requires a catalog of every trained model version with its
+    evaluation metrics. A model version may reach production only after a reviewer has marked it as
+    approved.
+
+    Which SageMaker AI feature meets these requirements?
+  options:
+    - text: SageMaker Canvas
+      why: Canvas builds models without code. It is not the catalog of model versions with approval status.
+    - text: SageMaker Model Registry
+      correct: true
+      why: Model Registry keeps model versions in groups, stores their metrics and records an approval status that controls deployment.
+    - text: SageMaker Pipelines
+      why: Pipelines orchestrates the build steps. The versions and their approval status are kept in the Model Registry.
+    - text: SageMaker Feature Store
+      why: Feature Store holds input features for training and inference, not model versions.
+  explain: |
+    Versions, metrics and approval before deployment: Model Registry. Automating the steps: Pipelines.
+  docs:
+    - label: Model Registry
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry.html
+- id: ml-lifecycle-q07
+  competency: ml-lifecycle
+  difficulty: 2
+  stem: |
+    A demand forecasting model was accurate when it was deployed. Over six months, customer buying habits
+    changed and its predictions became steadily worse. Latency and error rates of the endpoint are normal.
+
+    What should the team do?
+  options:
+    - text: Monitor for data drift and retrain the model on recent data.
+      correct: true
+      why: The production data no longer matches the training data. Detecting drift and retraining on current data restores accuracy.
+    - text: Move the endpoint to a larger instance type with more memory.
+      why: A larger instance helps latency and throughput, which are normal. It does not change what the model learned.
+    - text: Switch the endpoint from real-time inference to batch transform.
+      why: The inference option changes how predictions are served, not how accurate they are.
+    - text: Train the model for more epochs on the original training data.
+      why: The original data reflects the old buying habits, so more training on it cannot teach the new patterns.
+  explain: |
+    Accuracy that declines as the world changes is drift. Monitor production data and retrain on recent data; MLOps makes this a routine.
+  docs:
+    - label: Well-Architected machine learning lifecycle
+      url: https://docs.aws.amazon.com/wellarchitected/latest/machine-learning-lens/machine-learning-lifecycle.html
+- id: ml-lifecycle-q08
+  competency: ml-lifecycle
+  difficulty: 2
+  stem: |
+    A company is deciding whether to call a foundation model through a managed API service such as
+    Amazon Bedrock, or to host an open model on its own Amazon SageMaker AI real-time endpoint.
+
+    What are advantages of the managed API service?
+  options:
+    - text: Full control over the instance type and the serving container
+      why: Choosing instances and containers is what a self-hosted endpoint offers. A managed API hides them.
+    - text: No servers or capacity to provision, scale or patch
+      correct: true
+      why: The provider runs the infrastructure, so the company only sends requests.
+    - text: The ability to deploy any model architecture the company trains itself
+      why: Hosting your own architecture is a strength of a self-hosted endpoint. A managed API offers the models it supports.
+    - text: Pricing per request or per token, with no instance billed while idle
+      correct: true
+      why: On-demand use of a managed API is billed by usage, while a real-time endpoint bills for the instances it keeps running, busy or not.
+    - text: Direct access to change the model weights on the serving instance
+      why: Access to the weights on the instance comes with self-hosting. A managed API does not expose its serving instances.
+  explain: |
+    A managed API means least operations and pay per use. A self-hosted endpoint means control and your own models, with infrastructure to run.
+- id: ml-lifecycle-q09
+  competency: ml-lifecycle
+  difficulty: 3
+  stem: |
+    A data scientist built a successful pricing model in a notebook. Data preparation, training and
+    evaluation are manual steps that only she knows, and the last retraining took two weeks. Management
+    wants any team member to be able to rebuild the model the same way, quickly, at any time.
+
+    Which MLOps practice addresses this MOST directly?
+  options:
+    - text: Run the notebook on a larger instance so that each manual step finishes sooner.
+      why: Faster hardware shortens the steps but leaves them manual and known to one person.
+    - text: Write down the manual steps on a wiki page for the team.
+      why: Documentation helps, but people still repeat the steps by hand, which is slow and error-prone.
+    - text: Add Amazon CloudWatch alarms to the model's endpoint.
+      why: Alarms report problems in production. They do not make the model rebuildable.
+    - text: Automate preparation, training, evaluation and registration in a repeatable pipeline such as SageMaker Pipelines.
+      correct: true
+      why: A versioned pipeline rebuilds the model the same way every time and on demand, which removes the manual technical debt.
+  explain: |
+    Repeatable processes are a core MLOps idea: automate the steps in a pipeline instead of relying on manual work and one person's knowledge.
+  docs:
+    - label: SageMaker Pipelines
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/pipelines.html
+- id: ml-lifecycle-q10
+  competency: ml-lifecycle
+  difficulty: 1
+  stem: |
+    A retailer deployed a product recommendation model six months ago. Its model metrics are good.
+    Leadership now asks whether the project has paid off compared with what it cost to build and run.
+
+    Which metric answers this question?
+  options:
+    - text: Return on investment (ROI)
+      correct: true
+      why: ROI compares the value the project created with its total cost, which is the leadership question.
+    - text: The model's accuracy on the test set
+      why: Accuracy measures prediction quality, not whether the business value exceeds the cost.
+    - text: Area under the curve (AUC)
+      why: AUC measures how well the model separates classes. It says nothing about money spent or earned.
+    - text: The number of experiment runs tracked in MLflow
+      why: The number of runs describes development activity, not business value.
+  explain: |
+    Model metrics show how well the model predicts; business metrics such as ROI and cost per user show whether it is worth it.

@@ -1,0 +1,45 @@
+- id: ml-concepts-c01
+  competency: ml-concepts
+  front: What is the difference between an algorithm and a model?
+  back: |
+    The **algorithm** is the learning method (XGBoost, k-means). The **model** is what training produces from data with that algorithm, the artifact you deploy for inference.
+- id: ml-concepts-c02
+  competency: ml-concepts
+  front: A model scores 98% on its training data and 70% on new data. What is the problem called?
+  back: |
+    **Overfitting**: it memorized the training data instead of generalizing. Poor results on the training data too would be **underfitting**.
+- id: ml-concepts-c03
+  competency: ml-concepts
+  front: A company has customer records without any labels and wants to find natural groups. Which learning type?
+  back: |
+    **Unsupervised learning**, here clustering. Supervised learning would need a labeled answer for every record.
+- id: ml-concepts-c04
+  competency: ml-concepts
+  front: Which learning type improves by trial and error, guided by rewards and penalties for its actions?
+  back: |
+    **Reinforcement learning.** An agent acts in an environment and learns which actions earn the highest reward over time.
+- id: ml-concepts-c05
+  competency: ml-concepts
+  front: How are foundation models pre-trained on huge amounts of text without human labels?
+  back: |
+    **Self-supervised learning**: the model makes its own labels from the input, for example by predicting the next word. Semi-supervised learning, by contrast, combines a small labeled set with a large unlabeled one.
+- id: ml-concepts-c06
+  competency: ml-concepts
+  front: What separates agentic AI from generative AI?
+  back: |
+    GenAI **creates content** in answer to a prompt. Agentic AI **pursues a goal**: it plans steps, calls tools and APIs, checks results and adapts, usually with an FM doing the reasoning.
+- id: ml-concepts-c07
+  competency: ml-concepts
+  front: Traffic is sporadic with idle hours, payloads are small, and a cold start is acceptable. Which SageMaker AI inference option?
+  back: |
+    **Serverless inference.** No instances to manage and no charge while idle. Limits: 4 MB payload, 60 seconds processing, no GPUs.
+- id: ml-concepts-c08
+  competency: ml-concepts
+  front: Which SageMaker AI inference option queues requests with payloads up to 1 GB and processing up to one hour?
+  back: |
+    **Asynchronous inference.** Results go to Amazon S3, and the endpoint can scale down to zero when the queue is empty.
+- id: ml-concepts-c09
+  competency: ml-concepts
+  front: Predictions are needed for a whole dataset once a night, and nobody waits for them. Which inference option?
+  back: |
+    **Batch transform.** It runs over the dataset without a persistent endpoint, so nothing runs (or bills) between jobs.

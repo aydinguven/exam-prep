@@ -1,0 +1,45 @@
+- id: ml-services-c01
+  competency: ml-services
+  front: Which service turns speech in a recording into text, and which does the opposite?
+  back: |
+    **Amazon Transcribe** is speech to text. **Amazon Polly** is text to speech.
+- id: ml-services-c02
+  competency: ml-services
+  front: Which service extracts form fields, tables and invoice totals from scanned documents?
+  back: |
+    **Amazon Textract.** It has specialized APIs for invoices and receipts, identity documents and mortgage loan packages.
+- id: ml-services-c03
+  competency: ml-services
+  front: Read license plates or street signs in photos. Textract or Rekognition?
+  back: |
+    **Amazon Rekognition text detection**, built for short text in scenes (up to 100 words per image). Textract is for documents.
+- id: ml-services-c04
+  competency: ml-services
+  front: Amazon Comprehend can locate PII in text in real time. What does redacting the PII require?
+  back: |
+    An **asynchronous batch job**. Real-time analysis only locates the PII entities.
+- id: ml-services-c05
+  competency: ml-services
+  front: Brand and product names must be translated your way, or not at all. Which Amazon Translate feature?
+  back: |
+    **Custom terminology.** Parallel data adapts style and word choice to your example translations; it does not fix specific terms.
+- id: ml-services-c06
+  competency: ml-services
+  front: Amazon Transcribe keeps misspelling your product names in transcripts. What do you add?
+  back: |
+    A **custom vocabulary** (or, for a whole domain, a custom language model). Do not confuse it with Translate's custom terminology.
+- id: ml-services-c07
+  competency: ml-services
+  front: What are intents, utterances and slots in Amazon Lex?
+  back: |
+    **Intent**: what the user wants (BookHotel). **Utterances**: ways to say it. **Slots**: details to collect (dates). Fulfillment is usually an AWS Lambda function.
+- id: ml-services-c08
+  competency: ml-services
+  front: Can a new customer start with Amazon Kendra for enterprise search?
+  back: |
+    **No.** Kendra is no longer open to new customers; AWS points to **Amazon Bedrock Knowledge Bases** for similar capabilities.
+- id: ml-services-c09
+  competency: ml-services
+  front: Detect your own company logo in social media images, with no ML team. Which feature?
+  back: |
+    **Amazon Rekognition Custom Labels.** It trains a model for your own objects, typically from a few hundred labeled images.
