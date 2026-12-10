@@ -1,0 +1,242 @@
+- id: gen-aws-q01
+  competency: gen-aws
+  difficulty: 1
+  stem: |
+    A company wants to try foundation models from several providers, such as Amazon, Anthropic and Meta,
+    through one API. It does not want to provision or manage any servers or GPUs.
+
+    Which AWS service meets these requirements?
+  options:
+    - text: Amazon SageMaker JumpStart
+      why: JumpStart deploys models to endpoints on instances that the company sizes and pays for, so there is infrastructure to manage.
+    - text: Amazon Bedrock
+      correct: true
+      why: Bedrock is a fully managed service that offers FMs from many providers through one API, with no infrastructure to manage.
+    - text: Amazon Quick
+      why: Quick is a ready-made AI workspace for business users. It is not an API for choosing and calling foundation models.
+    - text: AWS Transform
+      why: Transform uses agentic AI for migration and modernization projects. It offers no general access to foundation models.
+  explain: |
+    Amazon Bedrock is the managed, serverless way to call FMs from many providers. SageMaker AI and JumpStart are for hosting models on your own endpoints.
+  docs:
+    - label: Amazon Bedrock overview
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+- id: gen-aws-q02
+  competency: gen-aws
+  difficulty: 2
+  stem: |
+    A data science team needs a specific variant of an open-source model that Amazon Bedrock does not
+    offer. The team wants to fine-tune it and deploy it to an endpoint whose instance types and network
+    settings it controls.
+
+    Which AWS service meets these requirements?
+  options:
+    - text: Amazon Bedrock with on-demand inference
+      why: Bedrock offers only the models in its catalog, and on-demand inference gives no control over instances.
+    - text: Amazon Bedrock AgentCore Runtime
+      why: AgentCore Runtime hosts agents and tools. It does not fine-tune or serve a model on instances the team chooses.
+    - text: Amazon Quick
+      why: Quick is an AI workspace for business users. It does not host custom models.
+    - text: Amazon SageMaker JumpStart
+      correct: true
+      why: JumpStart offers pretrained open-source models that the team can fine-tune and deploy to its own SageMaker AI endpoint, with full control of instances.
+  explain: |
+    Choose SageMaker JumpStart (SageMaker AI) when you need a model outside Bedrock's catalog or control of the hosting infrastructure. Its endpoints bill for every hour they run.
+  docs:
+    - label: SageMaker JumpStart pretrained models
+      url: https://docs.aws.amazon.com/sagemaker/latest/dg/studio-jumpstart.html
+- id: gen-aws-q03
+  competency: gen-aws
+  difficulty: 2
+  stem: |
+    Sales managers want to ask questions in plain language about their pipeline data, view dashboards,
+    and automate routine tasks such as weekly status reports. They have no developers or ML skills, and
+    the company wants the LEAST development effort.
+
+    Which solution meets these requirements?
+  options:
+    - text: Amazon Quick with its agents, Quick Sight dashboards and Quick Flows
+      correct: true
+      why: Quick is a fully managed AI workspace for business users, with chat over company data, dashboards and task automation, and no models to host.
+    - text: A custom chat application built on Amazon Bedrock and AWS Lambda
+      why: This can work, but someone must build and maintain the application, which the team cannot do.
+    - text: Amazon SageMaker AI with a fine-tuned model on an endpoint
+      why: This needs ML skills and infrastructure management, the opposite of what the requirement asks.
+    - text: Kiro with specs that describe the reports
+      why: Kiro is an AI coding agent for developers. The sales managers do not write software.
+  explain: |
+    Amazon Quick (AWS Quick in its current user guide) is the ready-made AI workspace for business users. It evolved from Amazon QuickSight, now its Quick Sight feature.
+  docs:
+    - label: What is AWS Quick?
+      url: https://docs.aws.amazon.com/quick/latest/userguide/what-is.html
+- id: gen-aws-q04
+  competency: gen-aws
+  difficulty: 2
+  stem: |
+    A development team wants an AI coding agent that turns a feature idea into written requirements, a
+    technical design and a list of implementation tasks before it writes any code. The team also wants
+    project rules in files that the agent follows in every session.
+
+    Which AWS offering meets these requirements?
+  options:
+    - text: Amazon Q Business
+      why: Q Business is an assistant over enterprise data for business users, not a coding agent, and it is closed to new customers.
+    - text: AWS Transform
+      why: Transform focuses on migrating and modernizing existing workloads, not on spec-driven development of new features.
+    - text: Kiro
+      correct: true
+      why: Kiro's specs produce requirements, design and tasks files before coding, and its steering files give the agent persistent project rules.
+    - text: Amazon Quick
+      why: Quick is an AI workspace for business users. It does not write and plan application code.
+  explain: |
+    Kiro is AWS's AI coding agent, built around spec-driven development, steering, hooks and MCP. AWS points users of the Amazon Q Developer IDE plugins to Kiro.
+  docs:
+    - label: Kiro specs
+      url: https://kiro.dev/docs/specs/
+- id: gen-aws-q05
+  competency: gen-aws
+  difficulty: 2
+  stem: |
+    A team has built an agent with the LangGraph framework. It must run in production with each user
+    session isolated from the others, keep memory across sessions, and call existing AWS Lambda functions
+    as tools. The team does not want to manage servers.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: Rebuild the agent in Amazon Bedrock Agents Classic.
+      why: Agents Classic is closed to new customers, and the team would have to rebuild the agent instead of running its LangGraph code.
+    - text: Deploy it on Amazon Bedrock AgentCore with Runtime, Memory and Gateway.
+      correct: true
+      why: AgentCore runs agents from any framework serverlessly with isolated sessions, Memory keeps long-term context, and Gateway turns Lambda functions into tools.
+    - text: Run it on Amazon EC2 instances in an Auto Scaling group.
+      why: The team would manage the instances, session isolation and memory storage itself.
+    - text: Deploy it to an Amazon SageMaker JumpStart endpoint.
+      why: JumpStart endpoints serve models, not agent code, and the team would still manage the endpoint instances.
+  explain: |
+    Amazon Bedrock AgentCore deploys and operates agents built with any framework and any model: Runtime for hosting, Memory, Gateway for tools, Identity and Policy for control.
+  docs:
+    - label: What is Amazon Bedrock AgentCore?
+      url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html
+- id: gen-aws-q06
+  competency: gen-aws
+  difficulty: 2
+  stem: |
+    Once a month, a company summarizes about 500,000 archived call transcripts with a foundation model on
+    Amazon Bedrock. The summaries are needed within a few days, not in real time, and the company wants
+    the lowest cost.
+
+    Which inference option is MOST cost-effective?
+  options:
+    - text: On-demand inference, calling the model once for each transcript
+      why: On-demand pricing is the standard per-token price, which is higher than batch for the same work.
+    - text: Provisioned Throughput with a 6-month commitment
+      why: Provisioned Throughput bills every hour, so the company pays for capacity that sits idle for most of the month.
+    - text: The Priority service tier for every request
+      why: Priority charges a premium for the fastest responses, which this job does not need.
+    - text: Batch inference with the transcripts in Amazon S3
+      correct: true
+      why: Batch inference processes the prompts asynchronously and writes results to S3, at a 50% lower price than on-demand for supported models.
+  explain: |
+    Large jobs that can wait fit Bedrock batch inference: input and output in Amazon S3, at about half the on-demand price for supported models.
+  docs:
+    - label: Process multiple prompts with batch inference
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html
+- id: gen-aws-q07
+  competency: gen-aws
+  difficulty: 3
+  stem: |
+    A company has fine-tuned a model in Amazon Bedrock. Its base model does not support on-demand
+    deployment of custom models. The fine-tuned model will serve steady, high traffic around the clock
+    for at least a year, and the company wants the lowest hourly price.
+
+    Which way of serving the custom model meets these requirements?
+  options:
+    - text: Provisioned Throughput with a 6-month commitment, renewed
+      correct: true
+      why: The custom model needs Provisioned Throughput, and the longer commitment gives a lower hourly price for traffic that is steady anyway.
+    - text: Provisioned Throughput with no commitment
+      why: This serves the model, but no-commitment capacity has the highest hourly price, and the steady traffic does not need the flexibility.
+    - text: Batch inference jobs on the custom model
+      why: Batch inference is asynchronous, so it cannot serve live traffic, and it is not supported for provisioned models.
+    - text: On-demand inference on the base model
+      why: The base model does not include the fine-tuning, so the company would lose the customization it paid for.
+  explain: |
+    Provisioned Throughput buys model units by the hour, with no commitment, 1 month or 6 months; longer terms cost less per hour. Most custom models are served this way.
+  docs:
+    - label: Provisioned Throughput in Amazon Bedrock
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/prov-throughput.html
+- id: gen-aws-q08
+  competency: gen-aws
+  difficulty: 3
+  stem: |
+    A European bank runs a customer chatbot on Amazon Bedrock in an EU Region. At peak times some requests
+    are throttled. A regulation requires that customer data is processed only within the EU. The bank
+    wants more throughput without a long-term commitment.
+
+    Which solution meets these requirements?
+  options:
+    - text: A global cross-Region inference profile for the model
+      why: A global profile can route requests to commercial Regions worldwide, which breaks the EU processing rule.
+    - text: Provisioned Throughput in a US Region with lower prices
+      why: Processing in a US Region breaks the regulation, and Provisioned Throughput bills hourly.
+    - text: A geographic cross-Region inference profile for the EU
+      correct: true
+      why: A geographic profile spreads requests across Regions inside the EU only, which adds throughput and keeps data processing in the EU.
+    - text: Batch inference jobs for the chatbot requests
+      why: Batch inference is asynchronous through Amazon S3, so chatbot users would not get answers in real time.
+  explain: |
+    Cross-Region inference adds throughput at no extra routing cost. Geographic profiles keep processing inside one geography for data residency; global profiles route worldwide for a lower price.
+  docs:
+    - label: Route model inference requests across AWS Regions with cross-Region inference
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html
+- id: gen-aws-q09
+  competency: gen-aws
+  difficulty: 2
+  stem: |
+    A startup with no machine learning staff wants to launch a GenAI feature within weeks. Traffic is hard
+    to predict. The founders ask what advantages Amazon Bedrock gives them compared with hosting an open
+    model on their own GPU instances.
+
+    Which advantages apply?
+  options:
+    - text: Bedrock gives full access to the weights of every third-party model it offers.
+      why: Bedrock offers models through an API. It does not hand out the weights of third-party models.
+    - text: There are no servers or GPUs to provision, patch or scale.
+      correct: true
+      why: Bedrock is fully managed, which lowers the barrier to entry and speeds up the launch.
+    - text: Bedrock guarantees identical output for identical prompts.
+      why: Generative models are nondeterministic. No service can guarantee identical output.
+    - text: AWS takes over responsibility for the startup's IAM permissions.
+      why: Under the shared responsibility model, the customer still controls access, data and configuration.
+    - text: On-demand inference bills per token used, with no upfront commitment.
+      correct: true
+      why: Pay-as-you-go pricing fits unpredictable traffic, because no capacity is bought in advance.
+  explain: |
+    Managed GenAI services lower the barrier to entry, speed up time to market and bill per use. AWS secures the infrastructure; the customer still owns access, data and configuration.
+  docs:
+    - label: Amazon Bedrock overview
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+- id: gen-aws-q10
+  competency: gen-aws
+  difficulty: 2
+  stem: |
+    A media company wants an Amazon-built foundation model on Amazon Bedrock that reads documents, images
+    and video clips and returns text descriptions. It will process a high volume of content, so cost per
+    request matters most.
+
+    Which model fits these requirements?
+  options:
+    - text: Amazon Nova 2 Sonic
+      why: Nova 2 Sonic is built for speech-to-speech conversations, not for reading documents, images and video.
+    - text: Amazon Nova Multimodal Embeddings
+      why: An embedding model returns vectors for search and similarity, not text descriptions.
+    - text: Amazon Nova 2 Lite
+      correct: true
+      why: Nova 2 Lite takes text, images, video and documents as input, returns text, and targets high-volume use where speed and cost matter.
+    - text: Amazon Nova Reel
+      why: Nova Reel generated video rather than describing it, and it reached end of life on Amazon Bedrock in September 2026.
+  explain: |
+    Amazon Nova is Amazon's own FM family on Bedrock. Nova 2 Lite handles multimodal input with text output, Nova 2 Sonic handles speech, and Nova Multimodal Embeddings produces vectors.
+  docs:
+    - label: What is Amazon Nova 2?
+      url: https://docs.aws.amazon.com/nova/latest/nova2-userguide/what-is-nova-2.html

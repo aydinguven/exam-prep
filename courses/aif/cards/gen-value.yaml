@@ -1,0 +1,45 @@
+- id: gen-value-c01
+  competency: gen-value
+  front: Name four advantages of GenAI that the exam guide lists.
+  back: |
+    **Adaptability** (one model, many tasks), **responsiveness**, **conversational** interaction, and the ability to **generate content**.
+- id: gen-value-c02
+  competency: gen-value
+  front: What is a hallucination, and what reduces it most?
+  back: |
+    A confident answer that is false or not supported by a source. **Grounding** with RAG and citations reduces it; a lower temperature only makes answers less varied.
+- id: gen-value-c03
+  competency: gen-value
+  front: The same prompt gives different answers on two runs. Which limitation is this?
+  back: |
+    **Nondeterminism.** Lower temperature and fixed output formats reduce it, but a generative model cannot guarantee identical output.
+- id: gen-value-c04
+  competency: gen-value
+  front: A model does not know about a price change made last month. What is the cause and the fix?
+  back: |
+    **Knowledge cutoff**: training data is static. Fetch current data at question time with **RAG** or a tool, instead of retraining.
+- id: gen-value-c05
+  competency: gen-value
+  front: A lender must give a clear reason for every credit decision. GenAI or another approach?
+  back: |
+    An **interpretable traditional ML model** (or rules). GenAI models are hard to interpret, so they fit poorly where each decision must be explained.
+- id: gen-value-c06
+  competency: gen-value
+  front: Several FMs meet the accuracy target. Which one is the MOST cost-effective choice?
+  back: |
+    The **smallest** (cheapest, usually fastest) model that passes **your own** evaluation. Larger models cost more per token and add latency.
+- id: gen-value-c07
+  competency: gen-value
+  front: Data must stay in the EU, and an open-weight model's license must allow commercial use. Which model selection factor is this?
+  back: |
+    **Constraints and compliance**: Region availability, data residency and license terms, alongside cost, latency, modality and capabilities.
+- id: gen-value-c08
+  competency: gen-value
+  front: Conversion rate or customer lifetime value (CLV)?
+  back: |
+    **Conversion rate**: share of visitors who take the desired action, such as buying. **CLV**: total revenue expected from one customer over the whole relationship.
+- id: gen-value-c09
+  competency: gen-value
+  front: Name a task where GenAI is the wrong tool.
+  back: |
+    One that needs an **exact, repeatable** result, such as calculating tax or invoice totals. Use rules or ordinary code.

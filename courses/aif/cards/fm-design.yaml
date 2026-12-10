@@ -1,0 +1,45 @@
+- id: fm-design-c01
+  competency: fm-design
+  front: A model must give the same, consistent answer to the same question. Which inference parameter do you lower?
+  back: |
+    **Temperature.** A low temperature favors the most likely tokens, so responses become more deterministic. A high temperature makes them more varied and creative.
+- id: fm-design-c02
+  competency: fm-design
+  front: Top K or Top P, which one is a share of the probability distribution?
+  back: |
+    **Top P.** It keeps the most likely tokens that together cover that share (0.8 = top 80%). **Top K** keeps a fixed number of candidate tokens (50 = the 50 most likely).
+- id: fm-design-c03
+  competency: fm-design
+  front: Which two settings end a response early, and how do they differ?
+  back: |
+    **Maximum tokens** caps the length in tokens. A **stop sequence** ends generation when the model writes a given string.
+- id: fm-design-c04
+  competency: fm-design
+  front: Every request repeats the same 80-page manual before a short question. Which Amazon Bedrock feature cuts latency and input token cost?
+  back: |
+    **Prompt caching** on a supported model. Put the static content first so the prefix can be reused.
+- id: fm-design-c05
+  competency: fm-design
+  front: What are the steps of RAG, from documents to answer?
+  back: |
+    Chunk the documents, embed the chunks, store the vectors, embed the question and retrieve similar chunks, add them to the prompt, generate the answer (with citations).
+- id: fm-design-c06
+  competency: fm-design
+  front: Which knowledge base vector store fits a large vector set that is queried infrequently, at the lowest storage cost?
+  back: |
+    **Amazon S3 Vectors.** Vector buckets with sub-second queries and no infrastructure to provision.
+- id: fm-design-c07
+  competency: fm-design
+  front: Answers depend on relationships between entities across many documents. Which vector store does Bedrock Knowledge Bases offer for this?
+  back: |
+    **Amazon Neptune Analytics** (GraphRAG): a graph with a vector search index.
+- id: fm-design-c08
+  competency: fm-design
+  front: Order these by cost and effort, lowest first. Fine-tuning, pre-training, prompt engineering, continued pre-training, RAG.
+  back: |
+    Prompt engineering, RAG, fine-tuning, continued pre-training, pre-training from scratch. The first two change no model weights.
+- id: fm-design-c09
+  competency: fm-design
+  front: The assistant must look up an order in a backend system and then start a refund. Knowledge base or agent?
+  back: |
+    **An agent** with tools, built on Amazon Bedrock AgentCore. A knowledge base only retrieves information; it does not take actions.

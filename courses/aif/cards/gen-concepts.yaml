@@ -1,0 +1,45 @@
+- id: gen-concepts-c01
+  competency: gen-concepts
+  front: What is a token?
+  back: |
+    The unit a model reads and writes: a word, **part of a word**, a punctuation mark or a common phrase. Price, context limits and output limits are counted in tokens, not words.
+- id: gen-concepts-c02
+  competency: gen-concepts
+  front: What is the context window of a model?
+  back: |
+    The most tokens the model can take into account in one request: instructions, retrieved documents, history **and** its own answer. Text beyond it cannot be used.
+- id: gen-concepts-c03
+  competency: gen-concepts
+  front: What is an embedding, and what is it used for?
+  back: |
+    A **vector** of numbers that represents the meaning of an input. Similar meanings give nearby vectors, which enables semantic search, recommendations and the retrieval step of RAG.
+- id: gen-concepts-c04
+  competency: gen-concepts
+  front: Why are long documents chunked before they are embedded?
+  back: |
+    So a search returns only the **relevant piece**, which fits the context window and costs fewer input tokens. Amazon Bedrock Knowledge Bases uses chunks of about 300 tokens by default.
+- id: gen-concepts-c05
+  competency: gen-concepts
+  front: Which mechanism lets a transformer LLM relate each word to the others in a long passage?
+  back: |
+    **Self-attention.** It weighs how much each part of the input matters when processing every other part. The LLM then generates by predicting the next token.
+- id: gen-concepts-c06
+  competency: gen-concepts
+  front: Which model type generates an image by starting from random noise and removing it step by step?
+  back: |
+    A **diffusion model**. A transformer LLM predicts the next token; a GAN pits a generator against a discriminator.
+- id: gen-concepts-c07
+  competency: gen-concepts
+  front: Name the stages of the FM lifecycle in order.
+  back: |
+    Data selection, model selection, **pre-training**, fine-tuning, evaluation, deployment, **feedback**, and around again. Most businesses start from an existing pre-trained FM.
+- id: gen-concepts-c08
+  competency: gen-concepts
+  front: On-demand Amazon Bedrock inference bills text models by what?
+  back: |
+    By **input tokens** and **output tokens**, priced separately per model and Region. Output tokens usually cost more per token. Long answers also add latency, because output is generated one token at a time.
+- id: gen-concepts-c09
+  competency: gen-concepts
+  front: What is context engineering, and why is "put everything in the context" a bad rule?
+  back: |
+    Choosing what goes into the context window on each call: instructions, retrieved data, history, tool results. Extra tokens add **cost and latency**, the window is limited, and irrelevant text lowers answer quality.

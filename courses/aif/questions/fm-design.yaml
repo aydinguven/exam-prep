@@ -1,0 +1,237 @@
+- id: fm-design-q01
+  competency: fm-design
+  difficulty: 1
+  stem: |
+    A bank uses a foundation model to sort incoming customer emails into five fixed categories. When the
+    same email is processed twice, it sometimes lands in different categories.
+
+    Which change makes the results more consistent?
+  options:
+    - text: Increase the temperature.
+      why: A higher temperature makes less likely tokens more probable, so the output varies even more.
+    - text: Lower the temperature.
+      correct: true
+      why: A low temperature makes the model pick the most likely tokens, which gives more deterministic answers for the same input.
+    - text: Increase the maximum number of output tokens.
+      why: This only allows longer responses. It does not change which category the model chooses.
+    - text: Add a stop sequence after the category name.
+      why: A stop sequence ends generation after a string appears. It does not make the choice of category more stable.
+  explain: |
+    Temperature controls randomness. Lower it for classification, extraction and other tasks that need the same answer every time.
+  docs:
+    - label: Inference parameters
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html
+- id: fm-design-q02
+  competency: fm-design
+  difficulty: 2
+  stem: |
+    An insurance company runs a live chat assistant on Amazon Bedrock. Every request contains the same
+    150-page policy wording, followed by a short customer question. Responses are slow and input token
+    costs are high. The company wants to keep the current model and train nothing.
+
+    Which approach MOST directly reduces the latency and the input token cost?
+  options:
+    - text: Fine-tune the model on the policy wording so that the prompt no longer needs it.
+      why: This trains a model, which the company ruled out, and adds training, storage and hosting costs.
+    - text: Lower the maximum number of output tokens for each response.
+      why: This limits the answer, not the 150 pages of input that are processed with every request.
+    - text: Send the questions to the model as a batch inference job.
+      why: Batch inference is asynchronous, so it does not serve a live chat, and every record still contains the full document.
+    - text: Turn on prompt caching and place the policy wording at the start of the prompt.
+      correct: true
+      why: The repeated prefix is cached and reused, which cuts both latency and the cost of input tokens on supported models.
+  explain: |
+    Prompt caching fits long, repeated context that many requests share. Put the static content first and the changing part last.
+  docs:
+    - label: Prompt caching for faster model inference
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+- id: fm-design-q03
+  competency: fm-design
+  difficulty: 2
+  stem: |
+    A manufacturer wants its field technicians to ask questions in plain language about 4,000 equipment
+    service manuals. The manuals are revised every week. Each answer must show which manual it came from
+    so that technicians can check it.
+
+    Which solution meets these requirements?
+  options:
+    - text: Store the manuals in an Amazon Bedrock knowledge base and answer with retrieval augmented generation (RAG).
+      correct: true
+      why: The knowledge base retrieves the current manual sections at question time and returns citations to the sources.
+    - text: Fine-tune a foundation model on the manuals after every weekly revision.
+      why: Weekly training jobs are slow and costly, and a fine-tuned model does not cite the manual it learned from.
+    - text: Run continued pre-training on the manuals so the model learns the equipment vocabulary.
+      why: This also bakes outdated content into the weights and gives no source citations.
+    - text: Write a few-shot prompt with example questions and answers about the manuals.
+      why: Examples teach format and style. They cannot hold the content of 4,000 manuals.
+  explain: |
+    "Current documents" plus "show the source" means RAG with citations, which Amazon Bedrock Knowledge Bases provides without retraining.
+  docs:
+    - label: Amazon Bedrock Knowledge Bases
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html
+- id: fm-design-q04
+  competency: fm-design
+  difficulty: 2
+  stem: |
+    A retailer keeps its product catalog in an Amazon Aurora PostgreSQL database. It is building a
+    shopping assistant with Amazon Bedrock Knowledge Bases. The embeddings must live in the same database
+    as the product data, and the team wants to keep working in SQL.
+
+    Which vector store should the knowledge base use?
+  options:
+    - text: Amazon Neptune Analytics graph with a vector search index
+      why: Neptune Analytics is a graph store for GraphRAG. It is a separate service and is not queried with SQL.
+    - text: Amazon OpenSearch Serverless vector search collection
+      why: It is a capable vector store, but it is a separate service, so the embeddings would not sit next to the product data.
+    - text: Amazon Aurora PostgreSQL with the pgvector extension
+      correct: true
+      why: Aurora PostgreSQL stores vectors with pgvector in the existing database, and the team queries them with SQL.
+    - text: Amazon S3 Vectors vector bucket and index
+      why: S3 Vectors keeps embeddings in S3 vector buckets, outside the database, and is not queried with SQL.
+  explain: |
+    When the company already runs PostgreSQL and wants vectors next to its relational data, choose pgvector on Aurora PostgreSQL (or on RDS for PostgreSQL outside Knowledge Bases).
+  docs:
+    - label: Using Aurora PostgreSQL as a knowledge base for Amazon Bedrock
+      url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.VectorDB.html
+- id: fm-design-q05
+  competency: fm-design
+  difficulty: 3
+  stem: |
+    A media company is building a RAG search tool over embeddings of its entire historical archive, a very
+    large vector dataset. Researchers query it only a few times a day, and sub-second responses are
+    acceptable. The company wants the lowest storage cost and no infrastructure to provision.
+
+    Which vector store meets these requirements?
+  options:
+    - text: Amazon OpenSearch Service managed cluster
+      why: A managed cluster has nodes to size and pay for even when nobody is querying, which is not the lowest cost for rare queries.
+    - text: Amazon S3 Vectors
+      correct: true
+      why: S3 Vectors stores large vector sets in vector buckets at low cost, returns queries in under a second, and needs no infrastructure.
+    - text: Vector search for Amazon MemoryDB
+      why: MemoryDB keeps data in memory for peak performance, which is the expensive choice for a large, rarely queried dataset.
+    - text: Amazon Aurora PostgreSQL with pgvector
+      why: It runs a database cluster that must be sized and paid for, which costs more than object storage for rarely used vectors.
+  explain: |
+    Amazon S3 Vectors is documented as best suited for infrequent query workloads, where it reduces the cost of RAG and semantic search.
+  docs:
+    - label: Vector stores for knowledge bases
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html
+- id: fm-design-q06
+  competency: fm-design
+  difficulty: 1
+  stem: |
+    A marketing team wants to find out whether a foundation model can write product descriptions in the
+    company's tone. It has five good example descriptions, no budget for model training, and wants results
+    this week.
+
+    Which approach has the LOWEST cost?
+  options:
+    - text: Fine-tune the model on prompt and description pairs.
+      why: Fine-tuning needs a labeled dataset, a training job and hosting for the custom model, all of which cost more.
+    - text: Run continued pre-training on the company's marketing material.
+      why: Continued pre-training needs large volumes of text and is among the most expensive options.
+    - text: Distill a smaller model from a larger teacher model.
+      why: Distillation runs a training job and pays for teacher model responses before anything is tested.
+    - text: Put the five examples in the prompt and ask for a new description.
+      correct: true
+      why: In-context learning changes no weights and costs only the extra input tokens of the examples.
+  explain: |
+    Prompt engineering and in-context learning are the cheapest rung of the customization ladder. Try them before any training.
+- id: fm-design-q07
+  competency: fm-design
+  difficulty: 2
+  stem: |
+    A telecom company's support assistant answers questions from a knowledge base. It must now also read a
+    customer's current plan from the billing system, compare it with the available plans, and change the
+    plan when the customer agrees.
+
+    Which addition meets the new requirement?
+  options:
+    - text: Build an AI agent with Amazon Bedrock AgentCore that calls the billing APIs as tools.
+      correct: true
+      why: An agent uses the model to plan the steps and calls tools to read and change data in other systems.
+    - text: Add an export of the billing database as another knowledge base data source.
+      why: A knowledge base only retrieves text. It cannot change a plan, and an export goes stale.
+    - text: Fine-tune the model on past plan change conversations.
+      why: Fine-tuning changes how the model writes. It gives the model no way to call the billing system.
+    - text: Raise the maximum output tokens so the model can write the plan change steps.
+      why: The model could describe the steps, but nothing would carry them out in the billing system.
+  explain: |
+    When the scenario says the assistant must act in other systems (look up, update, book), the design needs an agent with tools, not only retrieval.
+  docs:
+    - label: What is Amazon Bedrock AgentCore?
+      url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html
+- id: fm-design-q08
+  competency: fm-design
+  difficulty: 2
+  stem: |
+    A travel company is choosing a foundation model for its customer assistant. Customers write in Spanish,
+    Portuguese or English and often attach a photo of their booking confirmation to the question. The
+    assistant replies in text.
+
+    Which criteria must the chosen model meet?
+  options:
+    - text: It generates images from text prompts.
+      why: The assistant replies in text. Image generation is an output modality the scenario does not need.
+    - text: It accepts images as input together with text.
+      correct: true
+      why: Customers attach photos, so the model must take image input.
+    - text: It has the largest parameter count available.
+      why: Nothing in the scenario needs the largest model, which would add cost and latency.
+    - text: It supports fine-tuning in Amazon Bedrock.
+      why: The scenario states no need to customize the model.
+    - text: It supports the three languages that customers write in.
+      correct: true
+      why: Multilingual support for Spanish, Portuguese and English is a stated requirement.
+  explain: |
+    Match the model to the stated modality (input and output separately) and languages. Do not pay for size or features the scenario does not ask for.
+- id: fm-design-q09
+  competency: fm-design
+  difficulty: 2
+  stem: |
+    A summarization application on Amazon Bedrock sometimes returns summaries several pages long, which
+    drives up output token costs. The product owner wants a hard upper limit on the length of every
+    response.
+
+    Which change meets this requirement?
+  options:
+    - text: Lower the temperature.
+      why: Temperature changes how random the token choice is, not how many tokens the model writes.
+    - text: Lower the Top K value.
+      why: Top K limits the candidate tokens for each step. Responses can still be just as long.
+    - text: Set the maximum number of output tokens.
+      correct: true
+      why: The response length parameter caps the number of tokens the model can generate.
+    - text: Add the stop sequence END and ask the model to write it after the summary.
+      why: Generation stops only if the model writes that string, so the length is not guaranteed.
+  explain: |
+    A hard limit on response length is the maximum tokens (response length) parameter. Stop sequences end generation only at a chosen string.
+  docs:
+    - label: Inference parameters
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html
+- id: fm-design-q10
+  competency: fm-design
+  difficulty: 3
+  stem: |
+    A pharmaceutical company has thousands of research reports about compounds, the trials that tested
+    them, and the side effects observed. Researchers ask questions that link facts across many reports,
+    such as which compounds share a side effect with a given compound. The company uses Amazon Bedrock
+    Knowledge Bases.
+
+    Which vector store BEST supports these questions?
+  options:
+    - text: Amazon OpenSearch Serverless
+      why: It finds chunks similar to the question but does not model the relationships between compounds, trials and side effects.
+    - text: Amazon S3 Vectors
+      why: S3 Vectors is low-cost similarity search for rarely queried data, with no graph of related entities.
+    - text: Amazon Aurora PostgreSQL with pgvector
+      why: pgvector adds similarity search to PostgreSQL, but it does not build the entity graph that multi-hop questions need.
+    - text: Amazon Neptune Analytics
+      correct: true
+      why: Knowledge Bases uses Neptune Analytics for GraphRAG, which combines vector search with a graph of related entities.
+  explain: |
+    Questions that depend on relationships between entities across documents point to GraphRAG with Amazon Neptune Analytics.
+  docs:
+    - label: Vector stores for knowledge bases
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html

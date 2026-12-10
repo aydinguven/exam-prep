@@ -1,0 +1,231 @@
+- id: fm-training-q01
+  competency: fm-training
+  difficulty: 1
+  stem: |
+    Which approach builds a foundation model's general capabilities from scratch with very large amounts of
+    unlabeled data and has the highest cost?
+  options:
+    - text: Supervised fine-tuning
+      why: Fine-tuning starts from an existing model and uses a much smaller set of labeled examples.
+    - text: Reinforcement learning from human feedback (RLHF)
+      why: RLHF refines an existing model with human preference data. It does not build general capabilities.
+    - text: Model distillation
+      why: Distillation trains a smaller student from an existing teacher model.
+    - text: Pre-training
+      correct: true
+      why: Pre-training learns from huge unlabeled corpora with self-supervised learning, which makes it the most expensive stage.
+  explain: |
+    Pre-training builds the model; every other stage adapts an existing model with less data and less cost.
+- id: fm-training-q02
+  competency: fm-training
+  difficulty: 2
+  stem: |
+    A law firm has millions of unlabeled court rulings and contracts. It wants a foundation model to learn
+    legal terminology and the firm's writing patterns. The firm has no labeled question and answer pairs.
+
+    Which approach meets these requirements?
+  options:
+    - text: Supervised fine-tuning on the documents
+      why: Supervised fine-tuning needs labeled prompt-response pairs, which the firm does not have.
+    - text: Continued pre-training on the documents
+      correct: true
+      why: Continued pre-training extends pre-training with large volumes of unlabeled domain text to teach terminology and patterns.
+    - text: Distillation into a smaller model
+      why: Distillation copies a teacher model's behavior into a smaller model. It does not add legal knowledge.
+    - text: Reinforcement learning from human feedback (RLHF)
+      why: RLHF uses human rankings of responses to align with preferences, not unlabeled domain text.
+  explain: |
+    Unlabeled domain text points to continued pre-training (or domain adaptation). Labeled pairs point to supervised fine-tuning.
+  docs:
+    - label: Continued pre-training for Amazon Nova
+      url: https://docs.aws.amazon.com/nova/latest/nova2-userguide/nova-cpt.html
+- id: fm-training-q03
+  competency: fm-training
+  difficulty: 2
+  stem: |
+    A software company has 5,000 past support tickets, each paired with a reply that a senior engineer
+    rated as ideal. It wants a model to answer new tickets in the same structure and tone every time.
+    Few-shot prompts did not reach the required consistency.
+
+    Which approach should the company use?
+  options:
+    - text: Supervised fine-tuning on the ticket and ideal reply pairs
+      correct: true
+      why: Labeled prompt-response pairs are exactly what supervised fine-tuning uses to make format and tone consistent.
+    - text: Continued pre-training on the text of the tickets
+      why: Continued pre-training uses unlabeled text and would ignore the ideal replies, which carry the required structure.
+    - text: Pre-training a new model on the tickets
+      why: Pre-training needs huge datasets and budgets, far beyond 5,000 examples.
+    - text: A knowledge base that retrieves similar past tickets for each new question
+      why: Retrieval adds relevant facts to a prompt. It does not train the model to answer in a consistent structure and tone.
+  explain: |
+    When labeled examples of ideal outputs exist and prompting is not enough, use supervised fine-tuning (instruction tuning).
+  docs:
+    - label: Supervised fine-tuning in Amazon Bedrock
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/custom-model-fine-tuning.html
+- id: fm-training-q04
+  competency: fm-training
+  difficulty: 2
+  stem: |
+    An online retailer answers product questions with a large foundation model on Amazon Bedrock. Accuracy
+    is good, but latency and cost per request are too high at its volume. The retailer has the production
+    prompts in its invocation logs but no labeled answers.
+
+    Which approach gives a smaller model with similar accuracy for this use case?
+  options:
+    - text: Supervised fine-tuning of a smaller model on labeled question and answer pairs
+      why: The retailer has no labeled answers, so it cannot build this dataset without extra work.
+    - text: Continued pre-training of a smaller model on product descriptions
+      why: This teaches domain vocabulary but does not transfer the large model's answering behavior.
+    - text: Amazon Bedrock Model Distillation with the large model as teacher
+      correct: true
+      why: Bedrock uses the teacher's responses to the logged prompts to fine-tune a smaller, faster, cheaper student.
+    - text: Switching to a smaller base model with the same prompts
+      why: A smaller model without customization is cheaper but is unlikely to match the large model's accuracy.
+  explain: |
+    Distillation transfers a teacher model's behavior for a use case to a smaller student. The input is prompts; the teacher writes the responses.
+  docs:
+    - label: Customize a model with distillation in Amazon Bedrock
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-distillation.html
+- id: fm-training-q05
+  competency: fm-training
+  difficulty: 2
+  stem: |
+    A company fine-tuned Amazon Nova Micro with an Amazon Bedrock model customization job in the US East
+    (N. Virginia) Region. Its application must now send prompts to the custom model.
+
+    Which options make the custom model available for inference?
+  options:
+    - text: Call the model with the Amazon Nova Micro base model ID.
+      why: The base model ID invokes the original model, not the fine-tuned one.
+    - text: Purchase Provisioned Throughput for the custom model.
+      correct: true
+      why: Provisioned Throughput gives the custom model dedicated capacity that the application can invoke.
+    - text: Create an on-demand custom model deployment and call its ARN.
+      correct: true
+      why: Nova Micro supports on-demand deployment in this Region, so the company can pay per use.
+    - text: Attach the custom model to an Amazon Bedrock guardrail.
+      why: A guardrail filters inputs and outputs. It does not make a model available for inference.
+    - text: Add the custom model as a data source of a knowledge base.
+      why: Knowledge base data sources hold documents for retrieval, not models.
+  explain: |
+    A custom model in Amazon Bedrock runs on Provisioned Throughput or, for supported models, on an on-demand custom model deployment.
+  docs:
+    - label: Set up inference for a custom model
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-use.html
+- id: fm-training-q06
+  competency: fm-training
+  difficulty: 2
+  stem: |
+    A bank fine-tunes a model to answer customer questions about its accounts. All training examples come
+    from customers in one country, but the assistant serves five countries with different products and
+    rules. Tests show good answers for the first country and poor answers for the others.
+
+    Which data problem caused this?
+  options:
+    - text: The training dataset is too large for the model.
+      why: Size limits would stop or reject the job. They do not explain good results for one country only.
+    - text: The training data is in the wrong file format.
+      why: A wrong format makes the customization job fail; it does not produce a model that works for one country.
+    - text: The validation dataset is too small to measure the model.
+      why: The validation set measures the model. Its size does not decide which countries the model learned.
+    - text: The training data does not represent all the customers served.
+      correct: true
+      why: The model only learned the products and rules of one country, so it fails for the groups missing from the data.
+  explain: |
+    Training data must represent the real users, inputs and cases. Gaps show up as poor results for the groups that are missing.
+- id: fm-training-q07
+  competency: fm-training
+  difficulty: 2
+  stem: |
+    A company wants its assistant's answers to match what customers consider helpful and polite. Reviewers
+    will compare pairs of answers to the same question and pick the better one. These preferences will then
+    be used to train the model.
+
+    Which technique is the company using?
+  options:
+    - text: Reinforcement learning from human feedback (RLHF)
+      correct: true
+      why: Human preferences between responses train a reward model, which then guides the model through reinforcement learning.
+    - text: Continued pre-training on customer emails
+      why: Continued pre-training uses unlabeled domain text, not human comparisons of answers.
+    - text: Model distillation
+      why: Distillation learns from a teacher model's responses, not from human preferences.
+    - text: Domain adaptation fine-tuning on support transcripts
+      why: Domain adaptation uses domain-specific text to teach vocabulary, not ratings of answer quality.
+  explain: |
+    RLHF aligns a model with human preferences: people rank responses, a reward model learns from the rankings, and reinforcement learning optimizes for it.
+  docs:
+    - label: What is RLHF?
+      url: https://aws.amazon.com/what-is/reinforcement-learning-from-human-feedback/
+- id: fm-training-q08
+  competency: fm-training
+  difficulty: 3
+  stem: |
+    A logistics company wants a model to produce delivery route plans. Many valid plans exist for each
+    request, so writing one ideal answer per example is impractical. A program can score any plan for total
+    distance and broken constraints. The company wants to use Amazon Bedrock.
+
+    Which customization method fits these requirements?
+  options:
+    - text: Supervised fine-tuning on example requests and plans
+      why: Supervised fine-tuning needs a labeled ideal answer for each example, which the company cannot produce.
+    - text: Continued pre-training on the company's logistics documents and manuals
+      why: Continued pre-training uses unlabeled text and cannot use the scoring program.
+    - text: Reinforcement fine-tuning with the scoring program as a reward function
+      correct: true
+      why: Reinforcement fine-tuning learns from reward scores, for example from an AWS Lambda function, instead of labeled answers.
+    - text: Distillation from a larger teacher model
+      why: Distillation copies a teacher's responses into a smaller model. It does not optimize plans against the score.
+  explain: |
+    When quality can be measured by a program or a judge but ideal answers are hard to write, use reinforcement fine-tuning.
+  docs:
+    - label: Customize a model with reinforcement fine-tuning in Amazon Bedrock
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/reinforcement-fine-tuning.html
+- id: fm-training-q09
+  competency: fm-training
+  difficulty: 2
+  stem: |
+    A product team wants to fine-tune Amazon Nova Lite on labeled examples. The team has no experience with
+    machine learning infrastructure, and Amazon Nova Lite supports fine-tuning in Amazon Bedrock.
+
+    Which option has the LEAST operational overhead?
+  options:
+    - text: Run the training on an Amazon SageMaker HyperPod cluster.
+      why: HyperPod gives the most control, but the team must create and manage clusters.
+    - text: Submit an Amazon Bedrock model customization job.
+      correct: true
+      why: Bedrock manages the training infrastructure; the team supplies data in Amazon S3 and starts a job.
+    - text: Write training scripts and run them on Amazon EC2 GPU instances.
+      why: The team would build and operate the whole training environment itself.
+    - text: Use Amazon SageMaker AI training jobs with recipes and chosen instance types.
+      why: Training jobs are managed but still need recipes and instance choices, which is more setup than a Bedrock job.
+  explain: |
+    For a model that Amazon Bedrock can customize, a Bedrock customization job is the least effort. SageMaker AI fits when you need more control.
+  docs:
+    - label: Customize your model in Amazon Bedrock
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/custom-models.html
+- id: fm-training-q10
+  competency: fm-training
+  difficulty: 3
+  stem: |
+    A hospital plans to fine-tune a model on transcripts of patient support calls so that it can draft
+    replies to patient questions. The compliance team asks for data governance and privacy to be handled
+    before training starts.
+
+    Which steps address this request?
+  options:
+    - text: Remove or mask personal and health information in the transcripts before training.
+      correct: true
+      why: Personal data should not enter the training set, where the model could learn and repeat it.
+    - text: Increase the number of training epochs.
+      why: Epochs are a training setting. They do nothing for privacy or governance.
+    - text: Keep only transcripts from one clinic so the data is consistent.
+      why: This makes the data less representative and does not address privacy or the right to use it.
+    - text: Confirm that the hospital has the right and consent to use the transcripts for training.
+      correct: true
+      why: Governance starts with knowing that the data may be used for this purpose.
+    - text: Put the dataset in a public Amazon S3 bucket so that the training job can read it.
+      why: A public bucket exposes patient data. The training job reads private S3 data through its service role.
+  explain: |
+    Prepare fine-tuning data with governance in mind: the right to use it, personal data removed or masked, and access to it controlled.

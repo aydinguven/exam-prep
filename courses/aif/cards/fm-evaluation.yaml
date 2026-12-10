@@ -1,0 +1,45 @@
+- id: fm-evaluation-c01
+  competency: fm-evaluation
+  front: ROUGE or BLEU? Which is for summarization and which for translation?
+  back: |
+    **ROUGE** (recall-oriented, how much of the reference the output covers) for summarization. **BLEU** (precision of n-gram matches) for translation.
+- id: fm-evaluation-c02
+  competency: fm-evaluation
+  front: Which metric still scores a correct answer well when it uses different words from the reference?
+  back: |
+    **BERTScore.** It compares meaning through embeddings instead of counting shared words.
+- id: fm-evaluation-c03
+  competency: fm-evaluation
+  front: Which evaluation job types does Amazon Bedrock offer?
+  back: |
+    **Automatic** (programmatic metrics on built-in or custom datasets), **human-based** (your work team), **LLM-as-a-judge**, and **RAG evaluation** of knowledge bases or other RAG sources.
+- id: fm-evaluation-c04
+  competency: fm-evaluation
+  front: When is LLM-as-a-judge the right evaluation approach?
+  back: |
+    For subjective qualities (helpfulness, correctness, tone) across many responses, without human reviewers. A second model scores each response and explains the score.
+- id: fm-evaluation-c05
+  competency: fm-evaluation
+  front: Which metrics does a retrieve-only RAG evaluation in Amazon Bedrock report?
+  back: |
+    **Context relevance** (are the retrieved chunks relevant to the question) and **context coverage** (needs ground truth).
+- id: fm-evaluation-c06
+  competency: fm-evaluation
+  front: What does faithfulness measure in a RAG evaluation?
+  back: |
+    Whether the response avoids hallucination with respect to the retrieved text: no claims that the retrieved passages do not support.
+- id: fm-evaluation-c07
+  competency: fm-evaluation
+  front: Who rates responses in an Amazon Bedrock human-based evaluation, and how?
+  back: |
+    Your own work team (employees or subject matter experts). Rating methods include thumbs up or down, Likert scale, ordinal ranking and choice buttons.
+- id: fm-evaluation-c08
+  competency: fm-evaluation
+  front: Which AWS service evaluates agents on goal success and tool selection from their traces?
+  back: |
+    **Amazon Bedrock AgentCore Evaluations**, with built-in, third-party and custom evaluators, on demand, in batch or online.
+- id: fm-evaluation-c09
+  competency: fm-evaluation
+  front: Name three business metrics that show whether an AI application meets its objective.
+  back: |
+    **Task completion rate**, **user satisfaction**, **cost per interaction**. Also productivity (time saved) and user engagement.

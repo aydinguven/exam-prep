@@ -1,0 +1,227 @@
+- id: gen-value-q01
+  competency: gen-value
+  difficulty: 1
+  stem: |
+    A customer asks a company's support assistant about returns. The assistant answers confidently and
+    quotes "section 7.3 of the returns policy", but the policy has no section 7.3 and the quoted rule does
+    not exist.
+
+    Which limitation of generative AI does this show?
+  options:
+    - text: Nondeterminism
+      why: Nondeterminism means the same prompt can give different answers. The problem here is an invented answer, not a varying one.
+    - text: Knowledge cutoff
+      why: A knowledge cutoff makes a model miss recent facts. Here the model invented a rule that never existed.
+    - text: Limited interpretability
+      why: Interpretability is about tracing why the model answered as it did. The visible problem is a false answer.
+    - text: Hallucination
+      correct: true
+      why: A hallucination is a confident output that is false or not supported by any source, such as a made-up policy section.
+  explain: |
+    Hallucinations are fluent, confident and wrong. Grounding answers in source documents with RAG, citations and grounding checks reduces them.
+  docs:
+    - label: What are AI hallucinations?
+      url: https://aws.amazon.com/what-is/ai-hallucinations/
+- id: gen-value-q02
+  competency: gen-value
+  difficulty: 2
+  stem: |
+    A compliance analyst sends the same prompt and the same document to an FM twice and receives two
+    summaries with different wording and a different order of points. The analyst asks whether this is a
+    defect.
+
+    Which statement is correct?
+  options:
+    - text: It is a hallucination, and connecting a knowledge base will make the two summaries identical.
+      why: Both summaries can be accurate; they only differ. A knowledge base grounds the facts but does not make outputs identical.
+    - text: It is nondeterminism, which settings and fixed formats reduce but cannot fully remove.
+      correct: true
+      why: Generative models sample their output, so runs can differ. A lower temperature and a fixed output format make answers more consistent, without a guarantee.
+    - text: It is a knowledge cutoff, and a model with more recent training data will fix it.
+      why: The knowledge cutoff is about missing recent facts. A newer model still samples its output and can vary.
+    - text: It is a defect of this model, and a larger model always returns the same text.
+      why: Variation between runs is how generative models work, whatever their size.
+  explain: |
+    Nondeterminism is a built-in property of generative models. Reduce it with inference settings and output formats, and test for it, but do not promise identical outputs.
+  docs:
+    - label: Influence response generation with inference parameters
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html
+- id: gen-value-q03
+  competency: gen-value
+  difficulty: 2
+  stem: |
+    A bank must calculate the interest on each loan exactly as a regulation defines it. The result must be
+    identical every time for the same inputs, and auditors must be able to check every step.
+
+    Which approach meets these requirements?
+  options:
+    - text: Implement the regulation's formula as rules in ordinary application code.
+      correct: true
+      why: Code gives the same exact result for the same inputs every time, and every step can be read and audited.
+    - text: Prompt an FM with the formula and ask it to calculate each loan's interest.
+      why: A generative model can make arithmetic errors and can vary between runs, so exact, identical results are not guaranteed.
+    - text: Fine-tune an FM on thousands of past interest calculations.
+      why: Fine-tuning makes correct answers more likely but still not guaranteed, and the calculation steps cannot be audited.
+    - text: Use RAG to retrieve the regulation text for each calculation request.
+      why: Retrieval gives the model the right rule, but the model still produces the number and may get it wrong.
+  explain: |
+    GenAI is the wrong tool when a task needs an exact, repeatable, auditable result. Use rules or code, and keep GenAI for language tasks around them.
+- id: gen-value-q04
+  competency: gen-value
+  difficulty: 3
+  stem: |
+    An insurer wants to automate premium decisions. A regulator requires the insurer to show, for every
+    decision, which input factors drove the result and how much each one weighed.
+
+    Which approach BEST meets the regulator's requirement?
+  options:
+    - text: A large FM that writes a step-by-step explanation next to each of its decisions
+      why: The explanation is itself generated text. It does not reliably show which inputs actually drove the result inside the model.
+    - text: A multimodal FM that reads the full application forms, including photos
+      why: Reading more input types does not make the decision explainable. The model remains a black box.
+    - text: An interpretable traditional ML model trained on past premium decisions
+      correct: true
+      why: Interpretable models such as linear models or decision trees show which factors drove each result and their weight, which is what the regulator asks for.
+    - text: An FM with a low temperature so that its decisions do not vary
+      why: Consistent decisions are not explained decisions. The influence of each factor is still hidden.
+  explain: |
+    Generative models are hard to interpret. When each decision must be explained factor by factor, choose an interpretable traditional ML model.
+  docs:
+    - label: What is generative AI?
+      url: https://aws.amazon.com/what-is/generative-ai/
+- id: gen-value-q05
+  competency: gen-value
+  difficulty: 2
+  stem: |
+    A company tests three foundation models on 500 of its own support questions with known good answers.
+    All three exceed the required accuracy of 90%. The largest model scores highest but has the highest
+    price per token and the slowest responses.
+
+    Which model is the MOST cost-effective choice?
+  options:
+    - text: The largest model, because its accuracy is the highest
+      why: Its extra accuracy is above what the business requires, and it costs more and responds more slowly on every call.
+    - text: The lowest-priced model of the three, since all three pass
+      correct: true
+      why: Every candidate meets the requirement on the company's own data, so the cheapest one gives the needed quality at the lowest cost.
+    - text: The model that ranks highest on a public benchmark leaderboard
+      why: A public benchmark is only a first filter. The company's own test already shows that all three are good enough.
+    - text: The largest model, after fine-tuning it on the support questions
+      why: Fine-tuning adds training and hosting cost to the most expensive model, with no requirement that calls for it.
+  explain: |
+    Test candidate models on your own task, then pick the smallest or cheapest model that meets the quality bar. Move up only when it fails.
+  docs:
+    - label: GENCOST01-BP01 Right-size model selection to optimize inference costs
+      url: https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost01-bp01.html
+- id: gen-value-q06
+  competency: gen-value
+  difficulty: 3
+  stem: |
+    A European health insurer evaluates four FMs. A law requires that customer data is processed only in
+    AWS Regions in the EU. The application must reach at least 85% accuracy on the insurer's test set, at
+    the lowest cost.
+
+    Model A scores 93%, has the lowest price and is offered only in US Regions. Model B scores 88%, is
+    offered in EU Regions and has a medium price. Model C scores 91%, is offered in EU Regions and has the
+    highest price. Model D scores 80%, is offered in EU Regions and is the cheapest.
+
+    Which model should the insurer choose?
+  options:
+    - text: Model A, because it has the best score and the lowest price
+      why: It is offered only in US Regions, so using it breaks the legal requirement to process data in the EU.
+    - text: Model C, because it is the most accurate of the models offered in the EU
+      why: It meets every requirement but costs more than Model B, which also meets them.
+    - text: Model B, because it meets the accuracy target in the EU at a lower price
+      correct: true
+      why: It satisfies the residency rule and the 85% target, and it is the cheapest model that does both.
+    - text: Model D, because it is the cheapest model offered in the EU
+      why: Its 80% score is below the required 85% accuracy.
+  explain: |
+    Apply hard constraints first (Region, data residency, license), then the quality bar, then pick the lowest cost among the models that remain.
+- id: gen-value-q07
+  competency: gen-value
+  difficulty: 2
+  stem: |
+    An online shop uses an FM to write product descriptions. The business wants to know whether the new
+    descriptions lead more of the visitors who view a product page to buy the product.
+
+    Which metric measures this?
+  options:
+    - text: Conversion rate
+      correct: true
+      why: Conversion rate is the share of visitors who take the desired action, here buying after viewing the page.
+    - text: Customer lifetime value
+      why: Customer lifetime value is the total revenue from a customer over the whole relationship, not the effect of one page on buying.
+    - text: Average handling time
+      why: Handling time measures how long staff spend on a case, which is an efficiency metric for support work.
+    - text: Accuracy against reference descriptions
+      why: This measures how close the text is to reference text. It says nothing about whether visitors buy.
+  explain: |
+    Measure GenAI value in business outcomes. Conversion rate fits when the goal is more visitors taking an action, such as a purchase.
+- id: gen-value-q08
+  competency: gen-value
+  difficulty: 2
+  stem: |
+    A company introduces an assistant that drafts replies for its support agents. The stated goal is to
+    lower the cost of customer support while keeping service quality the same. Leadership asks for
+    metrics that show whether the assistant meets this goal.
+
+    Which metrics should the company track?
+  options:
+    - text: Average time agents spend to resolve a case
+      correct: true
+      why: Less time per case is the efficiency gain that lowers support cost, which is the stated goal.
+    - text: Conversion rate of the online shop
+      why: Conversion rate measures sales on the website, not the cost of support.
+    - text: Return on investment of the assistant
+      correct: true
+      why: ROI compares the savings with the total cost of the assistant, including tokens, build and operation.
+    - text: Number of parameters of the model used
+      why: Model size is a technical property. It does not show whether support costs fell.
+    - text: Average revenue per user
+      why: Revenue per user tracks income from customers, not the cost of serving them.
+  explain: |
+    Pick metrics that match the business goal. For a cost goal, track efficiency (time or cost per task) and ROI against a baseline.
+- id: gen-value-q09
+  competency: gen-value
+  difficulty: 2
+  stem: |
+    A retailer's assistant answers questions about product prices. Prices change every week, and customers
+    report that the assistant quotes prices from last year.
+
+    Which solution keeps answers current with the LEAST ongoing effort?
+  options:
+    - text: Fine-tune the model on the new price list every week.
+      why: Weekly training jobs cost time and money, and the model is outdated again as soon as prices change.
+    - text: Lower the temperature so that the model answers more precisely.
+      why: Temperature controls how varied the output is. The model still does not know the new prices.
+    - text: Switch to a newer model with a more recent training cutoff.
+      why: Any model's training data stops at a date, so it would be out of date again within a week.
+    - text: Retrieve current prices from the price system at question time.
+      correct: true
+      why: Retrieval (RAG or a tool call) puts today's prices into the prompt, so no retraining is needed when prices change.
+  explain: |
+    A model's training data is static and has a cutoff date. For facts that change, fetch current data at question time instead of retraining.
+  docs:
+    - label: What is retrieval augmented generation?
+      url: https://aws.amazon.com/what-is/retrieval-augmented-generation/
+- id: gen-value-q10
+  competency: gen-value
+  difficulty: 1
+  stem: |
+    A legal team wants one solution that can summarize contracts, classify incoming emails by topic and
+    draft standard replies. The team does not want to build and train a separate model for each task.
+
+    Which advantage of generative AI does this rely on?
+  options:
+    - text: Determinism
+      why: Generative models are not deterministic; the same prompt can give different outputs.
+    - text: Interpretability
+      why: Generative models are hard to interpret, so this is a limitation, not an advantage.
+    - text: Knowledge cutoff
+      why: A knowledge cutoff is a limitation, because the model knows nothing after its training data ends.
+    - text: Adaptability
+      correct: true
+      why: One foundation model can switch between many tasks through different prompts, without a separate model for each.
+  explain: |
+    Adaptability is a core GenAI advantage: one FM handles summarization, classification, drafting and more, changed by the prompt rather than by retraining.

@@ -1,0 +1,242 @@
+- id: gen-agents-q01
+  competency: gen-agents
+  difficulty: 1
+  stem: |
+    A developer connects an AI assistant to the company's ticketing system by using the Model Context
+    Protocol (MCP). The integration offers tools to create and update tickets and makes ticket history
+    available as data.
+
+    In MCP terms, which component exposes these tools and data?
+  options:
+    - text: The MCP host
+      why: The host is the AI application itself, such as the assistant. It uses the tools; it does not expose them.
+    - text: The MCP client
+      why: The client is the connector inside the host that keeps the connection to one server. It requests tools and data from the server.
+    - text: The MCP server
+      correct: true
+      why: An MCP server is the program that provides context to clients, as tools for actions, resources for data and prompts for templates.
+    - text: The transport layer
+      why: The transport (stdio or Streamable HTTP) only carries messages between client and server. It offers no tools of its own.
+  explain: |
+    MCP has three roles. The host is the AI application, it creates one client per server, and each server exposes tools, resources and prompts.
+  docs:
+    - label: MCP architecture overview
+      url: https://modelcontextprotocol.io/docs/learn/architecture
+- id: gen-agents-q02
+  competency: gen-agents
+  difficulty: 2
+  stem: |
+    A finance team closes the books every month with the same five steps in the same order. Auditors
+    require that every run follows exactly that sequence. The team wants an FM only to draft the summary
+    email at the last step.
+
+    Which design meets these requirements?
+  options:
+    - text: A fixed workflow in code that calls the FM for the summary step only
+      correct: true
+      why: Code fixes the order of the five steps, so every run is predictable and auditable, and the FM is used only where it adds value.
+    - text: An AI agent that decides at run time which of the steps to perform next
+      why: An agent chooses its own path, so the order can vary between runs. That breaks the audit requirement and adds model calls.
+    - text: A swarm of agents that hand the work to each other as needed
+      why: In a swarm the path emerges from the agents' handoffs. The requirement is a fixed, known sequence.
+    - text: A chatbot that the accountants ask about each step every month
+      why: A chatbot only answers questions. The steps would still be run by hand, with no guaranteed order.
+  explain: |
+    Use a fixed workflow when the steps are known and must be predictable. Use an agent only when the path has to adapt to what it finds.
+  docs:
+    - label: Choose a multi-agent pattern (Strands Agents)
+      url: https://strandsagents.com/docs/user-guide/sdk/multi-agent/multi-agent-patterns/
+- id: gen-agents-q03
+  competency: gen-agents
+  difficulty: 2
+  stem: |
+    A travel company wants an assistant that can search flights, compare prices, hold a seat, book it,
+    and handle later changes. The steps differ from one customer request to the next, and the assistant
+    must complete the bookings, not just describe how to make them.
+
+    Which solution meets these requirements?
+  options:
+    - text: A chatbot that answers from a knowledge base of travel policies
+      why: A knowledge base lets it answer questions, but it cannot search, hold or book anything.
+    - text: A fixed workflow that always runs search, hold and book in that order
+      why: A fixed sequence cannot adapt to requests that need different steps, such as a change or a cancellation.
+    - text: An FM fine-tuned on the company's past booking records
+      why: Fine-tuning changes how the model writes. It gives the model no way to call the booking systems.
+    - text: An AI agent with tools that call the flight search and booking APIs
+      correct: true
+      why: An agent plans the steps for each request, calls the APIs as tools, observes the results and continues until the booking is done.
+  explain: |
+    An agent combines an FM with tools and a loop of plan, act and observe. It fits multi-step tasks that must take actions and whose path varies.
+  docs:
+    - label: What is Amazon Bedrock AgentCore?
+      url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html
+- id: gen-agents-q04
+  competency: gen-agents
+  difficulty: 2
+  stem: |
+    A clothing retailer's shopping agent should recognize returning customers and recall their sizes and
+    favorite brands, even when they come back weeks later in a new session.
+
+    Which capability does the agent need?
+  options:
+    - text: Short-term memory that keeps the turns of the current session
+      why: Short-term memory covers one session. The customer's sizes would be gone when they return weeks later.
+    - text: Long-term memory that stores facts and preferences across sessions
+      correct: true
+      why: Long-term memory extracts and keeps key facts, such as preferences, so the agent can use them in later sessions.
+    - text: A model with a larger context window
+      why: A larger window holds more text in one request. It does not keep anything after the session ends.
+    - text: A knowledge base that contains the product catalog
+      why: A knowledge base holds company content for retrieval. It does not record what each customer prefers.
+  explain: |
+    Short-term memory keeps context within a session. Long-term memory persists facts, preferences and summaries across sessions.
+  docs:
+    - label: Add memory to your AgentCore agent
+      url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html
+- id: gen-agents-q05
+  competency: gen-agents
+  difficulty: 2
+  stem: |
+    Three teams build AI agents on three different frameworks. All three agents need to read and update
+    records in the company's internal inventory system. The platform team wants to build the integration
+    once and let every current and future agent use it.
+
+    Which approach meets this requirement?
+  options:
+    - text: Write a custom connector for the inventory system inside each agent's code.
+      why: This builds the same integration three times and again for every new agent, which is what the team wants to avoid.
+    - text: Connect the three agents to each other with the Agent-to-Agent (A2A) protocol.
+      why: A2A lets agents talk to other agents. It does not give any of them access to the inventory system.
+    - text: Expose the inventory system through an MCP server that the agents connect to.
+      correct: true
+      why: MCP is an open standard, so one MCP server can be used by any MCP-compatible agent, whatever framework it is built on.
+    - text: Fine-tune each agent's model on an export of the inventory records.
+      why: Fine-tuning cannot read or update live records, and the export would be outdated immediately.
+  explain: |
+    The Model Context Protocol standardizes how AI applications connect to tools and data. Build an MCP server once and reuse it from any MCP client.
+  docs:
+    - label: What is the Model Context Protocol?
+      url: https://modelcontextprotocol.io/docs/getting-started/intro
+- id: gen-agents-q06
+  competency: gen-agents
+  difficulty: 2
+  stem: |
+    An order-handling agent must delegate shipping questions to a shipping agent that another team runs
+    as a separate service on a different agent framework. The shipping agent must be able to describe
+    what it can do, and the two agents must exchange tasks and results.
+
+    Which approach meets these requirements?
+  options:
+    - text: Give the order agent direct read access to the shipping database.
+      why: The order agent would then do the shipping work itself. The requirement is to delegate to the other team's agent.
+    - text: Use the Agent-to-Agent (A2A) protocol between the two agents.
+      correct: true
+      why: A2A is an open standard for agents to discover each other's capabilities and exchange tasks, across frameworks and services.
+    - text: Share one long-term memory store between the two agents.
+      why: Shared memory stores facts. It does not let one agent send a task to the other and receive the result.
+    - text: Merge both roles into one system prompt of the order agent.
+      why: This replaces the other team's agent instead of working with it, and a prompt that does too much tends to do each role worse.
+  explain: |
+    MCP connects an agent to tools and data. A2A connects agents to other agents, including agents built on other frameworks.
+  docs:
+    - label: Agent-to-Agent (Strands Agents)
+      url: https://strandsagents.com/docs/user-guide/sdk/multi-agent/agent-to-agent/
+- id: gen-agents-q07
+  competency: gen-agents
+  difficulty: 2
+  stem: |
+    A customer service agent can issue refunds by calling a refund API. Company policy says refunds up to
+    $100 may be issued automatically, but a supervisor must approve every larger refund before it is
+    issued.
+
+    Which design meets this policy?
+  options:
+    - text: Pause the agent for a supervisor's approval before any refund call above $100.
+      correct: true
+      why: A human-in-the-loop step stops the high-impact action until a person approves it, while small refunds still run automatically.
+    - text: Add a line to the system prompt that refunds above $100 need approval.
+      why: The model may ignore or misread an instruction, so nothing guarantees that a supervisor approves the refund first.
+    - text: Remove the refund tool and have supervisors issue all refunds by hand.
+      why: This blocks the automatic refunds up to $100 that the policy allows.
+    - text: Lower the temperature of the model so its refund decisions are consistent.
+      why: Temperature changes how varied the text is. It adds no approval step.
+  explain: |
+    Put a person in the loop before high-impact or irreversible agent actions. Instructions in a prompt guide the model but do not enforce anything.
+  docs:
+    - label: Human in the loop (Strands Agents)
+      url: https://strandsagents.com/docs/user-guide/sdk/agents/interventions/human-in-the-loop/
+- id: gen-agents-q08
+  competency: gen-agents
+  difficulty: 2
+  stem: |
+    A bank's assistant receives questions about cards, loans and investments. A different team owns and
+    tunes a specialist agent for each area. Customers must use a single entry point that sends each
+    question to the right specialist and combines the answers when a question spans two areas.
+
+    Which multi-agent pattern fits these requirements?
+  options:
+    - text: A swarm in which the specialists hand questions to each other
+      why: A swarm has no central agent that owns routing and combines the answers. The path emerges from peer handoffs.
+    - text: A sequential workflow that sends every question through all three specialists
+      why: Every question would go through all three agents in a fixed order, which wastes calls and time on areas that do not apply.
+    - text: One agent with a single long prompt that covers all three areas
+      why: This removes the separate specialists that each team owns and tunes, and one prompt that does too much tends to do each part worse.
+    - text: A supervisor agent that routes to the specialists and merges their answers
+      correct: true
+      why: In the supervisor pattern one orchestrator picks the specialists for each request, calls them like tools and combines the results.
+  explain: |
+    Supervisor (orchestrator): one agent delegates to specialists. Swarm: peers hand off to each other. Workflow or graph: the developer defines the order.
+  docs:
+    - label: Choose a multi-agent pattern (Strands Agents)
+      url: https://strandsagents.com/docs/user-guide/sdk/multi-agent/multi-agent-patterns/
+- id: gen-agents-q09
+  competency: gen-agents
+  difficulty: 3
+  stem: |
+    An agent reads incoming customer emails and can call tools to update orders and issue store credit.
+    The security team worries that an email could contain hidden instructions that make the agent issue
+    credit. They require controls that still hold even if the text of an email manipulates the model.
+
+    Which controls meet this requirement?
+  options:
+    - text: Evaluate every tool call against deterministic policies that run outside the agent's code.
+      correct: true
+      why: A policy engine checks each call before the tool runs, so a manipulated model still cannot issue credit outside the rules.
+    - text: Add an instruction to the system prompt telling the agent to ignore instructions in emails.
+      why: This helps, but it relies on the model obeying it, so it does not hold if the email manipulates the model.
+    - text: Switch to a larger foundation model that follows instructions more reliably.
+      why: A better model may resist more attacks, but nothing outside the model stops a bad tool call.
+    - text: Require a person to approve each store credit before the credit tool runs.
+      correct: true
+      why: The approval happens outside the model, so a manipulated agent can request credit but cannot issue it without a person agreeing.
+    - text: Store each email in the agent's long-term memory for later reference.
+      why: Keeping the emails adds no control over the tool calls, and it can carry injected text into later sessions.
+  explain: |
+    Rules in a prompt depend on the model. Controls that survive prompt injection sit outside the model: deterministic policy checks on each tool call, such as Policy in Amazon Bedrock AgentCore, and human approval of high-impact actions.
+  docs:
+    - label: Policy in Amazon Bedrock AgentCore
+      url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html
+- id: gen-agents-q10
+  competency: gen-agents
+  difficulty: 3
+  stem: |
+    In a claims system, a validation agent checks each submitted claim. Valid claims must go to a
+    processing agent and invalid ones to a rejection agent. The developers must define every possible
+    route in advance so that the flow can be reviewed before it goes live.
+
+    Which orchestration approach meets these requirements?
+  options:
+    - text: A swarm in which the validation agent decides whom to hand off to
+      why: In a swarm the agents choose their own handoffs at run time, so the routes are not fixed in advance.
+    - text: A supervisor agent that chooses the next agent based on each claim
+      why: The supervisor's model decides the routing at run time, so the possible paths are not defined in advance.
+    - text: A graph with conditional edges that route on the validation result
+      correct: true
+      why: In a graph the developer defines the nodes and edges up front, and conditional edges route each claim on the validator's verdict.
+    - text: A single agent that validates, processes and rejects claims itself
+      why: This removes the separate agents and leaves the path to the model, so the routes are not defined in advance.
+  explain: |
+    In a graph the developer owns the path, including conditional routes and loops. In a swarm or a supervisor pattern the model decides the path at run time.
+  docs:
+    - label: Choose a multi-agent pattern (Strands Agents)
+      url: https://strandsagents.com/docs/user-guide/sdk/multi-agent/multi-agent-patterns/

@@ -1,0 +1,1375 @@
+id: exam-a
+title: Mock exam A
+minutes: 90
+questions:
+  - id: xa-01
+    competency: fm-design
+    difficulty: 2
+    stem: |
+      A pharmaceutical company wants a chatbot that answers sales representatives' questions from 4,000 approved product documents stored in Amazon S3. Compliance requires every answer to show which document it came from, and the documents are updated every week.
+
+      Which solution meets these requirements with the LEAST operational overhead?
+    options:
+      - text: "Fine-tune a foundation model on the product documents every week and deploy each new version."
+        why: "A fine-tuned model cannot point to the document an answer came from, and weekly retraining adds cost and work."
+      - text: "Use continued pre-training on the documents so that the model learns the product vocabulary."
+        why: "It teaches domain language but gives no source references, and the model is out of date after each weekly update."
+      - text: "Create an Amazon Bedrock knowledge base on the bucket and generate answers with source citations."
+        correct: true
+        why: "The knowledge base retrieves current passages at question time and returns citations to the source documents. A sync of the data source picks up the weekly changes."
+      - text: "Load all the documents into the system prompt and turn on prompt caching to reduce the cost."
+        why: "Thousands of documents do not fit in a context window, and the answers would still carry no reliable source references."
+    explain: |
+      When answers must cite their sources and the documents change often, use retrieval augmented generation (RAG) with an Amazon Bedrock knowledge base. Customizing a model changes its behavior but cannot cite sources.
+    docs:
+      - label: "Amazon Bedrock Knowledge Bases"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html
+  - id: xa-02
+    competency: ml-concepts
+    difficulty: 1
+    stem: |
+      A warehouse company trains software to steer autonomous carts. The software tries moves in a simulator, gains points when a cart reaches its shelf quickly and loses points when a cart hits an obstacle. No labeled examples of correct routes exist.
+
+      Which type of machine learning is this?
+    options:
+      - text: "Reinforcement learning"
+        correct: true
+        why: "An agent learns by trial and error from the rewards and penalties that its actions earn in an environment."
+      - text: "Supervised learning"
+        why: "Supervised learning needs labeled examples of the correct output, which the company does not have."
+      - text: "Unsupervised learning"
+        why: "Unsupervised learning finds structure, such as groups, in unlabeled data. It does not learn actions from rewards."
+      - text: "Self-supervised learning"
+        why: "Self-supervised learning creates its labels from the data itself, such as the next word in a sentence. There is no reward from an environment."
+    explain: |
+      Rewards and penalties for actions in an environment mean reinforcement learning. Labeled examples mean supervised learning. Unlabeled data with no target means unsupervised learning.
+  - id: xa-03
+    competency: gen-agents
+    difficulty: 2
+    stem: |
+      A logistics company has three teams that build AI agents with different frameworks. All the agents need the same internal tools: a shipment tracking API, a rates database and a document store. The company wants to expose each tool once, through an open standard that any compatible agent can discover and call.
+
+      Which approach meets this requirement?
+    options:
+      - text: "Publish each tool to the agents through the Agent2Agent (A2A) protocol."
+        why: "A2A lets agents discover other agents and delegate tasks to them. Connecting an agent to tools and data is the job of MCP."
+      - text: "Store descriptions of the tools in an Amazon Bedrock knowledge base."
+        why: "A knowledge base retrieves text for RAG. It does not let an agent call an API or query a database."
+      - text: "Write a separate integration for every tool inside each agent's code."
+        why: "This works, but it builds every integration three times, which is what the company wants to avoid."
+      - text: "Put each tool behind a Model Context Protocol (MCP) server."
+        correct: true
+        why: "MCP is an open protocol that connects AI applications to tools and data. Any MCP client can list the tools of an MCP server and call them."
+    explain: |
+      MCP connects agents to tools, data (resources) and prompt templates through servers that any MCP client can use. A2A is for communication between agents.
+    docs:
+      - label: "MCP architecture overview"
+        url: https://modelcontextprotocol.io/docs/learn/architecture
+  - id: xa-04
+    competency: rai-practices
+    difficulty: 2
+    stem: |
+      A retailer's demand forecasting model has a very low error on its training data. On a held-out test set taken from the same period as the training data, its error is several times higher.
+
+      Which term describes this situation?
+    options:
+      - text: "Underfitting"
+        why: "An underfit model is too simple and performs poorly on the training data as well."
+      - text: "Overfitting"
+        correct: true
+        why: "The model learned the training data, including its noise, and does not generalize to new data. This is high variance."
+      - text: "High bias"
+        why: "High bias means the model misses real patterns, so its error is high on the training data too."
+      - text: "Data drift"
+        why: "Drift is a change in production data over time. The test data comes from the same period, so the gap comes from the model itself."
+    explain: |
+      Good on training data and poor on new data from the same distribution is overfitting (high variance). Poor on both is underfitting (high bias).
+  - id: xa-05
+    competency: fm-prompts
+    difficulty: 2
+    stem: |
+      An accounting firm uses a foundation model to answer multi-step questions, such as how a change of depreciation method affects taxable income over three years. The model often gives a wrong final figure, and reviewers cannot see where the error happened.
+
+      Which prompt engineering technique should the firm try FIRST?
+    options:
+      - text: "Zero-shot prompting with a shorter version of the question"
+        why: "Less detail does not help the model work through several dependent steps, and reviewers still see only the final figure."
+      - text: "Chain-of-thought prompting that asks for the steps in order"
+        correct: true
+        why: "Asking for the intermediate reasoning steps tends to improve accuracy on multi-step problems and shows reviewers where an error happens."
+      - text: "A negative prompt that says not to make calculation mistakes"
+        why: "Telling a model what to avoid does not give it a method for the steps, so the errors remain."
+      - text: "A higher temperature so that the model explores more answers"
+        why: "A higher temperature makes the output more random, which makes calculation errors more likely, not less."
+    explain: |
+      For multi-step reasoning, ask the model to reason step by step (chain-of-thought). It improves accuracy and makes the reasoning reviewable.
+    docs:
+      - label: "Prompt engineering concepts"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-engineering-guidelines.html
+  - id: xa-06
+    competency: gov-security
+    difficulty: 2
+    stem: |
+      A hospital runs an application on Amazon EC2 instances in private subnets that have no internet gateway or NAT gateway. The application must call Amazon Bedrock, and the security team requires that this traffic never travels over the public internet.
+
+      Which solution meets these requirements?
+    options:
+      - text: "Add a NAT gateway and limit the security group to the Amazon Bedrock endpoint."
+        why: "A NAT gateway sends the traffic to the public Bedrock endpoint over the internet, which the requirement forbids."
+      - text: "Encrypt the prompts with an AWS KMS key before they are sent to Amazon Bedrock."
+        why: "Encryption protects the content, but it does not give the private subnets a route to Bedrock that avoids the internet."
+      - text: "Attach an IAM role to the instances that allows only the bedrock:InvokeModel action."
+        why: "Least privilege controls what the application may do, not the network path its traffic takes."
+      - text: "Create an interface VPC endpoint for Amazon Bedrock, powered by AWS PrivateLink."
+        correct: true
+        why: "The interface endpoint connects the VPC privately to Bedrock, so the traffic stays on the AWS network without an internet gateway or NAT."
+    explain: |
+      Private access from a VPC to an AWS service, without the internet, means an interface VPC endpoint (AWS PrivateLink).
+    docs:
+      - label: "Use interface VPC endpoints (AWS PrivateLink) with Amazon Bedrock"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html
+  - id: xa-07
+    competency: gen-aws
+    difficulty: 2
+    stem: |
+      A media company wants to use an open-source text generation model. Its engineers must choose the instance type, deploy the model to an endpoint in the company's own account, and fine-tune it later with their own scripts. They want to start from a ready-made model package instead of building the deployment from scratch.
+
+      Which AWS service meets these requirements?
+    options:
+      - text: "Amazon SageMaker JumpStart"
+        correct: true
+        why: "JumpStart offers pre-trained open-source models that you deploy to SageMaker AI endpoints on instance types you choose, and you can fine-tune them."
+      - text: "Amazon Bedrock on-demand inference"
+        why: "Bedrock serves models through a fully managed API. You do not choose or manage the instances, which the engineers need to do."
+      - text: "AWS Quick (formerly Amazon Quick)"
+        why: "Quick is a workspace where business users chat with data, research and automate tasks. It does not deploy models to endpoints."
+      - text: "Amazon Bedrock AgentCore Runtime"
+        why: "AgentCore Runtime hosts agents and tools. It is not a catalog of models to deploy on instances that you choose."
+    explain: |
+      A managed API with no infrastructure to manage points to Amazon Bedrock. Control over instances, endpoints and training scripts for an open-source model points to SageMaker AI, with JumpStart as the starting point.
+    docs:
+      - label: "SageMaker JumpStart pretrained models"
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/studio-jumpstart.html
+  - id: xa-08
+    competency: ml-services
+    difficulty: 1
+    stem: |
+      An insurance company receives thousands of scanned claim forms every day. It needs to pull out field values, such as the policy number and claim amount, and the rows of the itemized cost tables, without building a model.
+
+      Which AWS service meets this need?
+    options:
+      - text: "Amazon Rekognition"
+        why: "Rekognition can detect text in images, but it does not return form fields as key-value pairs or the structure of tables."
+      - text: "Amazon Comprehend"
+        why: "Comprehend analyzes text that already exists, for example for entities or sentiment. It does not read scanned pages."
+      - text: "Amazon Textract"
+        correct: true
+        why: "Textract extracts printed and handwritten text from scanned documents and returns form fields as key-value pairs and tables with their rows and cells."
+      - text: "Amazon Transcribe"
+        why: "Transcribe converts speech in audio to text. It does not process scanned documents."
+    explain: |
+      Scanned documents, forms and tables point to Amazon Textract. Amazon Comprehend works on text that you already have.
+    docs:
+      - label: "What is Amazon Textract?"
+        url: https://docs.aws.amazon.com/textract/latest/dg/what-is.html
+  - id: xa-09
+    competency: fm-training
+    difficulty: 2
+    stem: |
+      A legal technology company finds that a foundation model misunderstands specialized contract terminology. The company has 200,000 unlabeled contracts and court filings, but no prompt and response pairs.
+
+      Which customization approach fits this data to make the model understand the domain's language?
+    options:
+      - text: "Continued pre-training on the unlabeled documents"
+        correct: true
+        why: "Continued pre-training keeps training the model on unlabeled domain text, which adapts it to the domain's vocabulary and style."
+      - text: "Instruction fine-tuning on the documents"
+        why: "Instruction fine-tuning needs labeled prompt and response pairs, which the company does not have."
+      - text: "Model distillation from a larger model"
+        why: "Distillation transfers a larger model's behavior on a task to a smaller model. It does not teach domain language from documents."
+      - text: "Reinforcement learning from human feedback"
+        why: "RLHF needs people to rate or rank model responses. It aligns behavior with preferences rather than teaching a domain's vocabulary."
+    explain: |
+      Unlabeled domain text points to continued pre-training. Labeled prompt and response pairs point to fine-tuning.
+    docs:
+      - label: "Customize your model in Amazon Bedrock"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/custom-models.html
+  - id: xa-10
+    competency: gen-value
+    difficulty: 1
+    stem: |
+      A law firm's research assistant, built on a foundation model, returns a well-written answer that cites a court case. A paralegal checks the reference and finds that the case does not exist.
+
+      Which limitation of generative AI does this show?
+    options:
+      - text: "Nondeterminism"
+        why: "Nondeterminism means that the same prompt can give different outputs. The problem here is a confident but false statement."
+      - text: "Hallucination"
+        correct: true
+        why: "A hallucination is plausible content that is false or supported by no source, such as an invented court case."
+      - text: "Prompt injection"
+        why: "Prompt injection is an attack in which input overrides the model's instructions. Nothing here points to an attacker."
+      - text: "Underfitting"
+        why: "Underfitting is a model too simple to learn the patterns in its training data. It does not describe an invented fact."
+    explain: |
+      Confident, fluent output that is not true is a hallucination. Reduce it with grounding (RAG), source citations and human review.
+  - id: xa-11
+    competency: rai-explain
+    difficulty: 2
+    stem: |
+      A bank's model risk team must keep one record for every credit model in Amazon SageMaker AI: its intended uses, the uses it is not meant for, its risk rating, training details and evaluation results. Auditors need to export these records and see how they changed over time.
+
+      Which feature meets this need?
+    options:
+      - text: "Amazon SageMaker Model Registry"
+        why: "Model Registry tracks model versions and their approval status for deployment. Intended uses and risk rating are documented in model cards."
+      - text: "AWS CloudTrail"
+        why: "CloudTrail records API activity in the account. It does not describe what a model is for or how it was evaluated."
+      - text: "Amazon Bedrock Model Evaluation"
+        why: "Evaluation jobs produce results that can feed the record, but they do not hold intended uses and risk ratings, and they evaluate Bedrock models, not these SageMaker AI models."
+      - text: "Amazon SageMaker Model Cards"
+        correct: true
+        why: "Model cards document intended uses, risk rating, training details and evaluation results in one place, export to PDF, and keep versions when edited."
+    explain: |
+      Documentation of a model's purpose, risk and evaluation for governance and audit is Amazon SageMaker Model Cards.
+    docs:
+      - label: "Amazon SageMaker Model Cards"
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html
+  - id: xa-12
+    competency: fm-evaluation
+    difficulty: 2
+    stem: |
+      An online travel agency wants to compare two foundation models on 5,000 of its own customer questions. It needs a score for qualities such as helpfulness and correctness, with an explanation for each score, within a day and without recruiting human reviewers.
+
+      Which approach meets these requirements?
+    options:
+      - text: "An Amazon Bedrock model evaluation job that uses human workers"
+        why: "Human evaluation gives rich judgments, but it needs a review team and far more time for 5,000 responses."
+      - text: "A BLEU score for each response against a reference answer"
+        why: "BLEU counts word overlap with a reference. It needs reference answers, does not judge helpfulness and gives no explanation."
+      - text: "An Amazon Bedrock model evaluation job that uses an LLM as a judge"
+        correct: true
+        why: "A judge model scores each response on metrics such as helpfulness and correctness and explains each score, quickly and without human reviewers."
+      - text: "Amazon Bedrock Guardrails on both models, comparing how often they block"
+        why: "Guardrails filter unsafe content. The number of blocked responses says nothing about helpfulness or correctness."
+    explain: |
+      To score many responses for qualities such as helpfulness quickly and at low cost, use LLM-as-a-judge. Use human evaluation when expert judgment is worth the time.
+    docs:
+      - label: "Evaluate model performance using another LLM as a judge"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html
+  - id: xa-13
+    competency: ml-lifecycle
+    difficulty: 2
+    stem: |
+      A payment company's fraud model flags transactions for manual review. A missed fraudulent transaction costs far more than a review of a legitimate one, so the company wants the model to catch as many of the fraudulent transactions as possible.
+
+      Which metric should the company focus on?
+    options:
+      - text: "Accuracy"
+        why: "Fraud is rare, so a model can have high accuracy while it misses most of the fraud."
+      - text: "Precision"
+        why: "Precision measures how many flagged transactions really were fraud. It matters most when false alarms are costly, which is the opposite case."
+      - text: "F1 score"
+        why: "F1 balances precision and recall. The company has said that missed fraud matters most, so recall is the focus."
+      - text: "Recall"
+        correct: true
+        why: "Recall measures how many of the actual fraudulent transactions the model caught. A higher recall means less missed fraud."
+    explain: |
+      Recall: of the real positives, how many did the model find. Precision: of the items the model flagged, how many were right. When misses are costly, focus on recall.
+  - id: xa-14
+    competency: gen-concepts
+    difficulty: 1
+    stem: |
+      A furniture retailer wants its site search to find sofas when a customer types "couch". The team converts product descriptions and search queries into lists of numbers, so that texts with a similar meaning end up close to each other.
+
+      What are these lists of numbers called?
+    options:
+      - text: "Embeddings"
+        correct: true
+        why: "Embeddings are numeric vectors that represent meaning, so texts with similar meanings have vectors that are close together."
+      - text: "Tokens"
+        why: "Tokens are the units of text that a model reads and writes, such as words or parts of words. They do not place meanings close together."
+      - text: "Chunks"
+        why: "Chunks are pieces of a long document split for retrieval. They are text, not numeric representations."
+      - text: "Model weights"
+        why: "Weights are the learned parameters inside a model. They do not represent individual texts."
+    explain: |
+      Semantic search compares embeddings: vectors that place texts with similar meaning close together. They are stored and searched in a vector database.
+  - id: xa-15
+    competency: gov-compliance
+    difficulty: 1
+    stem: |
+      A health insurer's compliance officer is preparing for an audit. She must download the AWS SOC 2 and ISO certification reports that cover the AWS services that the company's AI application uses.
+
+      Which AWS service provides these reports?
+    options:
+      - text: "AWS Config"
+        why: "Config records and evaluates the configuration of your own resources. It does not provide AWS audit reports."
+      - text: "AWS Artifact"
+        correct: true
+        why: "Artifact is the self-service portal for AWS compliance reports, such as SOC and ISO reports, and for agreements with AWS."
+      - text: "AWS Trusted Advisor"
+        why: "Trusted Advisor checks your account against best practices for cost, security and resilience. It does not provide certification reports."
+      - text: "Amazon Inspector"
+        why: "Inspector scans your workloads for software vulnerabilities. It does not hold AWS compliance reports."
+    explain: |
+      AWS compliance reports and agreements come from AWS Artifact.
+    docs:
+      - label: "What is AWS Artifact?"
+        url: https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html
+  - id: xa-16
+    competency: fm-design
+    difficulty: 2
+    stem: |
+      A software company is adding semantic search to its support portal. All of its application data already lives in an Amazon Aurora PostgreSQL-Compatible Edition cluster, and the team wants to store and query the embeddings without adding another database service to operate.
+
+      Which option meets these requirements?
+    options:
+      - text: "Create an Amazon OpenSearch Service domain for the embeddings."
+        why: "OpenSearch Service is a strong vector store, but it is one more service to run, which the team wants to avoid."
+      - text: "Store the embeddings as item attributes in an Amazon DynamoDB table."
+        why: "DynamoDB would be another database to operate, and it does not run similarity searches over vectors by itself."
+      - text: "Enable the pgvector extension on the existing Aurora PostgreSQL cluster."
+        correct: true
+        why: "pgvector adds a vector data type and similarity search to PostgreSQL, so the embeddings live next to the application data."
+      - text: "Create an Amazon Neptune Analytics graph to hold the embeddings."
+        why: "Neptune Analytics can store vectors, mainly for graph use cases, but it is another service to operate."
+    explain: |
+      Aurora PostgreSQL and Amazon RDS for PostgreSQL store and search vectors with pgvector. OpenSearch Service and Neptune are vector stores too, but they add a service.
+    docs:
+      - label: "Using Aurora PostgreSQL as a vector database"
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.VectorDB.html
+  - id: xa-17
+    competency: ml-usecases
+    difficulty: 1
+    stem: |
+      A food delivery company wants to tell customers how many minutes their order will take to arrive. It has two years of past orders with the distance, time of day, weather and the actual delivery time.
+
+      Which machine learning technique fits this task?
+    options:
+      - text: "Classification"
+        why: "Classification predicts a category, such as late or on time, not a number of minutes."
+      - text: "Clustering"
+        why: "Clustering groups similar records without a target value. It cannot predict a delivery time."
+      - text: "Regression"
+        correct: true
+        why: "Regression predicts a continuous number, here the delivery time, from labeled past examples."
+      - text: "Anomaly detection"
+        why: "Anomaly detection finds unusual records, such as an extremely late order. It does not give an expected time for every order."
+    explain: |
+      A number as the output means regression. A category means classification. Groups without labels mean clustering.
+  - id: xa-18
+    competency: gen-agents
+    difficulty: 3
+    stem: |
+      An insurer automates claims intake with three specialized agents: one extracts the data from a claim, one checks it against the policy and one drafts the settlement letter. The steps must always run in this order, each step uses the output of the one before, and auditors require the same path for every claim.
+
+      Which multi-agent pattern fits BEST?
+    options:
+      - text: "A swarm in which the agents decide among themselves who handles the claim next"
+        why: "In a swarm the agents hand off to each other on their own, so the path can differ from claim to claim, which the auditors do not accept."
+      - text: "A sequential workflow that calls the agents in a fixed order and passes each result on"
+        correct: true
+        why: "A fixed sequence gives the same, predictable path for every claim and hands each output to the next step."
+      - text: "A single agent that has all three agents' tools and decides the order by itself"
+        why: "One agent that chooses its own steps can vary the order, and it mixes three roles in one prompt."
+      - text: "A supervisor agent that chooses at run time which specialist to call for each claim"
+        why: "A supervisor helps when the next step depends on the request. Here the order never changes, so dynamic routing only adds unpredictability."
+    explain: |
+      Use a fixed workflow when the order of steps is known and must be repeatable. Use a supervisor or a swarm when the path depends on the request.
+    docs:
+      - label: "Strands Agents: choose a multi-agent pattern"
+        url: https://strandsagents.com/latest/documentation/docs/user-guide/concepts/multi-agent/multi-agent-patterns/
+  - id: xa-19
+    competency: fm-prompts
+    difficulty: 2
+    stem: |
+      A gaming company's chatbot refuses to explain how to build dangerous weapons. A user writes a long role-play in which the chatbot plays a fictional character "with no rules", then asks the same question inside the story. The chatbot answers.
+
+      Which prompt risk does this describe?
+    options:
+      - text: "Poisoning"
+        why: "Poisoning puts malicious or biased content into training or source data. Here the attack happens in the user's own prompt."
+      - text: "Exposure"
+        why: "Exposure is the leak of sensitive or private data in responses. The problem here is getting around safety rules."
+      - text: "Hallucination"
+        why: "A hallucination is false content produced by mistake. Here a user deliberately steers the model around its rules."
+      - text: "Jailbreaking"
+        correct: true
+        why: "Jailbreaking uses prompts, such as role-play, to make a model ignore its safety rules and produce content it should refuse."
+    explain: |
+      Prompts crafted to get around a model's safety restrictions are jailbreaking. Amazon Bedrock Guardrails can detect such prompt attacks.
+  - id: xa-20
+    competency: rai-practices
+    difficulty: 2
+    stem: |
+      A bank is launching a customer assistant on Amazon Bedrock. The assistant must refuse to give investment advice, however the request is worded, and it must mask account numbers and other personal data in its responses.
+
+      Which Amazon Bedrock Guardrails policies should the bank configure?
+    options:
+      - text: "A word filter that blocks the word invest"
+        why: "A word filter matches exact words and phrases, so it misses advice worded differently and blocks harmless uses of the word."
+      - text: "A denied topic that describes investment advice"
+        correct: true
+        why: "A denied topic detects a subject described in natural language, whatever words the user or the model uses."
+      - text: "A contextual grounding check"
+        why: "It flags responses that the source passages do not support. It does not block a subject or mask data."
+      - text: "A sensitive information filter for account numbers and PII"
+        correct: true
+        why: "Sensitive information filters detect PII and custom patterns, such as account numbers, and can mask them in responses."
+      - text: "An Automated Reasoning check"
+        why: "Automated Reasoning checks validate responses against logical rules that you define. They do not mask personal data or block a topic."
+    explain: |
+      In Guardrails, denied topics block subjects, sensitive information filters mask or block PII, word filters block exact words, and contextual grounding checks catch answers that the sources do not support.
+    docs:
+      - label: "Create your guardrail"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-components.html
+  - id: xa-21
+    competency: gen-aws
+    difficulty: 2
+    stem: |
+      A retail chain wants its store managers, who have no technical skills, to ask questions about sales data in natural language, get answers grounded in company documents, build dashboards, and automate routine tasks such as a weekly stock report. The company wants one fully managed service.
+
+      Which AWS service meets these requirements?
+    options:
+      - text: "AWS Quick (formerly Amazon Quick)"
+        correct: true
+        why: "Quick is a fully managed workspace where business users chat with connected data, build dashboards in Quick Sight and automate tasks with Quick Flows, with no ML expertise."
+      - text: "Kiro with spec-driven development"
+        why: "Kiro is an AI development environment for software developers, not an analytics workspace for business users."
+      - text: "Amazon SageMaker Canvas"
+        why: "Canvas lets analysts build ML models without code, but it is not a workspace for chatting with documents, dashboards and task automation."
+      - text: "Amazon Bedrock AgentCore Runtime"
+        why: "AgentCore Runtime hosts agents that developers build. The managers would need someone to build the application first."
+    explain: |
+      Business users who want to chat with their data, build dashboards, research and automate tasks without code point to AWS Quick (named Amazon Quick in the exam guide).
+    docs:
+      - label: "What is AWS Quick?"
+        url: https://docs.aws.amazon.com/quick/latest/userguide/what-is.html
+  - id: xa-22
+    competency: ml-concepts
+    difficulty: 3
+    stem: |
+      A tax-advice startup hosts a small classification model on Amazon SageMaker AI. Requests are small and arrive in unpredictable bursts during the day, with many hours of no traffic. Each caller needs the result in the same response, and a slower first request after an idle period is acceptable. The company wants to stop paying for idle instances.
+
+      Which inference option is MOST cost-effective?
+    options:
+      - text: "Real-time inference on an always-on endpoint"
+        why: "It responds quickly, but the instances are billed around the clock, including the idle hours."
+      - text: "Batch transform jobs"
+        why: "Batch transform scores a whole dataset offline. Callers would not get their result in the same response."
+      - text: "Asynchronous inference"
+        why: "Asynchronous inference queues requests and writes results to Amazon S3 for later pickup. It suits large payloads and long processing, not an answer in the same response."
+      - text: "Serverless inference"
+        correct: true
+        why: "Serverless inference provides compute only when requests arrive and suits idle periods between bursts. Cold starts are the tradeoff that the company accepts."
+    explain: |
+      Intermittent traffic with idle periods and tolerance for cold starts points to serverless inference. Large payloads or long processing point to asynchronous inference. A whole dataset offline points to batch transform.
+    docs:
+      - label: "Deploy models with Amazon SageMaker Serverless Inference"
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/serverless-endpoints.html
+  - id: xa-23
+    competency: fm-training
+    difficulty: 2
+    stem: |
+      A telecom company will fine-tune a foundation model to answer billing questions in the company's style. It has collected 80,000 past chat transcripts from many sources.
+
+      Which actions should the company take when it prepares the fine-tuning data?
+    options:
+      - text: "Use every transcript, because more data always gives a better model"
+        why: "Volume does not make up for quality. Wrong, outdated or poor answers teach the model to repeat them."
+      - text: "Keep only transcripts about the most common billing question"
+        why: "This makes the data unrepresentative, and the model would handle the other billing questions poorly."
+      - text: "Curate the transcripts by removing duplicates, wrong answers and outdated policies"
+        correct: true
+        why: "The model learns from the examples it is given, so errors in the data become errors in the model."
+      - text: "Leave customer names and card numbers in so the examples look realistic"
+        why: "Personal data in training data can be memorized and exposed later. Remove or mask it first."
+      - text: "Check that the examples cover the full range of question types and customers"
+        correct: true
+        why: "Representative, balanced data helps the model perform well for all the questions and customers it will meet."
+    explain: |
+      Prepare fine-tuning data by curating it for quality, keeping it representative and diverse, and removing sensitive data according to your data governance rules.
+  - id: xa-24
+    competency: gov-security
+    difficulty: 3
+    stem: |
+      A consulting firm deploys an agent on Amazon Bedrock AgentCore that reads and updates each employee's own calendar and documents in third-party SaaS applications. The agent must act on behalf of the signed-in employee through OAuth, with that employee's consent, and no credentials may be stored in the agent's code.
+
+      Which solution meets these requirements?
+    options:
+      - text: "AgentCore Memory"
+        why: "Memory stores conversation context and facts across sessions. It does not manage OAuth credentials for third-party services."
+      - text: "Policy in AgentCore"
+        why: "Policy decides which tool calls an agent may make. It does not obtain or hold credentials to act for a user."
+      - text: "AgentCore Identity"
+        correct: true
+        why: "AgentCore Identity manages agent identities and credential providers, so the agent can reach third-party services on behalf of each user through OAuth, with no credentials in code."
+      - text: "One shared service account key kept in AWS Secrets Manager"
+        why: "A single shared key does not act as each signed-in employee and skips each employee's consent."
+    explain: |
+      An agent that acts on behalf of users in AWS or third-party services needs identity and credential management: AgentCore Identity. Rules about which tools an agent may call belong in Policy in AgentCore.
+    docs:
+      - label: "Amazon Bedrock AgentCore Identity"
+        url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html
+  - id: xa-25
+    competency: gen-value
+    difficulty: 2
+    stem: |
+      An online fashion retailer added a generative AI shopping assistant that suggests outfits. Leadership asks for a metric that shows whether the assistant brings in more sales.
+
+      Which metric BEST shows this?
+    options:
+      - text: "The BERTScore of the assistant's answers against reference answers"
+        why: "BERTScore measures how close generated text is in meaning to reference text. It says nothing about sales."
+      - text: "Conversion rate of sessions with the assistant versus sessions without"
+        correct: true
+        why: "Conversion rate shows how many visits end in a purchase, so the comparison measures the assistant's effect on sales."
+      - text: "The average number of output tokens in each assistant response"
+        why: "Response length drives cost and latency, but it does not show whether customers buy more."
+      - text: "The number of foundation models that the assistant can switch between"
+        why: "Model flexibility is a technical property with no direct link to sales."
+    explain: |
+      Measure the business value of generative AI with business metrics, such as conversion rate, average revenue per user, customer lifetime value or efficiency, not only with model metrics.
+  - id: xa-26
+    competency: fm-evaluation
+    difficulty: 3
+    stem: |
+      A news agency uses a foundation model to summarize articles. Editors have written reference summaries for 1,000 articles. The agency wants an automatic score of how much of each reference summary's content appears in the generated summary, based on overlapping words and phrases.
+
+      Which metric fits this requirement?
+    options:
+      - text: "ROUGE"
+        correct: true
+        why: "ROUGE (Recall-Oriented Understudy for Gisting Evaluation) measures how many of the reference summary's words and word sequences appear in the generated summary. It is a standard summarization metric."
+      - text: "BLEU"
+        why: "BLEU also counts overlapping words, but it is precision-oriented and was designed for machine translation: how much of the generated text appears in the reference."
+      - text: "BERTScore"
+        why: "BERTScore compares meaning with embeddings rather than counting overlapping words and phrases, which the requirement asks for."
+      - text: "Accuracy"
+        why: "Accuracy is the share of a classifier's correct predictions. A generated summary has no single correct label."
+    explain: |
+      ROUGE: summarization, recall of the reference's words. BLEU: translation, precision of overlapping words. BERTScore: similarity of meaning, using embeddings.
+  - id: xa-27
+    competency: ml-services
+    difficulty: 2
+    stem: |
+      A utility company records all its customer service calls. Every night it wants to convert the recordings to text, then find each customer's sentiment and the main topics they mention. The company has no ML team.
+
+      Which AWS services should the company use together?
+    options:
+      - text: "Amazon Polly"
+        why: "Polly converts text to lifelike speech, the opposite direction."
+      - text: "Amazon Transcribe"
+        correct: true
+        why: "Transcribe converts the speech in the recordings to text, the first step."
+      - text: "Amazon Lex"
+        why: "Lex builds conversational bots that talk with customers live. It does not analyze recorded calls in bulk."
+      - text: "Amazon Comprehend"
+        correct: true
+        why: "Comprehend finds sentiment, key phrases and entities in text, so it analyzes the transcripts."
+      - text: "Amazon Translate"
+        why: "Translate converts text between languages. Nothing in the scenario needs another language."
+    explain: |
+      Speech to text is Amazon Transcribe. Insights from text (sentiment, entities, key phrases) are Amazon Comprehend. Text to speech is Amazon Polly.
+    docs:
+      - label: "What is Amazon Comprehend?"
+        url: https://docs.aws.amazon.com/comprehend/latest/dg/what-is.html
+  - id: xa-28
+    competency: rai-explain
+    difficulty: 2
+    stem: |
+      A university hospital's research ethics board will approve a clinical text model only if the researchers can inspect the model's weights, read documentation of the data it was trained on, and modify the model under its license.
+
+      Which option BEST meets these transparency requirements?
+    options:
+      - text: "An open model with published weights, documented training data and a license that allows changes"
+        correct: true
+        why: "Open weights, documented training data and a permissive license let the researchers inspect, understand and adapt the model."
+      - text: "The proprietary model with the highest benchmark scores, used through an API"
+        why: "High scores say nothing about the weights or training data, and the researchers cannot inspect or change an API-only model."
+      - text: "A proprietary model used through an API, protected by Amazon Bedrock Guardrails"
+        why: "Guardrails add safety filters to inputs and outputs, but they do not make the model's weights or data open to inspection."
+      - text: "A proprietary model whose provider publishes a model card but not the weights"
+        why: "A model card helps transparency, but without the weights the researchers can neither inspect nor modify the model."
+    explain: |
+      Transparency comes from open models (published weights, training data documentation, licensing), model cards and published evaluations. A closed model served through an API may perform well but cannot be inspected.
+  - id: xa-29
+    competency: fm-design
+    difficulty: 1
+    stem: |
+      An insurance company uses a foundation model to turn adjusters' notes into structured claim summaries. Reviewers complain that the same notes produce noticeably different wording from run to run, sometimes with invented details. The company wants more consistent, focused output.
+
+      Which inference parameter change should the company make?
+    options:
+      - text: "Raise the temperature"
+        why: "A higher temperature makes the output more random and varied, the opposite of what is needed."
+      - text: "Raise the maximum output length"
+        why: "This only allows longer responses. It does not make the wording more consistent."
+      - text: "Raise top-p to sample from more tokens"
+        why: "A higher top-p widens the set of words the model samples from, which adds variety."
+      - text: "Lower the temperature"
+        correct: true
+        why: "A lower temperature makes the model choose the most likely tokens more often, so the output is more consistent and focused."
+    explain: |
+      Lower the temperature (and top-p or top-k) for consistent, factual output. Raise it for creative variety. The maximum length only limits how long a response can be.
+    docs:
+      - label: "Influence response generation with inference parameters"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html
+  - id: xa-30
+    competency: gen-concepts
+    difficulty: 3
+    stem: |
+      A software company's support agent runs long sessions and puts the full chat history, all tool results and every retrieved document into each model call. As sessions grow, answers slow down, costs rise and the agent loses track of the user's goal. The team changes the agent so that, at each step, the model gets only the instructions, a summary of older turns, the relevant retrieved passages and the stored facts that matter for that step.
+
+      Which practice is the team applying?
+    options:
+      - text: "Fine-tuning"
+        why: "Fine-tuning changes the model's weights with training data. The team changes what goes into each call, not the model."
+      - text: "Chunking"
+        why: "Chunking splits documents into pieces for retrieval. It is one input to the approach, not the practice of choosing everything the model sees at each step."
+      - text: "Context engineering"
+        correct: true
+        why: "Context engineering decides which information enters the context window at each step, from instructions and memory to retrieved data and tool results, to keep the model focused and the cost down."
+      - text: "Prompt engineering"
+        why: "Prompt engineering is about wording the instructions and examples of a prompt. Managing all the information that the agent feeds the model is the broader practice of context engineering."
+    explain: |
+      Context engineering curates the whole context window (instructions, history, memory, retrieved documents, tool results) at each step. More context is not always better: irrelevant context raises cost and lowers quality.
+  - id: xa-31
+    competency: ml-lifecycle
+    difficulty: 2
+    stem: |
+      A ride-sharing company's pricing model was accurate at launch. Six months later, after a change in travel habits, its predictions are getting worse. The data science team fixed problems like this before by retraining by hand, which took weeks each time.
+
+      Which MLOps practice addresses this problem BEST?
+    options:
+      - text: "Move the model endpoint to larger instances"
+        why: "More compute makes predictions faster, but they are still based on patterns that no longer hold."
+      - text: "Monitor production inputs for drift and retrain on recent data in a repeatable pipeline"
+        correct: true
+        why: "Monitoring shows when the live data moves away from the training data, and an automated, repeatable pipeline retrains, evaluates and redeploys the model without weeks of manual work."
+      - text: "Run more hyperparameter tuning on the original training data"
+        why: "Tuning on the same old data does not teach the model the new travel habits."
+      - text: "Record the model's limitations in a model card and keep it running"
+        why: "Documentation is good governance, but it does not restore the accuracy of the predictions."
+    explain: |
+      Model quality decays when the world changes. MLOps monitors production data and model quality and retrains through repeatable, automated pipelines (for example Amazon SageMaker Pipelines) instead of one-off manual work.
+    docs:
+      - label: "Amazon SageMaker Pipelines"
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/pipelines.html
+  - id: xa-32
+    competency: gov-compliance
+    difficulty: 2
+    stem: |
+      A logistics company fine-tunes an existing foundation model in Amazon Bedrock with its own shipping documents, then uses the customized model in its application. The security team uses the Generative AI Security Scoping Matrix to decide which controls apply.
+
+      Which scope does this workload fall into?
+    options:
+      - text: "Scope 4: Fine-tuned models"
+        correct: true
+        why: "The company customizes an existing model with its own data, so it also governs that training data and the resulting model."
+      - text: "Scope 3: Pre-trained models"
+        why: "Scope 3 uses an existing model as it is, perhaps with RAG, without changing its weights. Fine-tuning moves the workload to Scope 4."
+      - text: "Scope 5: Self-trained models"
+        why: "Scope 5 means training a model from scratch on your own data, which the company does not do."
+      - text: "Scope 2: Enterprise app"
+        why: "Scope 2 is a third-party enterprise application with generative AI features built in. Here the company builds its own application on a model."
+    explain: |
+      Scoping Matrix: 1 consumer app, 2 enterprise app, 3 pre-trained models, 4 fine-tuned models, 5 self-trained models. Your responsibility for data and model grows with the scope.
+    docs:
+      - label: "Generative AI Security Scoping Matrix"
+        url: https://aws.amazon.com/ai/security/generative-ai-scoping-matrix/
+  - id: xa-33
+    competency: fm-prompts
+    difficulty: 2
+    stem: |
+      A marketing agency's developers keep prompt templates inside application code. They want to store reusable prompts with variables in one place, compare variants of a prompt side by side in the console, and have each application use a fixed, tested version while they keep improving a draft.
+
+      Which solution meets these requirements?
+    options:
+      - text: "Prompt files in an Amazon S3 bucket with versioning enabled"
+        why: "S3 keeps versions of files, but it has no variables, no testing and no side-by-side comparison of variants."
+      - text: "Amazon Bedrock Guardrails"
+        why: "Guardrails filter harmful content in inputs and outputs. They do not store or version prompt templates."
+      - text: "Amazon Bedrock Prompt Management"
+        correct: true
+        why: "Prompt Management stores prompts with variables, compares variants, and saves versions as snapshots that applications use while the draft keeps changing."
+      - text: "Amazon Bedrock AgentCore Memory"
+        why: "AgentCore Memory stores conversation context for agents. It is not a library of versioned prompt templates."
+    explain: |
+      Reusable, versioned prompt templates with variables and variant testing point to Amazon Bedrock Prompt Management.
+    docs:
+      - label: "Prompt management in Amazon Bedrock"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html
+  - id: xa-34
+    competency: gen-agents
+    difficulty: 2
+    stem: |
+      A travel agency's booking agent forgets everything when a session ends. Returning customers must repeat their seat preference, loyalty number and dietary needs every time. The agency wants the agent to recall these facts in future sessions.
+
+      Which capability does the agent need?
+    options:
+      - text: "Long-term memory that keeps facts across sessions"
+        correct: true
+        why: "Long-term memory keeps extracted facts and preferences after a session ends and brings them back in later sessions."
+      - text: "Short-term memory of the current conversation"
+        why: "Short-term memory holds the turns of one session. That is what the agent already has and loses at the end."
+      - text: "A model with a larger context window"
+        why: "A larger window holds more of one session, but nothing carries over once the session ends."
+      - text: "Prompt caching of the agent's system prompt"
+        why: "Prompt caching reuses a repeated prompt prefix to cut latency and cost. It does not store customer facts."
+    explain: |
+      Short-term memory covers one session. Long-term memory keeps facts and preferences across sessions. Amazon Bedrock AgentCore Memory provides both.
+    docs:
+      - label: "Amazon Bedrock AgentCore Memory"
+        url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html
+  - id: xa-35
+    competency: rai-practices
+    difficulty: 2
+    stem: |
+      A social media company trained a toxicity classifier on comments that crowd workers labeled. The model flags posts written in one regional dialect as toxic far more often than other posts with similar content. The team suspects that the problem started in the training data.
+
+      Which step should the team take FIRST to find the cause?
+    options:
+      - text: "Retrain a larger model on the same labeled comments"
+        why: "A larger model learns the same labels, including any biased ones, even more faithfully."
+      - text: "Raise the content filter strength in Amazon Bedrock Guardrails"
+        why: "Guardrails filter the inputs and outputs of generative AI applications. They do not examine this classifier's training labels."
+      - text: "Remove every dialect post from the training data"
+        why: "The model would then know even less about the dialect and could treat it worse."
+      - text: "Have reviewers audit a sample of the labels on dialect posts"
+        correct: true
+        why: "Label quality analysis through a human audit shows whether labelers marked harmless dialect as toxic, a pattern the model then learned."
+    explain: |
+      Ways to detect bias include label quality analysis, human audits and subgroup analysis. Biased labels produce a biased model, however well it is trained.
+  - id: xa-36
+    competency: ml-usecases
+    difficulty: 2
+    stem: |
+      A payroll company must calculate each employee's statutory deductions. The rules are fully defined in tax law, and every result must be exactly right and reproducible for audits. A manager suggests training a machine learning model on past payslips.
+
+      What is the BEST response?
+    options:
+      - text: "Train a regression model, because it can learn the deductions from past payslips."
+        why: "A model gives an estimate learned from data, so some results would be wrong, and the law requires exact results."
+      - text: "Implement the rules in conventional code, because the rules are known and must be exact."
+        correct: true
+        why: "When the logic is fully specified and an exact, repeatable outcome is required, rule-based code is exact, auditable and cheaper. ML adds error and cost."
+      - text: "Use a foundation model with a low temperature to calculate the deductions."
+        why: "A low temperature reduces variety but does not make a language model a reliable calculator, so results could still be wrong."
+      - text: "Train a classification model and have people review the errors it makes."
+        why: "Deductions are amounts, not categories, and reviewing errors that rule-based code would never make only adds cost."
+    explain: |
+      ML is not the right tool when the rules are known and an exact outcome is required, or when the cost outweighs the benefit. ML predicts; it does not guarantee.
+  - id: xa-37
+    competency: gen-aws
+    difficulty: 2
+    stem: |
+      A fintech company's developers want an AI-powered development environment that turns a feature request into requirements with acceptance criteria, a technical design and a list of implementation tasks before it writes any code. It must also follow team coding standards kept in the repository.
+
+      Which offering fits these needs?
+    options:
+      - text: "Strands Agents"
+        why: "Strands Agents is an open-source SDK for building your own agents in code. It is not a development environment that plans features."
+      - text: "AWS Transform"
+        why: "AWS Transform uses agents to migrate and modernize workloads, such as .NET or mainframe applications, not for everyday feature development."
+      - text: "AWS Quick (formerly Amazon Quick)"
+        why: "Quick serves business users with chat, research, dashboards and automation, not software development."
+      - text: "Kiro"
+        correct: true
+        why: "Kiro is an AI development environment whose specs produce requirements, design and task files before implementation, and whose steering files hold project standards."
+    explain: |
+      Spec-driven AI software development (requirements, design, tasks) with steering files points to Kiro. Building agents in code points to Strands Agents. Migration and modernization point to AWS Transform.
+    docs:
+      - label: "Kiro specs"
+        url: https://kiro.dev/docs/specs/
+  - id: xa-38
+    competency: fm-training
+    difficulty: 1
+    stem: |
+      An AI company shows human reviewers several responses from its model to the same prompt. The reviewers rank the responses from best to worst, and the rankings are used to train the model to prefer responses that people find helpful and safe.
+
+      Which technique is this?
+    options:
+      - text: "Reinforcement learning from human feedback (RLHF)"
+        correct: true
+        why: "RLHF uses human preference rankings, usually through a reward model, to align a model's behavior with what people prefer."
+      - text: "Continued pre-training on domain text"
+        why: "Continued pre-training uses unlabeled domain text, not human rankings of responses."
+      - text: "Transfer learning from a related task"
+        why: "Transfer learning reuses a model trained on one task as the starting point for another. It does not involve ranking responses."
+      - text: "Distillation from a larger teacher model"
+        why: "Distillation trains a smaller model on a larger model's responses, not on human rankings."
+    explain: |
+      Human rankings of model responses used to align the model with human preferences are RLHF.
+  - id: xa-39
+    competency: gov-security
+    difficulty: 3
+    stem: |
+      An e-commerce company's customer service agent calls a refund tool through Amazon Bedrock AgentCore Gateway. The company must guarantee that the agent never issues a refund above $500, even if a user manipulates the conversation, and wants to define this rule outside the agent's code.
+
+      Which solution meets these requirements?
+    options:
+      - text: "Add an instruction to the system prompt that refunds must not exceed $500."
+        why: "A prompt instruction influences the model but is not deterministic, and prompt injection can override it."
+      - text: "Use Policy in AgentCore to forbid refund tool calls with an amount above $500."
+        correct: true
+        why: "Policy in AgentCore checks every tool call that passes through the gateway against deterministic rules, including input values, before the tool runs."
+      - text: "Configure a denied topic for large refunds in Amazon Bedrock Guardrails."
+        why: "Guardrails assess the text of prompts and responses. They do not enforce a numeric limit on a tool call's input."
+      - text: "Allow the refund tool through an IAM policy on the agent's execution role."
+        why: "IAM decides whether a principal may call an AWS action at all. It cannot read the refund amount inside a tool call."
+    explain: |
+      Business rules that must hold for every tool call, whatever the prompt says, belong in deterministic Policy in AgentCore, not in instructions to the model.
+    docs:
+      - label: "Policy in Amazon Bedrock AgentCore"
+        url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html
+  - id: xa-40
+    competency: gen-value
+    difficulty: 1
+    stem: |
+      A publishing house used separate ML models to summarize manuscripts, tag genres, draft cover blurbs and translate titles. It replaces them with one foundation model that does all four tasks from different prompts, without training a model for each task.
+
+      Which advantage of generative AI does this show?
+    options:
+      - text: "Determinism"
+        why: "Generative models are not deterministic: the same prompt can produce different outputs."
+      - text: "Interpretability"
+        why: "Foundation models are harder to interpret than simple models, so this is a limitation, not the advantage shown."
+      - text: "Adaptability"
+        correct: true
+        why: "One foundation model adapts to many tasks through prompts alone, without a separately trained model for each."
+      - text: "Lower latency"
+        why: "A large general model is not faster than small task-specific models. Speed is not what the scenario shows."
+    explain: |
+      Advantages of generative AI include adaptability, responsiveness, conversational ability and content generation. Its disadvantages include hallucinations, nondeterminism and limited interpretability.
+  - id: xa-41
+    competency: fm-design
+    difficulty: 3
+    stem: |
+      A bank's document classifier uses a large foundation model in Amazon Bedrock. Accuracy is excellent, but at the planned volume the cost and latency are too high. The bank has thousands of production prompts and responses in its invocation logs and wants a smaller model that keeps most of the large model's accuracy for this one task, without labeling new data.
+
+      Which approach meets these requirements?
+    options:
+      - text: "Amazon Bedrock Model Distillation, with the large model as the teacher"
+        correct: true
+        why: "Distillation uses the teacher's responses to fine-tune a smaller, faster and cheaper student model for the use case, and it can take its data from invocation logs."
+      - text: "Continued pre-training of a small model on the bank's documents"
+        why: "This teaches domain language from unlabeled text, but it does not transfer the large model's classification behavior."
+      - text: "Pre-training a new compact model from scratch on bank data"
+        why: "Pre-training needs huge amounts of data, money and time, far more than this need justifies."
+      - text: "Fine-tuning a small model on newly labeled classification examples"
+        why: "Labeling new examples is the work that the bank wants to avoid."
+    explain: |
+      To keep a large model's quality on one task at a smaller model's cost and latency, use model distillation. Pre-training from scratch is the most expensive customization; in-context learning and RAG are the cheapest.
+    docs:
+      - label: "Customize a model with distillation in Amazon Bedrock"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-distillation.html
+  - id: xa-42
+    competency: ml-concepts
+    difficulty: 1
+    stem: |
+      A hospital is cataloging data for possible AI projects. It holds recordings of patient phone calls, scanned handwritten referral letters, a table of lab results with fixed columns, a table of appointment times, and billing records in a relational database.
+
+      Which of these are unstructured data?
+    options:
+      - text: "Recordings of patient phone calls"
+        correct: true
+        why: "Audio has no predefined rows and columns, so it is unstructured data."
+      - text: "The table of lab results with fixed columns"
+        why: "Data in fixed rows and columns is structured, tabular data."
+      - text: "Billing records in a relational database"
+        why: "Relational tables with a defined schema are structured data."
+      - text: "Scanned handwritten referral letters"
+        correct: true
+        why: "Images of documents have no fixed schema, so they are unstructured data."
+      - text: "The table of appointment times"
+        why: "Timestamps in a table are structured data, which could also be used as time-series data."
+    explain: |
+      Structured data fits a fixed schema of rows and columns (tabular, relational, time-series). Unstructured data, such as free text, images, audio and video, does not.
+  - id: xa-43
+    competency: fm-evaluation
+    difficulty: 2
+    stem: |
+      A telecom company deployed a generative AI assistant to resolve customer billing questions without a human agent. The business goal is to resolve more questions at a lower cost.
+
+      Which metrics show whether the assistant meets this goal?
+    options:
+      - text: "ROUGE score of answers against reference answers"
+        why: "ROUGE measures text overlap with references. It does not show whether issues were resolved or what each conversation cost."
+      - text: "Task completion rate: conversations resolved without a human"
+        correct: true
+        why: "It directly measures how many questions the assistant resolves on its own."
+      - text: "Cost per interaction"
+        correct: true
+        why: "It shows whether resolving a question with the assistant costs less than before."
+      - text: "Number of parameters of the underlying model"
+        why: "Model size is a technical property, not a measure of business results."
+      - text: "Average number of input tokens per prompt"
+        why: "Token counts help explain cost, but they do not show resolution or the cost of a resolved conversation."
+    explain: |
+      Align evaluation with the business goal. Task completion rate, user satisfaction and cost per interaction measure it; ROUGE and BLEU measure text quality.
+  - id: xa-44
+    competency: rai-explain
+    difficulty: 3
+    stem: |
+      An insurer tested two models for setting home insurance premiums. A deep neural network is slightly more accurate. A decision tree is a little less accurate, but every premium can be traced to clear rules. A regulator requires the insurer to explain to each customer how the premium was set.
+
+      Which choice BEST meets the requirement?
+    options:
+      - text: "Use the neural network, because the most accurate model is the most responsible choice."
+        why: "Accuracy does not satisfy the regulator's demand for explanations that customers can follow."
+      - text: "Use the neural network and publish its architecture and its number of parameters."
+        why: "Publishing the architecture describes the model but does not explain why a customer got a particular premium."
+      - text: "Have a foundation model write a plausible explanation for each neural network premium."
+        why: "A generated explanation may not reflect how the premium was really calculated, which could mislead customers and the regulator."
+      - text: "Use the decision tree and accept the small loss of accuracy in return for transparency."
+        correct: true
+        why: "An interpretable model whose decisions can be traced meets the explanation requirement, at the cost of a small loss of accuracy."
+    explain: |
+      More complex models are often more accurate but less interpretable. When decisions must be explained, a transparent model can be worth a small loss of performance.
+  - id: xa-45
+    competency: gen-concepts
+    difficulty: 1
+    stem: |
+      A toy company uses a model that generates product concept images from text descriptions. The model starts from random noise and removes the noise step by step until an image that matches the description appears.
+
+      Which type of model is this?
+    options:
+      - text: "A transformer-based large language model"
+        why: "An LLM generates text by predicting the next token. It does not create images by removing noise."
+      - text: "A diffusion model"
+        correct: true
+        why: "Diffusion models learn to reverse a noising process, turning random noise into an image step by step, guided by the prompt."
+      - text: "An embedding model"
+        why: "An embedding model turns content into vectors for search and comparison. It does not generate images."
+      - text: "A recurrent neural network"
+        why: "RNNs process sequences such as text or time series one step at a time. Image generation from noise is the work of diffusion models."
+    explain: |
+      Text-to-image generation by gradually removing noise is a diffusion model. Text generation token by token is a transformer-based LLM.
+  - id: xa-46
+    competency: fm-prompts
+    difficulty: 1
+    stem: |
+      A support team uses this prompt:
+
+      ```
+      Classify the ticket as BILLING, TECHNICAL or ACCOUNT.
+      Ticket: My invoice shows a double charge. Category: BILLING
+      Ticket: The app crashes when I log in. Category: TECHNICAL
+      Ticket: I cannot change my email address. Category:
+      ```
+
+      Which prompting technique is the team using?
+    options:
+      - text: "Zero-shot prompting"
+        why: "Zero-shot gives only the instruction, with no examples. This prompt includes two examples."
+      - text: "Chain-of-thought prompting"
+        why: "Chain-of-thought asks for step-by-step reasoning. This prompt only shows inputs with their labels."
+      - text: "Few-shot prompting"
+        correct: true
+        why: "The prompt gives a few examples of inputs with the expected output before the new input, so the model follows the pattern."
+      - text: "Negative prompting"
+        why: "A negative prompt says what the output must not contain. This prompt has none."
+    explain: |
+      Zero-shot: the instruction only. One-shot (single-shot): one example. Few-shot: several examples.
+  - id: xa-47
+    competency: gov-security
+    difficulty: 1
+    stem: |
+      A retailer plans to fine-tune a model with customer reviews and support emails stored in hundreds of Amazon S3 buckets. Before training, the security team must find which objects contain personal data such as names, addresses and credit card numbers.
+
+      Which AWS service should the team use?
+    options:
+      - text: "Amazon Inspector"
+        why: "Inspector scans EC2 instances, container images and Lambda functions for software vulnerabilities, not the data in S3 objects."
+      - text: "AWS Config"
+        why: "Config evaluates resource settings, such as whether a bucket is encrypted. It does not look inside objects."
+      - text: "AWS CloudTrail"
+        why: "CloudTrail records who accessed the buckets, not what data the objects contain."
+      - text: "Amazon Macie"
+        correct: true
+        why: "Macie uses machine learning and pattern matching to discover and report sensitive data, such as PII, in Amazon S3."
+    explain: |
+      Discovering sensitive data in Amazon S3 is Amazon Macie. Remove or mask that data before you use it to train or fine-tune a model.
+    docs:
+      - label: "What is Amazon Macie?"
+        url: https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html
+  - id: xa-48
+    competency: ml-services
+    difficulty: 2
+    stem: |
+      A video streaming service wants to show each viewer a "recommended for you" row based on what that viewer and similar viewers have watched, updated as new viewing events arrive. The company has no data scientists.
+
+      Which AWS service meets this need with the LEAST effort?
+    options:
+      - text: "Amazon Comprehend"
+        why: "Comprehend analyzes text. It does not learn viewing preferences to recommend items."
+      - text: "Amazon Personalize"
+        correct: true
+        why: "Personalize is a managed service that trains recommendation models on your interaction data and returns personalized recommendations, with no ML expertise needed."
+      - text: "Amazon Rekognition"
+        why: "Rekognition analyzes the content of images and video, such as objects and faces. It does not recommend titles to viewers."
+      - text: "A custom model built in Amazon SageMaker AI"
+        why: "This can work, but it needs the data science skills that the company does not have."
+    explain: |
+      Personalized recommendations from user interaction data, without ML expertise, point to Amazon Personalize.
+    docs:
+      - label: "What is Amazon Personalize?"
+        url: https://docs.aws.amazon.com/personalize/latest/dg/what-is-personalize.html
+  - id: xa-49
+    competency: gen-aws
+    difficulty: 2
+    stem: |
+      A startup's developers want to write an AI agent in Python with an open-source SDK in which the model plans its own steps and chooses its tools. They then want to run the agent in production on a managed, serverless runtime with isolated sessions, without managing servers.
+
+      Which AWS offerings should they use?
+    options:
+      - text: "Kiro"
+        why: "Kiro can help developers write the code, but it is a development environment, not the agent SDK or the production runtime."
+      - text: "AWS Quick (formerly Amazon Quick)"
+        why: "Quick offers ready-made agents for business users. It is not an SDK or a runtime for custom agents."
+      - text: "Strands Agents"
+        correct: true
+        why: "Strands Agents is an open-source SDK in which the model drives the agent loop, planning steps and calling tools, with Amazon Bedrock as its default model provider."
+      - text: "Amazon Bedrock Knowledge Bases"
+        why: "Knowledge bases supply retrieved documents for RAG. They are neither an agent framework nor a runtime."
+      - text: "Amazon Bedrock AgentCore Runtime"
+        correct: true
+        why: "AgentCore Runtime is a serverless runtime for agents built with any framework, including Strands Agents, with session isolation and no infrastructure to manage."
+    explain: |
+      Build agents in code with Strands Agents or another framework. Deploy and operate them with Amazon Bedrock AgentCore services such as Runtime, Memory, Gateway, Identity and Observability.
+    docs:
+      - label: "What is Amazon Bedrock AgentCore?"
+        url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html
+  - id: xa-50
+    competency: rai-practices
+    difficulty: 2
+    stem: |
+      A bank's loan approval model rejects qualified applicants from one region far more often than applicants from other regions. The training data contains few past applications from that region.
+
+      Which actions help reduce this bias?
+    options:
+      - text: "Collect more data so that the region is well represented in training"
+        correct: true
+        why: "Balanced, representative data gives the model enough examples to learn the patterns of that group."
+      - text: "Remove the region column and keep the rest of the data as it is"
+        why: "Other features, such as postal code or branch, can still stand in for the region, and the data stays unbalanced."
+      - text: "Measure error and approval rates separately for each region"
+        correct: true
+        why: "Subgroup analysis shows where the model treats groups differently and whether a fix worked."
+      - text: "Train the model for more epochs on the same data"
+        why: "Longer training on unbalanced data adds no knowledge about the region and can cause overfitting."
+      - text: "Raise the approval threshold for all applicants"
+        why: "A global threshold change moves approvals for everyone and leaves the gap between regions."
+    explain: |
+      Bias often comes from unbalanced or unrepresentative data. Fix the data (diverse, balanced, curated) and check results by subgroup. Dropping a sensitive column alone does not remove its proxies.
+  - id: xa-51
+    competency: fm-design
+    difficulty: 3
+    stem: |
+      A software company's assistant answers developer questions about its 60-page API reference. Every request sends the full reference first, followed by a short question, because answers often need details from several sections. Input token costs and response times are too high.
+
+      Which change reduces cost and latency with the LEAST effect on the answers?
+    options:
+      - text: "Switch the assistant to batch inference jobs"
+        why: "Batch inference lowers the price of offline jobs but returns results later, which does not suit interactive questions."
+      - text: "Use prompt caching for the repeated reference"
+        correct: true
+        why: "Prompt caching reuses the processed prefix that every request repeats, cutting input token cost and latency while the model still sees the whole reference."
+      - text: "Lower the maximum output length of responses"
+        why: "This limits output tokens. The cost and delay come from the long input that is processed again on every request."
+      - text: "Buy Provisioned Throughput for the model"
+        why: "Provisioned Throughput reserves capacity for steady, high volume. Every request still processes the same long input again."
+    explain: |
+      Long, identical content at the start of many prompts is a case for prompt caching. Put the static content first and the changing question last.
+    docs:
+      - label: "Prompt caching for faster model inference"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+  - id: xa-52
+    competency: ml-lifecycle
+    difficulty: 2
+    stem: |
+      A subscription company's business analysts want to predict which customers will cancel next month, using a CSV export of customer history that has a churn column. They cannot write code and want to prepare the data, build the model and get predictions in one visual tool.
+
+      Which AWS service meets these requirements?
+    options:
+      - text: "Amazon Personalize"
+        why: "Personalize builds recommendation models from user interaction data. It does not predict churn from a labeled table."
+      - text: "Amazon Comprehend custom classification"
+        why: "Comprehend classifies text documents, not rows of tabular customer data."
+      - text: "Amazon SageMaker Canvas"
+        correct: true
+        why: "Canvas is a no-code visual tool in which analysts prepare data, build ML models on tabular data and generate predictions."
+      - text: "A training script run as a SageMaker AI training job"
+        why: "A training script needs code and ML skills, which the analysts do not have."
+    explain: |
+      No-code ML for business analysts on tabular data points to Amazon SageMaker Canvas, which includes data preparation and automated model building.
+    docs:
+      - label: "Amazon SageMaker Canvas"
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/canvas.html
+  - id: xa-53
+    competency: gen-agents
+    difficulty: 2
+    stem: |
+      An airline's agent must tell travelers whether seats are still available on a flight right now. Availability changes every second and lives in the airline's booking API. The foundation model has no access to this data on its own.
+
+      Which approach lets the agent give accurate answers?
+    options:
+      - text: "Fine-tune the model every night on the day's availability data"
+        why: "The model would answer from data that is hours old and cannot know about seats sold since then."
+      - text: "Index exported availability files in a knowledge base synced daily"
+        why: "Retrieval from a daily export is still out of date for data that changes every second."
+      - text: "Add a few examples of availability answers to the prompt"
+        why: "Examples teach the answer format, not the current availability."
+      - text: "Define the booking API as a tool that the agent can call"
+        correct: true
+        why: "With tool use, the model chooses the tool and its inputs, the agent calls the live API and returns the result, so the answer reflects current data."
+    explain: |
+      For live data or actions, give the agent tools. The model decides which tool to call with which inputs; the application runs the tool and feeds the result back to the model.
+  - id: xa-54
+    competency: gov-compliance
+    difficulty: 3
+    stem: |
+      A financial services company must keep, for seven years, the full text of every prompt sent to Amazon Bedrock and every response returned, so that auditors can review what the AI told customers.
+
+      Which solution meets this requirement?
+    options:
+      - text: "Enable Amazon Bedrock model invocation logging to Amazon S3 with a retention policy"
+        correct: true
+        why: "Model invocation logging records the input and output of each model call in S3 or CloudWatch Logs, where retention can be set to the required period."
+      - text: "Create an AWS CloudTrail trail that records all Amazon Bedrock API calls"
+        why: "CloudTrail records who called which API and when, but not the full text of prompts and responses."
+      - text: "Turn on AWS Config recording for all Amazon Bedrock resources"
+        why: "Config records resource configurations and their changes, not the content of model calls."
+      - text: "Apply an Amazon Bedrock guardrail to every model request"
+        why: "Guardrails filter content. They do not keep an archive of prompts and responses."
+    explain: |
+      CloudTrail answers who did what, and when. The content of prompts and responses is captured by Amazon Bedrock model invocation logging.
+    docs:
+      - label: "Monitor model invocation using CloudWatch Logs and Amazon S3"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+  - id: xa-55
+    competency: fm-training
+    difficulty: 2
+    stem: |
+      A recycling company needs a model that sorts photos of waste into 12 material types. It has only 3,000 labeled photos. A data scientist proposes starting from an image model already trained on millions of general photos and training it further on the company's photos.
+
+      Which approach is the data scientist proposing?
+    options:
+      - text: "Reinforcement learning"
+        why: "Reinforcement learning learns from rewards for actions in an environment, not from labeled photos."
+      - text: "Unsupervised clustering"
+        why: "Clustering groups unlabeled data. The company has labels and wants a classifier."
+      - text: "Transfer learning"
+        correct: true
+        why: "Transfer learning reuses what a model learned on a large general dataset and adapts it to a new task with much less data."
+      - text: "Pre-training from scratch"
+        why: "Training from scratch ignores the existing model and needs far more than 3,000 photos."
+    explain: |
+      Reusing a pre-trained model's knowledge for a related task with a small dataset is transfer learning. Fine-tuning a foundation model is a form of it.
+  - id: xa-56
+    competency: gen-value
+    difficulty: 2
+    stem: |
+      A delivery company wants to sort 3 million short customer emails a month into five categories. Tests show that a small, text-only model reaches the required accuracy, and so does a much larger multimodal model.
+
+      Which choice is MOST cost-effective?
+    options:
+      - text: "Use the small text-only model."
+        correct: true
+        why: "Both models meet the accuracy target, and a smaller model usually costs less per token and responds faster. The task needs no image or video input."
+      - text: "Use the large multimodal model, because it is more capable."
+        why: "Capability that the task does not use adds cost and latency without any benefit."
+      - text: "Send every email to both models and compare the answers."
+        why: "This doubles the cost of a task that one model already does well."
+      - text: "Pre-train a new model built only for email classification."
+        why: "Pre-training costs far more than using an existing model that already meets the target."
+    explain: |
+      Choose the smallest model that meets the quality, latency and compliance requirements. Capability that you do not use still costs money.
+  - id: xa-57
+    competency: ml-usecases
+    difficulty: 3
+    stem: |
+      A semiconductor factory wants to predict whether each wafer will fail final inspection from 40 numeric sensor readings. It has millions of labeled historical records, needs each prediction within a few milliseconds on the production line, and engineers must see which readings drove each prediction.
+
+      Which approach fits BEST?
+    options:
+      - text: "Prompt a large language model with each wafer's readings and ask if it will fail"
+        why: "An LLM is slow and costly for millions of tabular predictions, is not built for numeric prediction, and is harder to explain."
+      - text: "Use an Amazon Bedrock knowledge base with the historical records as its source"
+        why: "RAG retrieves text for a generative model. It does not train a predictor on labeled tabular data."
+      - text: "Train a traditional classification model, such as gradient-boosted trees"
+        correct: true
+        why: "Traditional ML suits labeled tabular data, predicts in milliseconds, and gives feature importance that shows which readings drove a prediction."
+      - text: "Fine-tune a foundation model on the labeled historical records"
+        why: "A fine-tuned foundation model is still large, slow and costly for each prediction, and its decisions are harder to explain than a tree model's."
+    explain: |
+      Labeled tabular data, tight latency and a need for explanations point to traditional ML. Foundation models suit open-ended language and content tasks.
+  - id: xa-58
+    competency: fm-prompts
+    difficulty: 2
+    stem: |
+      A real estate marketing team generates interior images with an image generation model in Amazon Bedrock. Many images contain unwanted text, watermarks and people, although the prompt describes an empty, furnished living room.
+
+      Which prompt technique addresses this MOST directly?
+    options:
+      - text: "Add a negative prompt that lists text, watermarks and people."
+        correct: true
+        why: "A negative prompt tells an image model what to leave out, which targets the unwanted elements directly."
+      - text: "Use chain-of-thought prompting for the image request."
+        why: "Step-by-step reasoning helps text models with multi-step problems. It does not remove elements from images."
+      - text: "Add more adjectives that describe the room to the prompt."
+        why: "Describing more of what to include does not reliably stop the model from adding things that it should leave out."
+      - text: "Fine-tune the model on many photos of empty rooms."
+        why: "Fine-tuning costs far more and takes longer than a prompt change, so it is not the most direct step."
+    explain: |
+      Use a negative prompt to state what an output must not contain, for example in image generation.
+  - id: xa-59
+    competency: rai-explain
+    difficulty: 2
+    stem: |
+      A health insurer uses an AI model to recommend whether to approve treatment requests. It wants to design the claims staff's review screen according to the principles of human-centered design for explainable AI.
+
+      Which design choices follow these principles?
+    options:
+      - text: "Show only the final recommendation so that reviewers are not distracted"
+        why: "Without the reasons, reviewers cannot judge or challenge the recommendation."
+      - text: "Show the main factors behind each recommendation in plain language"
+        correct: true
+        why: "Clear, understandable reasons make the AI's decision transparent to the people who act on it."
+      - text: "Show the model's internal weights to every reviewer"
+        why: "Raw weights mean nothing to claims staff and do not explain a single decision."
+      - text: "Let the model's decision override the reviewer when they disagree"
+        why: "People must stay in control: the AI should support their decision, not overrule it."
+      - text: "Let reviewers flag recommendations they disagree with for the team"
+        correct: true
+        why: "A feedback mechanism lets people correct the system and helps improve the model over time."
+    explain: |
+      Human-centered explainable AI shows understandable reasons, keeps people in control of decisions, and collects their feedback.
+  - id: xa-60
+    competency: gen-aws
+    difficulty: 2
+    stem: |
+      A publisher wants summaries of 2 million archived articles stored as files in Amazon S3. The job runs once, nobody waits for individual results, and the summaries should be written back to Amazon S3.
+
+      Which Amazon Bedrock option is MOST cost-effective?
+    options:
+      - text: "Purchase Provisioned Throughput for the model"
+        why: "Provisioned Throughput bills for dedicated capacity whether or not it is used and suits steady, ongoing traffic, not a one-time job."
+      - text: "Call the model on demand in the Priority tier"
+        why: "The Priority tier costs more than standard on-demand in return for faster responses, which nobody needs here."
+      - text: "Call the model on demand, one article at a time"
+        why: "This works, but every request pays the full on-demand price."
+      - text: "Run a batch inference job from and to Amazon S3"
+        correct: true
+        why: "Batch inference processes many prompts asynchronously from S3 and writes the results to S3, at a lower price than on-demand for supported models."
+    explain: |
+      Large offline jobs with no one waiting point to batch inference. Provisioned Throughput suits steady high volume, and the Priority tier buys speed at a premium.
+    docs:
+      - label: "Process multiple prompts with batch inference"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html
+  - id: xa-61
+    competency: fm-evaluation
+    difficulty: 3
+    stem: |
+      An HR software company's RAG assistant, built on an Amazon Bedrock knowledge base, gives some wrong answers. Using a dataset of questions with expected answers, the team wants to find out whether the knowledge base retrieves the wrong passages or the model misuses correct passages.
+
+      Which approach meets this need?
+    options:
+      - text: "Compute BLEU between the final answers and the expected answers."
+        why: "BLEU scores only the final text, so it cannot tell whether retrieval or generation caused an error."
+      - text: "Run Amazon Bedrock RAG evaluations that score retrieval and generation."
+        correct: true
+        why: "Retrieve-only jobs score context relevance and coverage, and retrieve-and-generate jobs score correctness and faithfulness to the passages, which separates the two causes."
+      - text: "Retrieve more passages per question and compare the user ratings."
+        why: "This changes the system before the cause is known, and user ratings alone do not separate retrieval from generation."
+      - text: "Enable a contextual grounding check in Amazon Bedrock Guardrails."
+        why: "The grounding check filters unsupported responses at run time. It does not show whether retrieval found the right passages."
+    explain: |
+      Evaluate a RAG application in two parts: retrieval (are the right passages found?) and generation (is the answer correct and faithful to them?).
+    docs:
+      - label: "Metrics for RAG evaluations in Amazon Bedrock"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-evaluation-metrics.html
+  - id: xa-62
+    competency: gov-security
+    difficulty: 2
+    stem: |
+      A pharmacy chain's RAG assistant sometimes adds dosage details that do not appear in the retrieved product leaflets. The company wants to detect and block, at run time, responses that the retrieved source passages do not support.
+
+      Which solution meets this requirement?
+    options:
+      - text: "Enable a contextual grounding check in Amazon Bedrock Guardrails."
+        correct: true
+        why: "The contextual grounding check scores whether a response is grounded in the source passages and relevant to the query, and blocks it below a threshold."
+      - text: "Add a denied topic for medication in Amazon Bedrock Guardrails."
+        why: "A denied topic blocks the whole subject, including correct answers from the leaflets."
+      - text: "Turn on model invocation logging and review the logs every month."
+        why: "Logging keeps responses for later review, but it does not detect or block them at run time."
+      - text: "Fine-tune the model on the full set of product leaflets."
+        why: "Fine-tuning does not check each response against the retrieved passages, and the model can still add unsupported details."
+    explain: |
+      Detect hallucinations in a RAG application at run time with a contextual grounding check. Reduce them with RAG grounding, output validation and confidence thresholds.
+    docs:
+      - label: "Use contextual grounding check to filter hallucinations in responses"
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html
+  - id: xa-63
+    competency: ml-concepts
+    difficulty: 1
+    stem: |
+      An IT services company deploys a system that receives a goal such as "onboard this new employee". The system plans the steps, calls the HR, email and access management systems, checks the results and continues until the goal is met, with little human input.
+
+      Which term BEST describes this system?
+    options:
+      - text: "Generative AI"
+        why: "Generative AI creates content such as text or images. Agentic systems often use a generative model, but they add planning, tool use and action toward a goal."
+      - text: "Traditional machine learning"
+        why: "A traditional ML model makes a prediction from input data. It does not plan steps or call systems to reach a goal."
+      - text: "Natural language processing"
+        why: "NLP covers understanding and producing language. The system uses language, but its defining trait is acting on its own toward a goal."
+      - text: "Agentic AI"
+        correct: true
+        why: "Agentic AI systems pursue a goal on their own: they plan, use tools, observe the results and adapt until the task is done."
+    explain: |
+      Machine learning is part of AI, deep learning is part of ML, and generative AI is built on deep learning models. Agentic AI uses generative models to plan and take actions toward a goal.
+  - id: xa-64
+    competency: rai-practices
+    difficulty: 1
+    stem: |
+      A greeting card company generates illustrations with a generative AI model. The legal team notices that some images closely resemble a well-known cartoon character owned by another company.
+
+      Which legal risk is the company MOST exposed to?
+    options:
+      - text: "Data residency violations"
+        why: "Data residency concerns where data is stored and processed, not what the generated images look like."
+      - text: "Privacy violations from personal data"
+        why: "Nothing points to personal data in the prompts or images. The issue is what the output copies."
+      - text: "Intellectual property infringement claims"
+        correct: true
+        why: "Output that closely copies a protected character can lead to copyright or trademark claims from its owner."
+      - text: "Biased model outputs"
+        why: "Bias is unfair treatment of groups of people. A resemblance to a protected character is an IP issue."
+    explain: |
+      Legal risks of generative AI include IP infringement, biased outputs, hallucinations, loss of customer trust and harm to end users. Review the output and check the licensing of models and data.
+  - id: xa-65
+    competency: gov-compliance
+    difficulty: 2
+    stem: |
+      A media company's governance policy says that Amazon SageMaker AI notebook instances must not have direct internet access and that Amazon S3 buckets with training data must be encrypted. The company wants continuous checks and a record of which resources were noncompliant over time.
+
+      Which AWS service meets this need?
+    options:
+      - text: "Amazon Inspector"
+        why: "Inspector scans workloads for software vulnerabilities. It does not evaluate these configuration rules or keep their compliance history."
+      - text: "AWS Config"
+        correct: true
+        why: "Config continuously records resource configurations, evaluates them against rules, including managed rules for these checks, and keeps a compliance history."
+      - text: "AWS Artifact"
+        why: "Artifact provides AWS compliance reports. It does not check your own resources."
+      - text: "AWS CloudTrail"
+        why: "CloudTrail records API calls. It shows who changed a setting, but it does not evaluate whether resources follow the rules."
+    explain: |
+      Continuous evaluation of your resource configurations against rules is AWS Config. Vulnerabilities: Inspector. AWS reports: Artifact. API history: CloudTrail. Best practice checks: Trusted Advisor.
+    docs:
+      - label: "What is AWS Config?"
+        url: https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html

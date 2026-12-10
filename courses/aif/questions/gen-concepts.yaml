@@ -1,0 +1,240 @@
+- id: gen-concepts-q01
+  competency: gen-concepts
+  difficulty: 1
+  stem: |
+    A product manager reads that the search feature of a new assistant stores each help article as a
+    list of numbers that captures what the article means, so that articles with similar meaning can be
+    found even when they share no keywords.
+
+    Which term describes this list of numbers?
+  options:
+    - text: A token
+      why: A token is a unit of text the model reads or writes, such as a word or part of a word. It does not capture the meaning of a whole article.
+    - text: An embedding
+      correct: true
+      why: An embedding is a vector that represents the meaning of an input. Similar meanings produce vectors that are close together, which enables semantic search.
+    - text: A model parameter
+      why: Parameters are the values a model learned in training. They belong to the model, not to each stored article.
+    - text: A chunk
+      why: A chunk is a piece of a document cut out before embedding. It is still text, not a list of numbers.
+  explain: |
+    Embeddings turn text, images or other input into vectors. Comparing vectors finds content with similar meaning, which is the basis of semantic search and RAG.
+  docs:
+    - label: Amazon Bedrock key terminology
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/key-definitions.html
+- id: gen-concepts-q02
+  competency: gen-concepts
+  difficulty: 2
+  stem: |
+    A retailer's support site has 20,000 help articles. Customers describe problems in their own words,
+    such as "my parcel never showed up", while the articles use terms like "lost shipment". The current
+    keyword search often returns nothing. The retailer wants search results that match on meaning.
+
+    Which approach meets this requirement?
+  options:
+    - text: Pre-train a new foundation model on the 20,000 help articles.
+      why: Pre-training needs vast data, compute and budget, and it still does not give a search index. It is far beyond what the requirement asks.
+    - text: Count the tokens that each query shares with each article, then rank the articles by that count.
+      why: This is still word matching. A query and an article that use different words for the same problem share few tokens.
+    - text: Store embeddings of the articles and return those closest to the embedding of the query.
+      correct: true
+      why: Embeddings place texts with similar meaning close together, so "parcel never showed up" lands near "lost shipment" without shared keywords.
+    - text: Raise the maximum output token setting of the model that writes the answers.
+      why: Output length controls how long a generated answer can be. It does nothing to find the right article.
+  explain: |
+    Semantic search compares embeddings (vectors) instead of keywords. A vector store returns the items nearest to the query's vector.
+  docs:
+    - label: Amazon Bedrock key terminology
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/key-definitions.html
+- id: gen-concepts-q03
+  competency: gen-concepts
+  difficulty: 2
+  stem: |
+    A marketing team wants to create new product photos for an online catalog from short written
+    descriptions, such as "a blue ceramic mug on a wooden table in morning light". The output must be
+    images.
+
+    Which type of generative model fits this use case?
+  options:
+    - text: A text-only large language model
+      why: A text-only LLM writes text, such as the product description itself. It cannot produce the image.
+    - text: A text embedding model
+      why: An embedding model returns vectors for search and similarity. It does not generate any content for people to see.
+    - text: A classification model trained on catalog photos
+      why: A classifier assigns labels to existing images. It does not create new ones.
+    - text: A diffusion model for image generation
+      correct: true
+      why: Diffusion models generate images by starting from noise and removing it step by step, guided by the text prompt.
+  explain: |
+    Match the model to the output modality. Images from a text prompt point to an image-generation model, typically a diffusion model.
+  docs:
+    - label: What is generative AI?
+      url: https://aws.amazon.com/what-is/generative-ai/
+- id: gen-concepts-q04
+  competency: gen-concepts
+  difficulty: 2
+  stem: |
+    An HR chatbot on Amazon Bedrock sends the full 200-page policy manual with every question so that the
+    model can answer from it. Answers are short, usually two or three sentences. The monthly inference bill
+    is much higher than planned.
+
+    Which change reduces the cost the MOST?
+  options:
+    - text: Send only the few manual sections that are relevant to each question.
+      correct: true
+      why: The manual makes up almost all of the input tokens on every call. Sending only relevant sections cuts that volume, which is where the cost comes from.
+    - text: Lower the maximum number of output tokens that the model may generate for each answer.
+      why: The answers are already short, so output tokens are a small part of the bill. The input side is the driver.
+    - text: Switch to a model that has a larger context window.
+      why: A larger window lets the request grow, but the same tokens are still billed. Larger models often cost more per token.
+    - text: Move the manual from the user message into the system prompt.
+      why: Text in the system prompt is still input that is billed on every call, so the token count stays the same.
+  explain: |
+    Token-based pricing charges for every input token on every call. Context that is resent but mostly irrelevant is the first thing to cut.
+  docs:
+    - label: GENCOST03-BP01 Optimize prompt token length
+      url: https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost03-bp01.html
+- id: gen-concepts-q05
+  competency: gen-concepts
+  difficulty: 2
+  stem: |
+    A sales team uses an FM to write account summaries. The prompt is short, but each summary is about
+    2,000 words long, and users wait a long time for each one. The team only reads the first few
+    paragraphs.
+
+    Which change is MOST likely to reduce the response time?
+  options:
+    - text: Remove two sentences from the already short prompt.
+      why: The prompt is already short, so the model spends little time on it. The wait comes from the long output.
+    - text: Switch to a larger model from the same model family.
+      why: Larger models are usually slower per token, so the wait would grow.
+    - text: Ask for a shorter summary and set a lower maximum output length.
+      correct: true
+      why: The model generates output one token at a time, so a shorter answer finishes sooner and also costs less.
+    - text: Choose a model with a larger context window.
+      why: The context window limits how much text fits in a request. It does not make the model write faster.
+  explain: |
+    Output tokens are produced one after another, so response time grows with answer length. Limit the output when the full length is not needed.
+  docs:
+    - label: GENCOST03-BP02 Control model response length
+      url: https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost03-bp02.html
+- id: gen-concepts-q06
+  competency: gen-concepts
+  difficulty: 1
+  stem: |
+    A company has deployed an assistant built on a foundation model. Users now rate each answer with a
+    thumbs up or thumbs down, and the team uses the ratings to improve the prompts and to plan the next
+    round of fine-tuning.
+
+    Which stage of the foundation model lifecycle does this activity represent?
+  options:
+    - text: Pre-training
+      why: Pre-training builds the base model from vast unlabeled data before anyone uses it. User ratings come much later.
+    - text: Feedback
+      correct: true
+      why: Collecting signals from real use and feeding them into the next iteration of prompts, data or the model is the feedback stage.
+    - text: Data selection
+      why: Data selection gathers and curates the training data at the start of a cycle. Here the model is already in use and users are rating it.
+    - text: Model selection
+      why: Model selection chooses which FM to use. The team already runs its chosen model.
+  explain: |
+    The FM lifecycle is a loop: data selection, model selection, pre-training, fine-tuning, evaluation, deployment and feedback, which starts the next round.
+- id: gen-concepts-q07
+  competency: gen-concepts
+  difficulty: 3
+  stem: |
+    A support agent built on an FM keeps the complete conversation history and the full raw output of
+    every API call it makes in its context. After about 30 turns, its answers become less accurate and
+    each call costs more than at the start of the conversation.
+
+    Which actions address both problems?
+  options:
+    - text: Move to a model with a larger context window and keep sending the full context.
+      why: The request would fit, but every call would still pay for all those tokens, and the irrelevant text would still distract the model.
+    - text: Replace older turns with a short summary and keep the recent turns in full.
+      correct: true
+      why: A summary keeps what matters from early turns in far fewer tokens, which lowers cost and removes noise.
+    - text: Raise the temperature so the model explores more varied answers.
+      why: Temperature changes how varied the output is. It does not reduce tokens or remove irrelevant context.
+    - text: Add more example conversations to every request to guide the model.
+      why: Examples add input tokens on every call, which raises cost further.
+    - text: Keep only the parts of each tool result that the current task needs.
+      correct: true
+      why: Raw API output is often long and mostly irrelevant. Trimming it cuts input tokens and keeps the model focused.
+  explain: |
+    Context engineering decides what enters the context window. More context is not always better: irrelevant tokens raise cost and latency and lower accuracy.
+  docs:
+    - label: Context management (Strands Agents)
+      url: https://strandsagents.com/docs/user-guide/sdk/context-management/
+- id: gen-concepts-q08
+  competency: gen-concepts
+  difficulty: 2
+  stem: |
+    An insurance company wants an application that takes a customer's photos of vehicle damage together
+    with the customer's written description, in the same request, and returns a short text summary for
+    the claims adjuster.
+
+    Which type of model meets this requirement?
+  options:
+    - text: A text-only large language model
+      why: A text-only LLM cannot read the photos, so it would summarize the description alone.
+    - text: A diffusion model that generates images from text prompts
+      why: A diffusion model creates new images. The requirement is to understand existing photos and write text.
+    - text: A text embedding model
+      why: An embedding model turns input into vectors for search. It does not write a summary.
+    - text: A multimodal model that accepts images and text
+      correct: true
+      why: A multimodal model can take both photos and text in one request and produce a text answer.
+  explain: |
+    Multimodal models take or produce more than one type of data, such as images and text, in a single request.
+  docs:
+    - label: What is Amazon Nova 2?
+      url: https://docs.aws.amazon.com/nova/latest/nova2-userguide/what-is-nova-2.html
+- id: gen-concepts-q09
+  competency: gen-concepts
+  difficulty: 3
+  stem: |
+    A company indexes 300 equipment manuals for a question-answering assistant. Each manual is stored as
+    a single piece with one embedding. When a question matches a manual, the whole manual is added to the
+    prompt. Answers often miss the specific detail asked about, and input token costs are high.
+
+    Which change addresses both problems?
+  options:
+    - text: Split each manual into smaller chunks and create a separate embedding for each chunk.
+      correct: true
+      why: Each chunk then has its own embedding, so a question matches the specific passage, and only those few passages go into the prompt.
+    - text: Return more manuals for each question so that the right detail is included.
+      why: This adds even more input tokens and more irrelevant text, which raises cost and makes the detail harder for the model to find.
+    - text: Switch to a model with a larger context window so that full manuals always fit.
+      why: Fitting more text does not make the model focus on the right passage, and the same input tokens are still billed.
+    - text: Fine-tune the model on all 300 manuals every time they change.
+      why: Fine-tuning adds training cost on every change and does not make the model reliably recall exact details from the manuals.
+  explain: |
+    Chunking splits long documents into smaller pieces before embedding. Smaller chunks give more precise matches and fewer tokens in each prompt.
+  docs:
+    - label: How content chunking works for knowledge bases
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html
+- id: gen-concepts-q10
+  competency: gen-concepts
+  difficulty: 2
+  stem: |
+    A company will use an FM on Amazon Bedrock to sort 1 million support tickets a month into five
+    categories. Design A asks the model to explain its reasoning in a paragraph and then give the category.
+    Design B asks for the category name only. Both designs send the same ticket text.
+
+    Which statement about the two designs is correct?
+  options:
+    - text: Both designs cost the same, because on-demand inference is billed per request sent to the model.
+      why: On-demand text inference is billed per input and output token, not per request.
+    - text: Design A costs less, because input tokens are priced higher than output tokens.
+      why: Output tokens usually cost more per token than input tokens, and Design A writes far more of them.
+    - text: Design B costs less and responds faster, because it writes far fewer output tokens.
+      correct: true
+      why: Both designs send the same input, but Design B produces a few tokens instead of a paragraph, which cuts output cost and generation time.
+    - text: Design B costs more, because a short answer cannot use the context window.
+      why: The context window is a size limit, not a charge. A short answer uses less of it and costs less.
+  explain: |
+    With token-based pricing, input and output tokens are billed separately, and output is generated one token at a time. Ask for only the output you need.
+  docs:
+    - label: GENCOST03-BP02 Control model response length
+      url: https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost03-bp02.html

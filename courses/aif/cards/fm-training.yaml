@@ -1,0 +1,45 @@
+- id: fm-training-c01
+  competency: fm-training
+  front: Which training stage uses huge amounts of unlabeled data and costs the most?
+  back: |
+    **Pre-training.** The model learns general knowledge with self-supervised learning (predicting the next token of real text).
+- id: fm-training-c02
+  competency: fm-training
+  front: Continued pre-training or fine-tuning? The company has large volumes of unlabeled domain text.
+  back: |
+    **Continued pre-training** (or domain adaptation). Supervised fine-tuning needs labeled prompt-response pairs.
+- id: fm-training-c03
+  competency: fm-training
+  front: How does Amazon Bedrock Model Distillation build the student model?
+  back: |
+    You choose a teacher and a student and supply prompts (or invocation logs). Bedrock has the teacher generate responses and fine-tunes the smaller student on them.
+- id: fm-training-c04
+  competency: fm-training
+  front: What are the steps of RLHF?
+  back: |
+    Humans compare or rank several responses to the same prompt, their preferences train a **reward model**, and reinforcement learning tunes the FM to maximize that reward.
+- id: fm-training-c05
+  competency: fm-training
+  front: What does reinforcement fine-tuning in Amazon Bedrock use instead of labeled answers?
+  back: |
+    **Reward functions** that score responses, written in AWS Lambda or as a model-as-a-judge grader.
+- id: fm-training-c06
+  competency: fm-training
+  front: You fine-tuned a model in Amazon Bedrock. How can you run inference on it?
+  back: |
+    Purchase **Provisioned Throughput**, or for supported models create an **on-demand custom model deployment** and pay per use.
+- id: fm-training-c07
+  competency: fm-training
+  front: How does Amazon Bedrock charge for model customization?
+  back: |
+    Training by tokens processed (training tokens times epochs), plus **monthly storage** per custom model. Inference is billed separately.
+- id: fm-training-c08
+  competency: fm-training
+  front: In which format and where does Amazon Bedrock expect fine-tuning data?
+  back: |
+    **JSON Lines** (`.jsonl`) files in **Amazon S3**, one record per line: a training dataset and, where supported, a validation dataset.
+- id: fm-training-c09
+  competency: fm-training
+  front: LoRA or full fine-tuning in Amazon SageMaker AI. What is the difference?
+  back: |
+    **LoRA** trains a small set of adapter weights, at lower cost and faster. **Full fine-tuning** updates all model weights for deeper customization at higher compute cost.

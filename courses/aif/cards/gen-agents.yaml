@@ -1,0 +1,45 @@
+- id: gen-agents-c01
+  competency: gen-agents
+  front: What makes an AI agent different from a chatbot?
+  back: |
+    An agent works toward a **goal in a loop**: it plans, calls tools, observes the results and decides the next step. A chatbot returns one reply per message.
+- id: gen-agents-c02
+  competency: gen-agents
+  front: The steps of a process never change and every run must be auditable. Agent or fixed workflow?
+  back: |
+    **Fixed workflow.** It is cheaper, faster and predictable. Use an agent when the path depends on what it finds along the way.
+- id: gen-agents-c03
+  competency: gen-agents
+  front: When an agent "uses a tool", who actually runs the tool?
+  back: |
+    The **application** (or a managed service). The model only picks the tool and its parameters from the tool's name, description and schema, then reads the result.
+- id: gen-agents-c04
+  competency: gen-agents
+  front: An agent must remember a customer's seat preference for next month's booking. Which memory?
+  back: |
+    **Long-term memory**, which persists facts and preferences across sessions. Short-term memory covers the turns of one session only.
+- id: gen-agents-c05
+  competency: gen-agents
+  front: What does the Model Context Protocol (MCP) standardize?
+  back: |
+    How AI applications connect to **external systems** (tools, data, prompt templates). Build an MCP server once and any MCP-compatible agent can use it.
+- id: gen-agents-c06
+  competency: gen-agents
+  front: Name the three MCP roles.
+  back: |
+    **Host**: the AI application. **Client**: a connector inside the host, one per server. **Server**: the program that exposes tools, resources and prompts.
+- id: gen-agents-c07
+  competency: gen-agents
+  front: MCP or A2A, for agents on different frameworks that must hand tasks to each other?
+  back: |
+    **A2A (Agent-to-Agent protocol).** MCP connects an agent to tools and data; A2A connects agents to other agents.
+- id: gen-agents-c08
+  competency: gen-agents
+  front: Supervisor pattern or swarm pattern?
+  back: |
+    **Supervisor**: one orchestrator agent routes work to specialist sub-agents and combines their answers. **Swarm**: peer agents hand off to each other and the path emerges from the work.
+- id: gen-agents-c09
+  competency: gen-agents
+  front: An agent can issue refunds. How do you keep a person in control of large refunds?
+  back: |
+    **Human approval** (human in the loop) before the high-impact tool runs, plus deterministic policy on tool calls. A rule in the system prompt alone is not enforcement.

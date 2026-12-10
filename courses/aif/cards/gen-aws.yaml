@@ -1,0 +1,45 @@
+- id: gen-aws-c01
+  competency: gen-aws
+  front: Which service gives API access to foundation models from several providers with no infrastructure to manage?
+  back: |
+    **Amazon Bedrock.** Billed per token on demand. Its Converse API works the same across models, so switching models needs no rewrite.
+- id: gen-aws-c02
+  competency: gen-aws
+  front: You need a specific open-source model on your own endpoint, with control of the instances. Which service?
+  back: |
+    **Amazon SageMaker JumpStart** (part of SageMaker AI). The endpoint bills for every hour it runs, busy or idle.
+- id: gen-aws-c03
+  competency: gen-aws
+  front: What is Amazon Nova, and which Nova 2 models should you know?
+  back: |
+    Amazon's own FMs, used through Bedrock. **Nova 2 Lite** (multimodal in, text out), **Nova 2 Sonic** (speech conversation), **Nova Multimodal Embeddings**. Nova Canvas and Nova Reel reached end of life on Bedrock on September 30, 2026.
+- id: gen-aws-c04
+  competency: gen-aws
+  front: Which service deploys and operates agents from any framework, with runtime, memory, gateway, identity and policy?
+  back: |
+    **Amazon Bedrock AgentCore.** Amazon Bedrock Agents is now Agents Classic and has been closed to new customers since July 30, 2026.
+- id: gen-aws-c05
+  competency: gen-aws
+  front: What is Strands Agents?
+  back: |
+    An **open-source SDK** for building agents in code (Python, TypeScript, Rust). Amazon Bedrock is its default model provider; agents can run on AgentCore Runtime.
+- id: gen-aws-c06
+  competency: gen-aws
+  front: Amazon Quick, Kiro or AWS Transform?
+  back: |
+    **Quick**: AI workspace for business users (agents, Quick Sight dashboards, automation, research). **Kiro**: AI coding agent with spec-driven development. **Transform**: agentic migration and modernization.
+- id: gen-aws-c07
+  competency: gen-aws
+  front: What happened to Amazon QuickSight and Amazon Q Business?
+  back: |
+    QuickSight became **Quick Sight**, a feature of Amazon Quick (the user guide now says AWS Quick). Q Business is closed to new customers; AWS points to Quick.
+- id: gen-aws-c08
+  competency: gen-aws
+  front: Millions of documents must be summarized by next week at the lowest cost. Which Bedrock option?
+  back: |
+    **Batch inference**: input files in S3, results written to S3, at a 50% lower price than on-demand for supported models.
+- id: gen-aws-c09
+  competency: gen-aws
+  front: When does Provisioned Throughput beat on-demand pricing?
+  back: |
+    For **steady, high-volume** traffic that needs guaranteed throughput, and for most custom models. It bills hourly per model unit whether used or not; 1-month or 6-month terms lower the hourly price.

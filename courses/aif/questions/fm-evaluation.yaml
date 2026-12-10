@@ -1,0 +1,232 @@
+- id: fm-evaluation-q01
+  competency: fm-evaluation
+  difficulty: 1
+  stem: |
+    A company translates product manuals with a foundation model. It wants an automatic score based on the
+    precision of word sequences (n-grams) that match human reference translations.
+
+    Which metric should the company use?
+  options:
+    - text: BLEU
+      correct: true
+      why: BLEU measures the precision of n-gram matches against reference text and is the common metric for machine translation.
+    - text: ROUGE
+      why: ROUGE is recall-oriented and is mainly used to score summaries.
+    - text: Perplexity
+      why: Perplexity measures how well a model predicts a token sequence. It does not compare output to reference translations.
+    - text: Accuracy
+      why: Accuracy counts correct labels or answers, which fits classification, not free-text translation.
+  explain: |
+    BLEU for translation (precision of n-grams), ROUGE for summarization (recall of reference n-grams).
+- id: fm-evaluation-q02
+  competency: fm-evaluation
+  difficulty: 2
+  stem: |
+    A news company generates article summaries with a foundation model. Editors have written reference
+    summaries for 2,000 articles. The company wants an automatic score of how many of the words and
+    phrases in the reference summaries also appear in the generated summaries.
+
+    Which metric meets this requirement?
+  options:
+    - text: BLEU
+      why: BLEU measures precision of n-gram matches and is used mainly for translation, not coverage of a reference summary.
+    - text: Perplexity
+      why: Perplexity uses no reference summary, so it cannot measure overlap with one.
+    - text: ROUGE
+      correct: true
+      why: ROUGE measures the overlap of words and n-grams with the reference, oriented to how much of it the summary recalls.
+    - text: Human evaluation with a Likert scale
+      why: Editors rating summaries is not an automatic score, and it does not count overlap with references.
+  explain: |
+    ROUGE (Recall-Oriented Understudy for Gisting Evaluation) is the standard automatic metric for summaries against references.
+- id: fm-evaluation-q03
+  competency: fm-evaluation
+  difficulty: 2
+  stem: |
+    A cosmetics brand must choose between two foundation models to write product descriptions. Quality
+    depends on the brand's voice, which only its own copywriters can judge. The copywriters should compare
+    the two models' outputs for the same prompts.
+
+    Which approach meets these requirements?
+  options:
+    - text: An Amazon Bedrock automatic evaluation job with a built-in dataset
+      why: Built-in datasets and computed metrics measure general accuracy, robustness and toxicity, not this brand's voice.
+    - text: An Amazon Bedrock evaluation job that uses the copywriters as a human work team
+      correct: true
+      why: Human-based jobs let the company's own experts rate and compare responses, for example by ranking or choice buttons.
+    - text: A BLEU score of each model against existing product descriptions
+      why: BLEU counts matching word sequences. It cannot judge whether the voice fits the brand.
+    - text: An Amazon Bedrock RAG evaluation job
+      why: RAG evaluation measures retrieval and grounding of a knowledge base, not the writing style of two models.
+  explain: |
+    Subjective, brand-specific quality that only your experts can judge calls for human evaluation with your own work team.
+  docs:
+    - label: Model evaluation jobs that use human workers
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-human.html
+- id: fm-evaluation-q04
+  competency: fm-evaluation
+  difficulty: 2
+  stem: |
+    A company must score about 20,000 responses from its customer service model every week for
+    correctness, helpfulness and professional tone. Most questions have no reference answer. Each score
+    must come with an explanation, and there is no budget for human reviewers.
+
+    Which approach meets these requirements?
+  options:
+    - text: A model evaluation job that uses human workers
+      why: Human review of 20,000 responses a week needs the reviewers that the company has no budget for.
+    - text: An automatic evaluation job with computed metrics only
+      why: Computed metrics such as accuracy, robustness and toxicity do not rate helpfulness or tone, and they give no explanation per response.
+    - text: ROUGE scores against reference answers
+      why: ROUGE needs reference answers, which most questions do not have.
+    - text: A model evaluation job that uses an LLM as a judge
+      correct: true
+      why: The judge model scores each response on built-in metrics such as correctness, helpfulness and professional style and tone, and explains each score.
+  explain: |
+    LLM-as-a-judge brings human-like criteria to large volumes of responses, with an explanation for each score and no reviewers.
+  docs:
+    - label: Metrics for LLM-as-a-judge evaluations
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html
+- id: fm-evaluation-q05
+  competency: fm-evaluation
+  difficulty: 2
+  stem: |
+    An assistant built on an Amazon Bedrock knowledge base often gives wrong answers. The team suspects
+    that the knowledge base returns passages that are not relevant to the questions. It wants to measure
+    retrieval quality on its own, separately from answer generation.
+
+    Which evaluation should the team run?
+  options:
+    - text: A retrieve-only RAG evaluation job in Amazon Bedrock
+      correct: true
+      why: A retrieve-only job scores the retrieved passages, for example on context relevance and context coverage, without generating answers.
+    - text: An automatic model evaluation job with the built-in summarization dataset
+      why: It scores the model on a public summarization dataset and never looks at the knowledge base.
+    - text: A BLEU comparison of final answers against expected answers
+      why: BLEU scores the final text, so retrieval problems and generation problems stay mixed together.
+    - text: A human evaluation of the final answers
+      why: Rating final answers does not isolate whether the retrieved passages were relevant.
+  explain: |
+    To find out whether the problem is retrieval, evaluate retrieval alone: a retrieve-only RAG evaluation with context relevance and coverage.
+  docs:
+    - label: Evaluate the performance of RAG sources
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-kb.html
+- id: fm-evaluation-q06
+  competency: fm-evaluation
+  difficulty: 3
+  stem: |
+    A retrieve-and-generate evaluation of a RAG assistant shows high context relevance. However, users
+    report that answers sometimes add details that do not appear in any of the retrieved passages.
+
+    Which metric tracks this problem?
+  options:
+    - text: Context relevance
+      why: Context relevance scores the retrieved passages, which the evaluation already shows are relevant.
+    - text: Completeness
+      why: Completeness checks whether the answer covers every part of the question, not whether its claims are supported.
+    - text: Faithfulness
+      correct: true
+      why: Faithfulness measures whether the response avoids hallucination with respect to the retrieved text.
+    - text: Logical coherence
+      why: An answer can be internally consistent and still contain unsupported details.
+  explain: |
+    Faithfulness is the grounding metric of RAG: are the claims in the answer backed by the retrieved context?
+  docs:
+    - label: Review metrics for RAG evaluations
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-eval-llm-results.html
+- id: fm-evaluation-q07
+  competency: fm-evaluation
+  difficulty: 2
+  stem: |
+    An insurer gave its claims handlers a generative AI assistant. Its business objective was to process
+    claims faster at an acceptable operating cost. Leadership now asks whether the assistant meets that
+    objective.
+
+    Which metrics answer the question?
+  options:
+    - text: ROUGE score of the claim summaries the assistant writes
+      why: ROUGE measures overlap with reference text. It says nothing about processing speed or cost.
+    - text: Average handling time per claim before and after the rollout
+      correct: true
+      why: Handling time is a productivity metric that directly measures whether claims are processed faster.
+    - text: Perplexity of the underlying model
+      why: Perplexity describes how well the model predicts tokens, not a business outcome.
+    - text: Number of parameters of the underlying model
+      why: Model size is a design attribute, not a measure of business results.
+    - text: Cost per interaction with the assistant
+      correct: true
+      why: Cost per interaction shows whether the operating cost stays acceptable as usage grows.
+  explain: |
+    Business alignment is measured with business metrics such as productivity, task completion rate, user satisfaction and cost per interaction, compared with a baseline.
+- id: fm-evaluation-q08
+  competency: fm-evaluation
+  difficulty: 2
+  stem: |
+    A travel company runs an AI agent that books flights and hotels through several tools. The team wants
+    to know in what share of conversations the agent achieved all of the user's goals and whether it chose
+    the right tools, based on traces from production.
+
+    Which solution meets these requirements?
+  options:
+    - text: An Amazon Bedrock automatic model evaluation job with a built-in dataset
+      why: It scores single model responses on public datasets, not multistep agent sessions or tool calls.
+    - text: BLEU scores of the agent's final messages against reference itineraries
+      why: Word overlap with a reference does not show whether bookings were made or the right tools were used.
+    - text: An Amazon Bedrock RAG evaluation job
+      why: RAG evaluation scores retrieval and generation from a knowledge base, not goal completion or tool choice.
+    - text: Amazon Bedrock AgentCore Evaluations with goal success and tool selection evaluators
+      correct: true
+      why: AgentCore Evaluations scores agent sessions and tool calls from traces, including goal success rate and tool selection accuracy.
+  explain: |
+    Evaluate agents on outcomes and steps: did they complete the user's goal, and did they call the right tools with the right parameters?
+  docs:
+    - label: Amazon Bedrock AgentCore Evaluations
+      url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations.html
+- id: fm-evaluation-q09
+  competency: fm-evaluation
+  difficulty: 2
+  stem: |
+    A legal technology company picked the foundation model that ranked highest on public benchmark
+    leaderboards. In production, the model performs worse than expected at extracting clauses from the
+    company's contracts.
+
+    What should the company have done to choose the model?
+  options:
+    - text: Choose the candidate model with the most parameters.
+      why: Size does not guarantee better results on a specific task, and it raises cost and latency.
+    - text: Test the candidates on its own contract tasks with expected answers.
+      correct: true
+      why: A dataset built from real use cases shows how each model performs on the company's actual task.
+    - text: Compare the models on additional public benchmarks.
+      why: More general benchmarks still do not test the company's contracts and clause types.
+    - text: Test each candidate model at a higher temperature.
+      why: Temperature changes randomness, not the model's ability to extract clauses.
+  explain: |
+    Public benchmarks show general ability. Choose and validate a model with a prompt dataset that reflects your own use case.
+  docs:
+    - label: Prompt datasets for model evaluation
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-prompt-datasets.html
+- id: fm-evaluation-q10
+  competency: fm-evaluation
+  difficulty: 3
+  stem: |
+    An automatic evaluation gives a model's summaries low ROUGE scores. Editors review them and find that
+    many summaries are correct but use different wording from the reference summaries. The team wants an
+    automatic metric that reflects meaning rather than shared words.
+
+    Which metric should the team use?
+  options:
+    - text: BLEU
+      why: BLEU also counts matching word sequences, so reworded correct summaries would still score low.
+    - text: Exact match
+      why: Exact match only rewards output identical to the reference, which is stricter than ROUGE.
+    - text: BERTScore
+      correct: true
+      why: BERTScore compares the generated and reference text through embeddings, so paraphrases with the same meaning score well.
+    - text: Perplexity
+      why: Perplexity measures how well the model predicts tokens and does not compare meaning with a reference.
+  explain: |
+    Word-overlap metrics (ROUGE, BLEU) penalize paraphrases. BERTScore measures semantic similarity; Amazon Bedrock uses it for summarization accuracy.
+  docs:
+    - label: Text summarization task in Amazon Bedrock evaluations
+      url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-tasks-text-summary.html
