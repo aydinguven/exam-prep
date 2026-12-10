@@ -13,10 +13,13 @@ A study app for certification exams that runs on your own PC. For hands-on exams
 | RHCSA Trainer | Red Hat Certified System Administrator (EX200, RHEL 10) | 20 | 42 | 1 | 157 | not yet |
 | RHCE Trainer | Red Hat Certified Engineer in Ansible (EX294) | 13 | 32 | 1 | 103 | not yet |
 | SAA Trainer | AWS Certified Solutions Architect - Associate (SAA-C03) | 20 | 200 questions | 1 | 180 | no lab: the exam is questions |
+| AIF Trainer | AWS Certified AI Practitioner (AIF-C01) | 16 | 160 questions | 1 | 144 | no lab: the exam is questions |
 
 The two Kubernetes courses share one three-node cluster on Ubuntu 24.04. The two Red Hat courses share three machines running AlmaLinux 10, Rocky Linux 10 or Red Hat Enterprise Linux 10. **The Red Hat courses were written from documentation and have not been run on real machines yet**: expect to fix things the first time.
 
 SAA Trainer needs no machines. SAA-C03 is 65 multiple-choice and multiple-response questions, so the course practises with questions instead of tasks, and its mock exam is 65 questions in 130 minutes, answered and scored in the app. Its lessons and questions were written from the AWS exam guide and documentation and have not been reviewed by a second person: when one disagrees with the AWS documentation, the documentation is right. Hands-on tasks against a real AWS account are planned.
+
+AIF Trainer works the same way. AIF-C01 is a foundational exam of 65 questions in 90 minutes on AI, machine learning and generative AI concepts and the AWS services for them, so it has no lab either. It follows version 1.2 of the exam guide, which covers agents, the Model Context Protocol and Amazon Bedrock AgentCore. Like SAA's, its content has not been reviewed by a second person, and services in this area change quickly: when the course and the AWS documentation disagree, the documentation is right.
 
 ## What it does
 
@@ -129,7 +132,7 @@ Grading happens on the lab, not in the browser. Each task has a `setup.sh`, a `c
 |---|---|
 | CKA and CKAD courses | Run on a real cluster. |
 | RHCSA and RHCE courses | Written from documentation; never run on real machines. Tasks whose author was unsure of a command say so in their solution. |
-| SAA course | Written from the AWS exam guide and documentation. The questions are original and have had no second review; no one has compared them with a real exam. |
+| SAA and AIF courses | Written from the AWS exam guides and documentation. The questions are original and have had no second review; no one has compared them with a real exam. |
 | Proxmox VE | Run against a real host, with the Kubernetes courses. |
 | Hyper-V, vCenter, ESXi, own machines | Written from the vendors' documentation and checked by tests of the commands they generate. Never run against the real thing. |
 

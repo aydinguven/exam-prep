@@ -1,0 +1,136 @@
+{
+  "id": "aif",
+  "name": "AIF Trainer",
+  "certification": "AWS Certified AI Practitioner (AIF-C01)",
+  "curriculumNote": "AIF-C01 content domains, weights and task statements as published in the AWS exam guide on docs.aws.amazon.com, version 1.2 of October 29, 2026 (checked 2026-12-10). AWS reports a scaled score of 100 to 1,000 with 700 to pass and does not publish how it maps to correct answers: the 70% mark here is this app's own. The competencies split the guide's 14 task statements into 16 study topics; that split is also this app's own. Questions are written for this course from AWS documentation, not taken from the exam.",
+  "exam": {
+    "basis": "AIF-C01",
+    "minutes": 90,
+    "passMark": 70,
+    "tasksRange": "65",
+    "itemsLabel": "multiple-choice and multiple-response questions"
+  },
+  "lab": false,
+  "userBuildsCluster": false,
+  "docs": {
+    "offline": true,
+    "hosts": ["docs.aws.amazon.com", "aws.amazon.com", "strandsagents.com", "kiro.dev", "modelcontextprotocol.io"],
+    "allowed": [
+      "^https://docs\\.aws\\.amazon\\.com/",
+      "^https://aws\\.amazon\\.com/",
+      "^https://strandsagents\\.com/",
+      "^https://kiro\\.dev/",
+      "^https://modelcontextprotocol\\.io/"
+    ]
+  },
+  "guides": [
+    { "id": "how-to-study", "label": "How to study" },
+    { "id": "question-technique", "label": "Question technique" },
+    { "id": "exam-day", "label": "Exam day" }
+  ],
+  "domains": [
+    {
+      "id": "ml",
+      "title": "Fundamentals of AI and ML",
+      "short": "AI and ML",
+      "weight": 20,
+      "competencies": [
+        { "id": "ml-concepts", "title": "AI, ML, deep learning, GenAI and agentic AI: terms, learning types, data and inference" },
+        { "id": "ml-usecases", "title": "When AI fits: use cases, techniques, and traditional ML or foundation models" },
+        { "id": "ml-services", "title": "AWS managed AI services: Comprehend, Transcribe, Translate, Lex, Polly, Rekognition, Textract, Personalize" },
+        { "id": "ml-lifecycle", "title": "The ML lifecycle: pipeline, SageMaker AI, MLOps and model metrics" }
+      ]
+    },
+    {
+      "id": "gen",
+      "title": "Fundamentals of generative AI",
+      "short": "GenAI",
+      "weight": 24,
+      "competencies": [
+        { "id": "gen-concepts", "title": "GenAI concepts: tokens, embeddings, transformers, diffusion, the FM lifecycle and context" },
+        { "id": "gen-agents", "title": "Agentic AI: agents, tools, memory, MCP and multi-agent patterns" },
+        { "id": "gen-value", "title": "Capabilities, limitations, model choice and business value of GenAI" },
+        { "id": "gen-aws", "title": "AWS services for GenAI: Bedrock, Nova, JumpStart, AgentCore, Strands Agents, Quick, Kiro; cost tradeoffs" }
+      ]
+    },
+    {
+      "id": "fm",
+      "title": "Applications of foundation models",
+      "short": "FM applications",
+      "weight": 28,
+      "competencies": [
+        { "id": "fm-design", "title": "Designing FM applications: model selection, inference parameters, RAG, vector stores and customization cost" },
+        { "id": "fm-prompts", "title": "Prompt engineering: techniques, best practices, risks and Prompt Management" },
+        { "id": "fm-training", "title": "Training and fine-tuning: pre-training, fine-tuning, continued pre-training, distillation and data" },
+        { "id": "fm-evaluation", "title": "Evaluating FMs and FM applications: methods, metrics and business alignment" }
+      ]
+    },
+    {
+      "id": "rai",
+      "title": "Guidelines for responsible AI",
+      "short": "Responsible AI",
+      "weight": 14,
+      "competencies": [
+        { "id": "rai-practices", "title": "Responsible AI: fairness, bias and variance, datasets, legal risks, Guardrails and Clarify" },
+        { "id": "rai-explain", "title": "Transparency and explainability: Model Cards, human review and human-centered design" }
+      ]
+    },
+    {
+      "id": "gov",
+      "title": "Security, compliance and governance for AI solutions",
+      "short": "Security and governance",
+      "weight": 14,
+      "competencies": [
+        { "id": "gov-security", "title": "Securing AI systems: IAM, encryption, private access, prompt injection, data leakage and grounding" },
+        { "id": "gov-compliance", "title": "Governance and compliance: Config, Inspector, Artifact, CloudTrail, data governance and frameworks" }
+      ]
+    }
+  ],
+  "plan": {
+    "note": "The exam is for people who use AI on AWS rather than build it: it asks what a term means, which service fits, and which approach meets a business need. No code and no math.",
+    "days": [
+      { "title": "How the exam works; AI and ML concepts", "competencies": ["ml-concepts"], "guides": ["how-to-study", "question-technique"] },
+      { "title": "When AI fits", "competencies": ["ml-usecases"] },
+      { "title": "AWS managed AI services", "competencies": ["ml-services"] },
+      {
+        "title": "The ML lifecycle",
+        "competencies": ["ml-lifecycle"],
+        "reviewId": "domain-1",
+        "review": "Redo every question of the first domain that you answered wrong."
+      },
+      { "title": "GenAI concepts", "competencies": ["gen-concepts"] },
+      { "title": "Agentic AI", "competencies": ["gen-agents"] },
+      { "title": "Capabilities, limitations and value", "competencies": ["gen-value"] },
+      {
+        "title": "AWS services for GenAI",
+        "competencies": ["gen-aws"],
+        "reviewId": "domain-2",
+        "review": "Redo every GenAI question that you answered wrong."
+      },
+      { "title": "Designing FM applications and RAG", "competencies": ["fm-design"] },
+      { "title": "Prompt engineering", "competencies": ["fm-prompts"] },
+      { "title": "Training and fine-tuning", "competencies": ["fm-training"] },
+      {
+        "title": "Evaluating FMs",
+        "competencies": ["fm-evaluation"],
+        "reviewId": "domain-3",
+        "review": "Redo every foundation model question that you answered wrong."
+      },
+      { "title": "Responsible AI", "competencies": ["rai-practices"] },
+      { "title": "Transparency and explainability", "competencies": ["rai-explain"] },
+      { "title": "Securing AI systems", "competencies": ["gov-security"] },
+      {
+        "title": "Governance and compliance",
+        "competencies": ["gov-compliance"],
+        "reviewId": "domain-4-5",
+        "review": "Redo every responsible AI and security question that you answered wrong."
+      },
+      { "title": "Mock exam A", "exam": "exam-a", "guides": ["exam-day"] },
+      {
+        "title": "Repair and light review",
+        "reviewId": "repair-exam-a",
+        "review": "Read the explanation of every mock exam question you missed, reread the lesson of your weakest domain, and clear the practice questions still open there."
+      }
+    ]
+  }
+}

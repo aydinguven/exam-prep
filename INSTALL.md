@@ -4,7 +4,7 @@ From nothing to your first practice task, step by step. Plan about 15 minutes fo
 
 You can stop after step 4 and still use the lessons, speed cards and study plan. The practice tasks and mock exams need the lab (steps 5 to 8).
 
-The AWS course (SAA Trainer) has no lab: its exam is made of questions, and its practice questions and mock exam run in the app. For that course you are done after step 4, and you need neither ssh nor a place for VMs.
+The AWS courses (SAA Trainer and AIF Trainer) have no lab: their exams are made of questions, and their practice questions and mock exams run in the app. For those courses you are done after step 4, and you need neither ssh nor a place for VMs.
 
 ## What you need
 
