@@ -141,7 +141,7 @@ questions:
         why: "JumpStart offers pre-trained open-source models that you deploy to SageMaker AI endpoints on instance types you choose, and you can fine-tune them."
       - text: "Amazon Bedrock on-demand inference"
         why: "Bedrock serves models through a fully managed API. You do not choose or manage the instances, which the engineers need to do."
-      - text: "AWS Quick (formerly Amazon Quick)"
+      - text: "Amazon Quick"
         why: "Quick is a workspace where business users chat with data, research and automate tasks. It does not deploy models to endpoints."
       - text: "Amazon Bedrock AgentCore Runtime"
         why: "AgentCore Runtime hosts agents and tools. It is not a catalog of models to deploy on instances that you choose."
@@ -432,7 +432,7 @@ questions:
 
       Which AWS service meets these requirements?
     options:
-      - text: "AWS Quick (formerly Amazon Quick)"
+      - text: "Amazon Quick"
         correct: true
         why: "Quick is a fully managed workspace where business users chat with connected data, build dashboards in Quick Sight and automate tasks with Quick Flows, with no ML expertise."
       - text: "Kiro with spec-driven development"
@@ -442,9 +442,9 @@ questions:
       - text: "Amazon Bedrock AgentCore Runtime"
         why: "AgentCore Runtime hosts agents that developers build. The managers would need someone to build the application first."
     explain: |
-      Business users who want to chat with their data, build dashboards, research and automate tasks without code point to AWS Quick (named Amazon Quick in the exam guide).
+      Business users who want to chat with their data, build dashboards, research and automate tasks without code point to Amazon Quick.
     docs:
-      - label: "What is AWS Quick?"
+      - label: "What is Amazon Quick?"
         url: https://docs.aws.amazon.com/quick/latest/userguide/what-is.html
   - id: xa-22
     competency: ml-concepts
@@ -554,7 +554,7 @@ questions:
     competency: ml-services
     difficulty: 2
     stem: |
-      A utility company records all its customer service calls. Every night it wants to convert the recordings to text, then find each customer's sentiment and the main topics they mention. The company has no ML team.
+      A utility company records all its customer service calls. Every night it wants to convert the recordings to text, then find each customer's sentiment and the key phrases and entities they mention. The company has no ML team.
 
       Which AWS services should the company use together?
     options:
@@ -773,7 +773,7 @@ questions:
         why: "Strands Agents is an open-source SDK for building your own agents in code. It is not a development environment that plans features."
       - text: "AWS Transform"
         why: "AWS Transform uses agents to migrate and modernize workloads, such as .NET or mainframe applications, not for everyday feature development."
-      - text: "AWS Quick (formerly Amazon Quick)"
+      - text: "Amazon Quick"
         why: "Quick serves business users with chat, research, dashboards and automation, not software development."
       - text: "Kiro"
         correct: true
@@ -1027,7 +1027,7 @@ questions:
     options:
       - text: "Kiro"
         why: "Kiro can help developers write the code, but it is a development environment, not the agent SDK or the production runtime."
-      - text: "AWS Quick (formerly Amazon Quick)"
+      - text: "Amazon Quick"
         why: "Quick offers ready-made agents for business users. It is not an SDK or a runtime for custom agents."
       - text: "Strands Agents"
         correct: true

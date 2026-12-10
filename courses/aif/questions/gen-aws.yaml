@@ -108,7 +108,7 @@
     - text: Deploy it on Amazon Bedrock AgentCore with Runtime, Memory and Gateway.
       correct: true
       why: AgentCore runs agents from any framework serverlessly with isolated sessions, Memory keeps long-term context, and Gateway turns Lambda functions into tools.
-    - text: Run it on Amazon EC2 instances in an Auto Scaling group.
+    - text: Run it on Amazon EC2 instances in an Auto Scaling group behind a load balancer.
       why: The team would manage the instances, session isolation and memory storage itself.
     - text: Deploy it to an Amazon SageMaker JumpStart endpoint.
       why: JumpStart endpoints serve models, not agent code, and the team would still manage the endpoint instances.
@@ -154,7 +154,7 @@
     - text: Provisioned Throughput with a 6-month commitment, renewed
       correct: true
       why: The custom model needs Provisioned Throughput, and the longer commitment gives a lower hourly price for traffic that is steady anyway.
-    - text: Provisioned Throughput with no commitment
+    - text: Provisioned Throughput with no commitment, so it can be deleted at any time
       why: This serves the model, but no-commitment capacity has the highest hourly price, and the steady traffic does not need the flexibility.
     - text: Batch inference jobs on the custom model
       why: Batch inference is asynchronous, so it cannot serve live traffic, and it is not supported for provisioned models.
