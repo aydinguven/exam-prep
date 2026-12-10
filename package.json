@@ -18,6 +18,7 @@
     "sync-lab": "node scripts/sync-lab.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:checks": "node tests/check-corpus.mjs",
+    "test:aws": "node tests/aws-e2e.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

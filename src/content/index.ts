@@ -97,6 +97,7 @@ function parseTask(text: string): Task {
     checks,
     docs: Array.isArray(data.docs) ? data.docs : [],
     snapshot: Boolean(data.snapshot),
+    ...(typeof data.cost === 'string' ? { cost: data.cost } : {}),
   };
 }
 

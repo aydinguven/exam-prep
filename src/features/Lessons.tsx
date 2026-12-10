@@ -1,4 +1,4 @@
-import { hasLab, labNoun } from '../course';
+import { hasAwsLab, hasLab, labNoun } from '../course';
 import { Link, useParams } from 'react-router-dom';
 import { DOMAINS, domainById } from '../content/curriculum';
 import { lessonById, lessons, questions, tasks } from '../content';
@@ -11,7 +11,7 @@ export function LessonList() {
   const p = useProgress();
   return (
     <>
-      <PageHeader title="Lessons" sub={hasLab ? `One per exam competency. Read, try the commands on your ${labNoun}, then do the tasks.` : 'One per topic of the exam. Read, then answer the questions of the topic.'} />
+      <PageHeader title="Lessons" sub={hasLab ? `One per exam competency. Read, try the commands on your ${labNoun}, then do the tasks.` : hasAwsLab ? 'One per topic of the exam. Read, answer the questions of the topic, and if you like, build it in AWS with the optional lab tasks.' : 'One per topic of the exam. Read, then answer the questions of the topic.'} />
       {DOMAINS.map((d) => {
         const ls = lessons.filter((l) => l.domain === d.id);
         if (!ls.length) return null;

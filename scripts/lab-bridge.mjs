@@ -1,8 +1,17 @@
 import { spawn } from 'node:child_process';
-import { assembleLab, computeLabHash, loadCourse, validateTaskId } from './courses.mjs';
+import { assembleLab, computeLabHash, listCourseIds, loadCourse, validateTaskId } from './courses.mjs';
 import { findPublicKey, identityArgs, PROVISION_STEPS } from './lab-provision.mjs';
 import { getLabState, platformsMeta, runLabStep, setSecret, validateLabConfig } from './platforms/index.mjs';
 import { validateStepExtras } from './lab-ops.mjs';
+import {
+  createLab,
+  makeAwsExec,
+  runAwsTaskAction,
+  validateAwsSettings,
+  validateRegions,
+  whoAmI,
+} from './aws-lab.mjs';
+import { cleanupAws, formatScan, putBudget, scanAws, scanLine, validEmail } from './aws-lab-cleanup.mjs';
 import {
   closeAllTerminals,
   openTerminal,
@@ -276,13 +285,136 @@ export function readJsonBody(req) {
   });
 }
 
-/** The course a request is about: ?course=<id>, checked against the folders under courses/. Throws when unknown. */
-export function courseOfRequest(req, root) {
+/**
+ * The course a request is about: ?course=<id>, checked against the folders under courses/.
+ * Throws when unknown, or when the course's lab is not of the kind the endpoint serves.
+ */
+export function courseOfRequest(req, root, kind = 'vm') {
   const id = new URL(req.url ?? '/', 'http://localhost').searchParams.get('course');
   const course = loadCourse(id, root);
-  // Everything this server does is about lab machines.
-  if (!course.hasLab) throw new Error(`Course ${course.id} has no lab.`);
+  if (course.labKind === 'none') throw new Error(`Course ${course.id} has no lab.`);
+  if (course.labKind !== kind) throw new Error(`Course ${course.id} has no ${kind === 'aws' ? 'AWS lab' : 'lab machines'}.`);
   return course;
+}
+
+/** Answers a POST with a stream of {type:'chunk'} lines and one {type:'done'} line, like /__lab/run. */
+async function streamAnswer(res, work) {
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/x-ndjson');
+  res.setHeader('Cache-Control', 'no-cache');
+  const ac = new AbortController();
+  res.on('close', () => {
+    if (!res.writableEnded) ac.abort();
+  });
+  let stdout = '';
+  const onChunk = (stream, text) => {
+    if (stream !== 'stderr') stdout += text;
+    if (!res.writableEnded) res.write(JSON.stringify({ type: 'chunk', stream, text: stripAnsi(text) }) + '\n');
+  };
+  let result;
+  try {
+    result = await work(onChunk, ac.signal);
+  } catch (err) {
+    onChunk('stderr', `${err.message}\n`);
+    result = { ok: false, exitCode: ac.signal.aborted ? 130 : 1, stdout, stderr: err.message };
+  }
+  if (!res.writableEnded) {
+    res.end(
+      JSON.stringify({
+        type: 'done',
+        ok: result.ok,
+        exitCode: result.exitCode,
+        stdout: stripAnsi(result.stdout ?? stdout),
+        stderr: stripAnsi(result.stderr ?? ''),
+      }) + '\n',
+    );
+  }
+}
+
+/** The AWS endpoints: /__lab/aws/<what>. Every one runs the AWS CLI with the profile from the request. */
+export function awsRoutes(server, root, json) {
+  const parse = async (req, { requireAccount = true } = {}) => {
+    const course = courseOfRequest(req, root, 'aws');
+    const body = await readJsonBody(req);
+    const checked = validateAwsSettings(body?.aws, { requireAccount });
+    if (!checked.ok) {
+      const e = new Error(Object.values(checked.errors)[0]);
+      e.fields = checked.errors;
+      throw e;
+    }
+    return { course, body, settings: checked.settings };
+  };
+  const route = (path, handler) =>
+    server.middlewares.use(path, async (req, res, next) => {
+      if (req.method !== 'POST') return next();
+      let parsed;
+      try {
+        parsed = await parse(req, { requireAccount: path !== '/__lab/aws/identity' });
+      } catch (err) {
+        return json(res, 400, { ok: false, error: err.message, fields: err.fields });
+      }
+      return handler(req, res, parsed);
+    });
+
+  // Who the profile is, and which CLI. Changes nothing; this is how the user learns the account.
+  route('/__lab/aws/identity', async (_req, res, { course, settings }) => {
+    const exec = makeAwsExec();
+    const version = await exec(['--version'], { timeoutMs: 20_000 });
+    if (version.code !== 0) return json(res, 200, { ok: false, error: version.stderr.trim() || 'The AWS CLI did not run.' });
+    const cli = (version.stdout || version.stderr).trim().split(/\s+/)[0] ?? '';
+    try {
+      const me = await whoAmI(createLab({ course, settings, exec }));
+      json(res, 200, { ok: true, cli, ...me, root: /:root$/.test(me.arn) });
+    } catch (err) {
+      json(res, 200, { ok: false, cli, error: err.message });
+    }
+  });
+
+  route('/__lab/aws/run', (_req, res, { course, body, settings }) =>
+    streamAnswer(res, (onChunk, signal) =>
+      runAwsTaskAction(course, { action: body?.action, id: body?.id, verbose: Boolean(body?.verbose) }, settings, onChunk, { signal }),
+    ),
+  );
+
+  route('/__lab/aws/scan', (_req, res, { course, body, settings }) =>
+    streamAnswer(res, async (onChunk, signal) => {
+      const regions = validateRegions(body?.regions, settings.region);
+      const log = (t) => onChunk('stdout', t);
+      log(`Looking for lab resources in ${regions.join(', ')} ...\n`);
+      const scan = await scanAws(course, settings, regions, log, { signal });
+      log(formatScan(scan));
+      log(scanLine(scan));
+      return { ok: true, exitCode: 0 };
+    }),
+  );
+
+  route('/__lab/aws/cleanup', (_req, res, { course, body, settings }) => {
+    if (body?.confirm !== 'delete') return json(res, 400, { ok: false, error: 'Type delete to confirm the cleanup.' });
+    return streamAnswer(res, async (onChunk, signal) => {
+      const regions = validateRegions(body?.regions, settings.region);
+      const log = (t) => onChunk('stdout', t);
+      // Both AWS courses use the same names, so one cleanup covers the tasks of all of them.
+      const courses = [course, ...listCourseIds(root).map((id) => loadCourse(id, root)).filter((c) => c.hasAwsLab && c.id !== course.id)];
+      const { scan, errors } = await cleanupAws(courses, settings, regions, log, { signal, includeBudget: Boolean(body?.includeBudget) });
+      log(formatScan(scan));
+      if (errors.length) log(`\n${errors.length} problem(s):\n  ${errors.join('\n  ')}\n`);
+      log(scanLine(scan));
+      const clean = scan.found.length === 0;
+      log(clean ? '\nThe account holds nothing from the labs any more.\n' : '\nSome things are still there: see the list above.\n');
+      return { ok: clean && errors.length === 0, exitCode: clean ? 0 : 1 };
+    });
+  });
+
+  route('/__lab/aws/budget', (_req, res, { course, body, settings }) => {
+    const email = String(body?.email ?? '').trim();
+    const limit = Number(body?.limit);
+    if (!validEmail(email)) return json(res, 400, { ok: false, error: 'Enter the e-mail address the alerts go to.' });
+    if (!(limit >= 1 && limit <= 1000)) return json(res, 400, { ok: false, error: 'The monthly limit is between 1 and 1000 US dollars.' });
+    return streamAnswer(res, async (onChunk, signal) => {
+      await putBudget(course, settings, { email, limit }, (t) => onChunk('stdout', t), { signal });
+      return { ok: true, exitCode: 0 };
+    });
+  });
 }
 
 export function labBridgePlugin(root = process.cwd()) {
@@ -300,6 +432,8 @@ export function labBridgePlugin(root = process.cwd()) {
         res.setHeader('Cache-Control', 'no-store');
         res.end(JSON.stringify(payload));
       };
+
+      awsRoutes(server, root, json);
 
       // Output of one terminal, streamed for as long as the page keeps the request open.
       server.middlewares.use('/__lab/term/open', async (req, res, next) => {
@@ -354,6 +488,8 @@ export function labBridgePlugin(root = process.cwd()) {
         if (req.method !== 'GET') return next();
         let course;
         try {
+          course = loadCourse(new URL(req.url ?? '/', 'http://localhost').searchParams.get('course'), root);
+          if (course.hasAwsLab) return json(res, 200, { available: true, kind: 'aws', platforms: [] });
           course = courseOfRequest(req, root);
         } catch (err) {
           return json(res, 400, { available: false, error: err.message });

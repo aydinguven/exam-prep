@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { cmd, course, labNoun, resultTag, storagePrefix } from '../course';
+import { cmd, course, hasAwsLab, labNoun, resultTag, storagePrefix } from '../course';
 import { competencyTitle } from '../content/curriculum';
 import { lessons, taskById, tasks } from '../content';
 import type { Task } from '../content/types';
@@ -14,6 +14,7 @@ import { explainCheck, parseCheckDetails, type CheckDetail } from '../lib/checkD
 import { parseResultCode } from '../lib/resultCode';
 import { bitsRatio } from '../lib/scoring';
 import { update, useProgress } from '../lib/store';
+import { clearLive, markLive, sinceText } from '../lib/awsLab';
 
 const Value = ({ children }: { children: string }) =>
   children === '' ? <span className="muted">(nothing)</span> : <code className="check-value">{children}</code>;
@@ -153,6 +154,13 @@ function TaskView({ task }: { task: Task }) {
   const [logSection, setLogSection] = useState<'setup' | 'check' | 'reset' | null>(null);
   const bridge = useLabBridge();
   const runner = useLabRunner(bridge.host);
+  const aws = useProgress().settings.aws;
+  const live = useProgress().awsLive[task.id];
+  /** AWS tasks write {{account}} and {{region}}; the lab's own values go in once they are known. */
+  const fill = (text: string) =>
+    hasAwsLab
+      ? text.replace(/\{\{account\}\}/g, aws.account || 'ACCOUNT').replace(/\{\{region\}\}/g, aws.region || 'REGION')
+      : text;
 
   useEffect(() => {
     saveTaskSession(task.id, { startedAt, hints, solutionSeen: solutionSeenBeforeResult });
@@ -223,6 +231,8 @@ function TaskView({ task }: { task: Task }) {
 
   const runSetup = async () => {
     setLogSection('setup');
+    // Marked before it runs: a setup that fails halfway can leave resources too.
+    if (hasAwsLab) markLive(task.id);
     await runner.run('setup', { id: task.id });
   };
 
@@ -237,7 +247,8 @@ function TaskView({ task }: { task: Task }) {
 
   const runReset = async () => {
     setLogSection('reset');
-    await runner.run('reset', { id: task.id });
+    const res = await runner.run('reset', { id: task.id });
+    if (hasAwsLab && res?.ok) clearLive(task.id);
   };
 
   const list = tasks.filter((t) => t.domain === task.domain);
@@ -272,21 +283,27 @@ function TaskView({ task }: { task: Task }) {
             <SnapshotHint name={`before-${task.id}`} />.
           </div>
         )}
-        <LabPowerNote what="this task" />
-        <p>
-          On <code>cp1</code>:
-        </p>
-        <Command>{`sudo ${cmd} setup ${task.id}`}</Command>
+        {hasAwsLab ? (
+          <AwsSetupNote task={task} configured={bridge.configured} available={bridge.available} live={live ? sinceText(live.at) : null} />
+        ) : (
+          <>
+            <LabPowerNote what="this task" />
+            <p>
+              On <code>cp1</code>:
+            </p>
+            <Command>{`sudo ${cmd} setup ${task.id}`}</Command>
+          </>
+        )}
         <div className="actions">
           <button type="button" className="primary" onClick={start}>
             {startedAt === null ? 'Start timer' : 'Restart timer'}
           </button>
           {bridge.configured && (
             <button type="button" disabled={runner.busy} onClick={runSetup}>
-              {runner.activeAction === 'setup' ? 'Setting up...' : 'Run setup on cp1'}
+              {runner.activeAction === 'setup' ? 'Setting up...' : hasAwsLab ? 'Set up in AWS' : 'Run setup on cp1'}
             </button>
           )}
-          <OpenTerminalButton />
+          {!hasAwsLab && <OpenTerminalButton />}
           {lesson && (
             <span className="muted small">
               New to this? Read <Link to={`/learn/${lesson.id}`}>{lesson.title}</Link> first.
@@ -309,17 +326,24 @@ function TaskView({ task }: { task: Task }) {
       <section className="card task-prompt">
         <div className="row-between">
           <h2>Task</h2>
-          <span className="host">
-            Solve this task on host <code>{task.host}</code>
-            {task.host !== 'cp1' && (
-              <>
-                {' '}
-                (<code>ssh {task.host}</code>)
-              </>
-            )}
-          </span>
+          {hasAwsLab ? (
+            <span className="host">
+              Solve this in the AWS console or with the AWS CLI: account <code>{aws.account || 'not set up'}</code>, Region{' '}
+              <code>{aws.region}</code>
+            </span>
+          ) : (
+            <span className="host">
+              Solve this task on host <code>{task.host}</code>
+              {task.host !== 'cp1' && (
+                <>
+                  {' '}
+                  (<code>ssh {task.host}</code>)
+                </>
+              )}
+            </span>
+          )}
         </div>
-        <Markdown>{task.prompt}</Markdown>
+        <Markdown>{fill(task.prompt)}</Markdown>
         {task.docs.length > 0 && (
           <p className="muted small">
             {course.docs.offline ? 'Background reading (the exam has no internet):' : 'Docs you may open in the exam:'}{' '}
@@ -348,7 +372,7 @@ function TaskView({ task }: { task: Task }) {
           {hints === 0 && <p className="muted">Try for a few minutes first. Hints are recorded with your attempt.</p>}
           {task.hints.slice(0, hints).map((h, i) => (
             <div className="hint" key={i}>
-              <Markdown>{h}</Markdown>
+              <Markdown>{fill(h)}</Markdown>
             </div>
           ))}
         </section>
@@ -356,14 +380,20 @@ function TaskView({ task }: { task: Task }) {
 
       <section className="card">
         <h2>2. Check</h2>
-        <p>
-          On <code>cp1</code>, then paste the line it prints:
-        </p>
-        <Command>{`sudo ${cmd} check ${task.id}`}</Command>
+        {hasAwsLab ? (
+          <p>The check reads your resources through the AWS CLI and changes nothing.</p>
+        ) : (
+          <>
+            <p>
+              On <code>cp1</code>, then paste the line it prints:
+            </p>
+            <Command>{`sudo ${cmd} check ${task.id}`}</Command>
+          </>
+        )}
         {bridge.configured && (
           <div className="actions lab-bar">
             <button type="button" className="primary" disabled={runner.busy} onClick={runCheck}>
-              {runner.activeAction === 'check' ? 'Checking...' : 'Run check on cp1'}
+              {runner.activeAction === 'check' ? 'Checking...' : hasAwsLab ? 'Check in AWS' : 'Run check on cp1'}
             </button>
             <label className="check small muted">
               <input
@@ -375,6 +405,7 @@ function TaskView({ task }: { task: Task }) {
             </label>
           </div>
         )}
+        {!hasAwsLab && (
         <div className="paste-row">
           <input
             type="text"
@@ -388,6 +419,7 @@ function TaskView({ task }: { task: Task }) {
             Record result
           </button>
         </div>
+        )}
         {error && <p className="error">{error}</p>}
         {logSection === 'check' && (
           <LabLog
@@ -457,16 +489,23 @@ function TaskView({ task }: { task: Task }) {
         {!solutionOpen && !passedNow && (
           <p className="muted">Opening the solution before you pass makes this attempt count half. Redo the task later without it.</p>
         )}
-        {solutionOpen && <Markdown>{task.solution}</Markdown>}
+        {solutionOpen && <Markdown>{fill(task.solution)}</Markdown>}
       </section>
 
       <section className="card">
         <h2>3. Clean up</h2>
-        <Command>{`sudo ${cmd} reset ${task.id}`}</Command>
+        {hasAwsLab ? (
+          <p>
+            Reset deletes everything this task and you created for it{task.cost ? ', so it stops costing money' : ''}.
+            {live && <strong> Its resources have been in your account for {sinceText(live.at)}.</strong>}
+          </p>
+        ) : (
+          <Command>{`sudo ${cmd} reset ${task.id}`}</Command>
+        )}
         {bridge.configured && (
           <div className="actions lab-bar">
             <button type="button" disabled={runner.busy} onClick={runReset}>
-              {runner.activeAction === 'reset' ? 'Resetting...' : 'Run reset on cp1'}
+              {runner.activeAction === 'reset' ? 'Resetting...' : hasAwsLab ? 'Reset in AWS' : 'Run reset on cp1'}
             </button>
           </div>
         )}
@@ -520,6 +559,31 @@ function TaskView({ task }: { task: Task }) {
             </table>
           </div>
         </section>
+      )}
+    </>
+  );
+}
+
+/** What setting up an AWS task means: its cost, the account it goes to, and whether the lab is ready. */
+function AwsSetupNote({ task, configured, available, live }: { task: Task; configured: boolean; available: boolean; live: string | null }) {
+  const aws = useProgress().settings.aws;
+  return (
+    <>
+      <div className="notice warn">
+        <strong>Cost:</strong> {task.cost ?? 'See the task.'} Setup creates resources in AWS account{' '}
+        <code>{aws.account || '(not set up)'}</code>, Region <code>{aws.region}</code>. Run <strong>Reset</strong> below when
+        you are done.
+      </div>
+      {live && <p className="small">Set up {live} ago and not reset yet: setting up again starts the task over.</p>}
+      {!available && (
+        <p className="muted">
+          The AWS lab needs the dev server: start the app with <code>npm start</code>.
+        </p>
+      )}
+      {available && !configured && (
+        <p>
+          Set up the AWS lab first: <Link to="/guide/lab-setup">Lab setup</Link> (costs, account and profile).
+        </p>
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { hasAwsLab } from '../course';
 import { EXAM_DOMAINS } from '../content/curriculum';
 import { lessons, questions, tasks, taskById } from '../content';
 import type { DomainId, Exam, Question } from '../content/types';
@@ -61,8 +62,10 @@ export function domainReadiness(p: Progress, id: DomainId): DomainReadiness {
   const qs = questions.filter((q) => q.domain === id);
   const questionsRight = qs.filter((q) => questionStatus(p.questions[q.id]) === 'passed').length;
   // Practice is tasks and questions together, each task and each question counting the same.
-  const practiceSum = ts.reduce((sum, t) => sum + bestScore(p.tasks[t.id]), 0) + questionsRight;
-  const practiceAvg = ts.length + qs.length ? practiceSum / (ts.length + qs.length) : 0;
+  // AWS lab tasks cost money and are optional, so they do not count: readiness then comes from the questions.
+  const counted = hasAwsLab ? [] : ts;
+  const practiceSum = counted.reduce((sum, t) => sum + bestScore(p.tasks[t.id]), 0) + questionsRight;
+  const practiceAvg = counted.length + qs.length ? practiceSum / (counted.length + qs.length) : 0;
   const lessonFrac = ls.length ? lessonsDone / ls.length : 0;
   return {
     id,

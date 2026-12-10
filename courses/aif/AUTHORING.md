@@ -1,6 +1,6 @@
 # Writing content for AIF Trainer
 
-The course has no lab: it teaches with lessons, speed cards, practice questions and a mock exam made of questions. The format is the one SAA Trainer uses (`courses/saa`).
+The course teaches with lessons, speed cards, practice questions and a mock exam made of questions. Optional lab tasks run in the learner's own AWS account. The format of all of it, lab tasks included, is the one SAA Trainer uses (`courses/saa/AUTHORING.md`).
 
 | What | Where | Format |
 |---|---|---|

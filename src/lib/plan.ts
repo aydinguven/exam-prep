@@ -1,8 +1,10 @@
-import { course } from '../course';
+import { course, hasAwsLab } from '../course';
 import { competencyTitle } from '../content/curriculum';
 import type { PlanTemplateDay } from '../content/types';
 import { exams, guides, lessons, questions, tasks } from '../content';
 import { todayISO } from './store';
+
+const taskLabel = hasAwsLab ? 'AWS lab (optional, costs money): ' : 'Task: ';
 
 export type PlanItem =
   | { type: 'lesson'; id: string; label: string }
@@ -53,7 +55,7 @@ function itemsFor(t: TemplateDay): PlanItem[] {
       items.push({ type: 'lesson', id: l.id, label: `Lesson: ${l.title}` });
     }
     for (const task of tasks.filter((x) => x.competency === c)) {
-      items.push({ type: 'task', id: task.id, label: `Task: ${task.title}` });
+      items.push({ type: 'task', id: task.id, label: `${taskLabel}${task.title}` });
     }
     const qs = questions.filter((x) => x.competency === c);
     if (qs.length) {
@@ -65,7 +67,7 @@ function itemsFor(t: TemplateDay): PlanItem[] {
   }
   for (const c of t.tasksOnly ?? []) {
     for (const task of tasks.filter((x) => x.competency === c)) {
-      items.push({ type: 'task', id: task.id, label: `Task: ${task.title}` });
+      items.push({ type: 'task', id: task.id, label: `${taskLabel}${task.title}` });
     }
   }
   if (t.exam) {

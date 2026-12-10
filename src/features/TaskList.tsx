@@ -1,4 +1,5 @@
-import { hasCluster } from '../course';
+import { hasAwsLab, hasCluster } from '../course';
+import { AwsLiveBanner } from './AwsLabSetup';
 import { Link, useSearchParams } from 'react-router-dom';
 import { DOMAINS, competencyTitle } from '../content/curriculum';
 import { tasks } from '../content';
@@ -32,8 +33,13 @@ export function TaskList() {
     <>
       <PageHeader
         title="Tasks"
-        sub={`${passed} of ${tasks.length} passed. Each task runs on your lab ${hasCluster ? 'cluster' : 'machines'}: set up, solve against the clock, check.`}
+        sub={
+          hasAwsLab
+            ? `${passed} of ${tasks.length} passed. Optional: each task builds real resources in your own AWS account, which can cost money. Set up, solve, check, then reset.`
+            : `${passed} of ${tasks.length} passed. Each task runs on your lab ${hasCluster ? 'cluster' : 'machines'}: set up, solve against the clock, check.`
+        }
       />
+      {hasAwsLab && <AwsLiveBanner />}
       <div className="filters">
         <label>
           Domain

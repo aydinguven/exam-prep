@@ -50,9 +50,12 @@ export interface CourseManifest {
     itemsLabel?: string;
   };
   /** Missing in a course without a lab */
-  cli?: CourseCli;
-  /** Defaults of the Lab setup form: addresses and VM ids no other course uses. `false`: the course has no lab machines */
-  lab: CourseLab | false;
+  cli?: Partial<CourseCli>;
+  /**
+   * Defaults of the Lab setup form: addresses and VM ids no other course uses. `false`: the course
+   * has no lab. `{ kind: 'aws' }`: the tasks run in the user's own AWS account.
+   */
+  lab: CourseLab | AwsLab | false;
   /** false when the lab is plain machines, without a Kubernetes cluster */
   kubernetes?: boolean;
   /** True when building Kubernetes on the VMs is part of the course */
@@ -67,6 +70,11 @@ export interface CourseManifest {
   guides: { id: string; label: string }[];
   domains: Domain[];
   plan: { note: string; days: PlanTemplateDay[] };
+}
+
+/** A lab in the user's AWS account, driven by the AWS CLI on their PC. */
+export interface AwsLab {
+  kind: 'aws';
 }
 
 export interface CourseCli {
@@ -118,7 +126,8 @@ export type ActiveCourse = Omit<CourseManifest, 'cli' | 'lab' | 'clusterGuide'> 
   clusterGuide: string;
 };
 
-export type HostName = 'cp1' | 'w1' | 'w2';
+/** Where a task is solved: a lab machine, or the user's AWS account */
+export type HostName = 'cp1' | 'w1' | 'w2' | 'aws';
 
 export interface DocLink {
   label: string;
@@ -150,6 +159,8 @@ export interface Task {
   docs: DocLink[];
   /** True when the setup damages a node or the control plane: take a snapshot first */
   snapshot?: boolean;
+  /** AWS labs: what the task's resources cost while they exist */
+  cost?: string;
 }
 
 export interface Card {

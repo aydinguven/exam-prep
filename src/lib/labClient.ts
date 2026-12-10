@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { labUrl, osUser } from '../course';
-import { useProgress, type LabSetupConfig } from './store';
+import { hasAwsLab, labUrl, osUser } from '../course';
+import { getProgress, useProgress, type LabSetupConfig } from './store';
+import { awsReady } from './awsLab';
 
 export type LabAction =
   | 'doctor'
@@ -127,7 +128,8 @@ export function useLabBridge() {
     };
   }, []);
 
-  const host = p.settings.labHost.trim();
+  // An AWS lab has no host: it is ready once the account is confirmed and the costs accepted.
+  const host = hasAwsLab ? (awsReady(p.settings.aws) ? 'aws' : '') : p.settings.labHost.trim();
   return {
     available: status.available,
     localHash: status.localHash,
@@ -277,6 +279,10 @@ export function runLabAction(
   onChunk?: (text: string) => void,
   signal?: AbortSignal,
 ): Promise<LabRunResult> {
+  if (hasAwsLab) {
+    const { action, id, verbose } = req;
+    return streamPost(labUrl('/__lab/aws/run'), { action, id, verbose, aws: getProgress().settings.aws }, onChunk, signal);
+  }
   return streamPost(labUrl('/__lab/run'), req, onChunk, signal);
 }
 
@@ -290,7 +296,7 @@ export function runProvisionStep(
   return streamPost(labUrl('/__lab/provision'), { step, config, ...extras }, onChunk, signal);
 }
 
-async function streamPost(
+export async function streamPost(
   url: string,
   body: unknown,
   onChunk?: (text: string) => void,

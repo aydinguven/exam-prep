@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
-import { cmd, course, hasLab, labNoun, osUser } from '../course';
+import { Link } from 'react-router-dom';
+import { cmd, course, hasAwsLab, hasLab, labNoun, osUser } from '../course';
+import { awsReady } from '../lib/awsLab';
 import { LabLog, useLabRunner } from '../components/LabRunner';
 import { PageHeader } from '../components/ui';
 import { useLabBridge } from '../lib/labClient';
@@ -129,6 +131,24 @@ export function SettingsPage() {
       </section>
 
       {hasLab && <LabConnection />}
+
+      {hasAwsLab && (
+        <section className="card">
+          <h2>AWS lab</h2>
+          {awsReady(p.settings.aws) ? (
+            <p>
+              Lab tasks run with the AWS CLI profile <code>{p.settings.aws.profile || 'default'}</code> in account{' '}
+              <code>{p.settings.aws.account}</code>, Region <code>{p.settings.aws.region}</code>.
+            </p>
+          ) : (
+            <p className="muted">The optional AWS lab tasks are not set up.</p>
+          )}
+          <p>
+            <Link to="/guide/lab-setup">Open the AWS lab setup</Link>: costs, profile and account, budget alert, and the complete
+            cleanup.
+          </p>
+        </section>
+      )}
 
       <section className="card">
         <h2>Progress</h2>

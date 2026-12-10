@@ -1,6 +1,6 @@
 import { NavLink, Route, Routes } from 'react-router-dom';
 import { cards, questions, tasks } from './content';
-import { course, courses, examBasis, hasLab, leaveCourse, switchCourse } from './course';
+import { course, courses, examBasis, hasLab, hasTasks, leaveCourse, switchCourse } from './course';
 import { isDue } from './lib/srs';
 import { useProgress } from './lib/store';
 import { daysBetween } from './lib/plan';
@@ -51,7 +51,7 @@ export function App() {
         </NavLink>
         <NavLink to="/plan">Study plan</NavLink>
         <NavLink to="/learn">Lessons</NavLink>
-        {(hasLab || tasks.length > 0) && <NavLink to="/tasks">Tasks</NavLink>}
+        {(hasTasks || tasks.length > 0) && <NavLink to="/tasks">Tasks</NavLink>}
         {questions.length > 0 && <NavLink to="/questions">Questions</NavLink>}
         <NavLink to="/cards">
           Speed cards {due > 0 && <span className="badge">{due}</span>}

@@ -4,7 +4,7 @@ From nothing to your first practice task, step by step. Plan about 15 minutes fo
 
 You can stop after step 4 and still use the lessons, speed cards and study plan. The practice tasks and mock exams need the lab (steps 5 to 8).
 
-The AWS courses (SAA Trainer and AIF Trainer) have no lab: their exams are made of questions, and their practice questions and mock exams run in the app. For those courses you are done after step 4, and you need neither ssh nor a place for VMs.
+The AWS courses (SAA Trainer and AIF Trainer) have no lab machines: their exams are made of questions, and their practice questions and mock exams run in the app. For those courses you are done after step 4, and you need neither ssh nor a place for VMs. Their optional lab tasks run in your own AWS account instead: they need the [AWS CLI version 2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) on this PC and a profile that signs in to an account you may use for practice, **and the resources they build cost money while they exist**. Open **Guides > AWS lab setup** in the app for the cost warning, the profile, a budget alert and the complete cleanup. The packaged Windows build cannot run these tasks; run the app from source as described here.
 
 ## What you need
 

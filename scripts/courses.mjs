@@ -85,16 +85,25 @@ export function loadCourse(id, root = ROOT) {
   const dir = join(root, 'courses', id);
   const manifest = JSON.parse(readFileSync(join(dir, 'course.json'), 'utf8'));
   if (manifest.id !== id) throw new Error(`courses/${id}/course.json has id "${manifest.id}"`);
-  // "lab": false is a course without lab machines: lessons, cards and questions only.
-  const hasLab = manifest.lab !== false;
+  // "lab": false is a course without a lab: lessons, cards and questions only.
+  // "lab": { "kind": "aws" } is a lab in the user's own AWS account, driven by the AWS CLI on this PC.
+  // Any other "lab" is lab machines (VMs) reached over ssh.
+  const labKind = manifest.lab === false ? 'none' : manifest.lab?.kind === 'aws' ? 'aws' : 'vm';
+  const hasLab = labKind === 'vm';
   const { cmd, code, remoteLabDir, examTaskPrefix, sshKeys = [] } = manifest.cli ?? {};
   const os = { ...DEFAULT_OS, ...manifest.lab?.os, images: manifest.lab?.os ? { ...manifest.lab.os.images } : DEFAULT_OS.images };
   delete os.variants;
   return courseWithOs({
     ...manifest,
-    /** false when the course has no lab machines: then nothing below about the lab applies */
+    /** 'none', 'vm' (lab machines over ssh) or 'aws' (the user's AWS account) */
+    labKind,
+    /** true when the course has lab machines: everything about ssh, VMs and cp1 is for these only */
     hasLab,
-    lab: hasLab ? manifest.lab : {},
+    /** true when the course's tasks run in the user's AWS account */
+    hasAwsLab: labKind === 'aws',
+    /** true when the course has practice tasks of either kind */
+    hasTasks: labKind !== 'none',
+    lab: labKind === 'none' ? {} : manifest.lab,
     /** The lab VMs' operating system, image and login */
     os,
     /** The systems the user may choose between in Lab setup; empty when the course has one */
@@ -128,6 +137,9 @@ export const loadCourses = (root = ROOT) => listCourseIds(root).map((id) => load
 
 /** The courses that have lab machines. Everything about ssh, VMs and task scripts is for these only. */
 export const loadLabCourses = (root = ROOT) => loadCourses(root).filter((c) => c.hasLab);
+
+/** The courses whose tasks run in the user's AWS account. */
+export const loadAwsCourses = (root = ROOT) => loadCourses(root).filter((c) => c.hasAwsLab);
 
 /** The course named on the command line or in COURSE, or every course when neither is set. */
 export function coursesFromArgs(argv = process.argv.slice(2), root = ROOT) {

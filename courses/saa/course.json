@@ -10,7 +10,8 @@
     "tasksRange": "65",
     "itemsLabel": "multiple-choice and multiple-response questions"
   },
-  "lab": false,
+  "lab": { "kind": "aws" },
+  "cli": { "code": "SAA" },
   "userBuildsCluster": false,
   "docs": {
     "offline": true,
@@ -18,6 +19,7 @@
     "allowed": ["^https://docs\\.aws\\.amazon\\.com/", "^https://aws\\.amazon\\.com/"]
   },
   "guides": [
+    { "id": "lab-setup", "label": "AWS lab setup" },
     { "id": "how-to-study", "label": "How to study" },
     { "id": "question-technique", "label": "Question technique" },
     { "id": "exam-day", "label": "Exam day" }

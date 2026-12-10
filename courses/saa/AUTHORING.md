@@ -1,6 +1,6 @@
 # Writing content for SAA Trainer
 
-The course has no lab yet: it teaches with lessons, speed cards, practice questions and a mock exam made of questions. Hands-on tasks against a real AWS account are planned and are not part of this folder yet.
+The course teaches with lessons, speed cards, practice questions and a mock exam made of questions. Optional lab tasks run in the learner's own AWS account (see *Lab tasks in AWS* below).
 
 | What | Where | Format |
 |---|---|---|
@@ -9,6 +9,7 @@ The course has no lab yet: it teaches with lessons, speed cards, practice questi
 | Practice questions | `courses/saa/questions/<competency-id>.yaml` | YAML list |
 | Mock exam | `courses/saa/exams/exam-a.yaml` | YAML, the questions are inside the file |
 | Guides | `courses/saa/guide/<id>.md` | Markdown with frontmatter |
+| Lab tasks | `courses/saa/lab/tasks/<id>/task.md` and `task.mjs` | Markdown with frontmatter, and a JavaScript module |
 
 Domains and competencies are in `course.json`. Every lesson, card and question names one competency.
 
@@ -107,6 +108,19 @@ questions:
 ## Style
 
 Plain, direct English. Sentence-case headings. No em dashes. No filler. Spell a service's full name on first use in a lesson (Amazon Simple Queue Service (Amazon SQS)), then the short name.
+
+## Lab tasks in AWS
+
+A task builds something small in the learner's own AWS account and checks it through the AWS API. The learner pays for what it builds, so:
+
+- **Cost first.** Prefer resources that cost nothing while they exist (IAM, security groups, VPCs without gateways, empty buckets and tables, queues, topics, Auto Scaling groups at 0 instances). Anything billed by the hour (NAT gateways, interface endpoints, load balancers, running instances, databases) needs a strong reason. The `cost:` line of the frontmatter says, in plain words, what the task costs and what would make it cost more. The app shows it before setup.
+- **Names.** Every resource a task creates, or asks the learner to create, starts with `examprep-`; buckets are `lab.bucket(suffix)` (`examprep-<account>-<region>-<suffix>`). The complete cleanup in `scripts/aws-lab-cleanup.mjs` deletes by these names; a kind of resource it has no sweeper for yet needs one.
+- **Setup starts over.** Running `setup` again puts the task back to its starting point, whatever the learner did. `reset` deletes everything, the learner's work included, and does not fail when nothing is there.
+- **Never touch what is not ours.** A setting that exists once per account or Region (like Bedrock invocation logging) is only changed when it is unset or was made by a task; otherwise `setup` stops and says why.
+- **Checks** are one function per line of `## Checks`, in order. They pass by returning and fail through `lab.fail(found, expected)`, `lab.expect(actual, expected, what)` or `lab.ok(cond, found, expected)`. Judge permissions with `lab.policyDecision` on the policies (`lab.rolePolicies(role)`), not by comparing JSON, so every correct policy passes.
+- Task text may use `{{account}}` and `{{region}}`; the app fills them in. The solution gives both console steps and CLI commands, and says why it works.
+
+Add the model solution to `tests/aws-solutions.mjs` and run `npm run test:aws -- <task>` against moto (see the README). A check moto cannot answer goes into `EMULATOR_GAPS` with the reason; a task moto cannot run at all goes into `SKIP`.
 
 ## Checks
 

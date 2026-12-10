@@ -55,14 +55,23 @@ export const hasCourse = resolved !== null;
 
 const manifest: CourseManifest = resolved ?? courses[0];
 
-/** False for a course of lessons, cards and questions only: no lab machines, no tasks, no terminal. */
-export const hasLab = manifest.lab !== false;
+/** 'none': lessons, cards and questions only. 'vm': lab machines over ssh. 'aws': the user's AWS account. */
+export const labKind: 'none' | 'vm' | 'aws' =
+  manifest.lab === false ? 'none' : (manifest.lab as { kind?: string }).kind === 'aws' ? 'aws' : 'vm';
+/** True when the course has lab machines: cp1, the terminal, VM power and snapshots. */
+export const hasLab = labKind === 'vm';
+/** True when the course's tasks run in the user's AWS account. */
+export const hasAwsLab = labKind === 'aws';
+/** True when the course has practice tasks of either kind. */
+export const hasTasks = labKind !== 'none';
+
+const noVms = { ipCp1: '', ipW1: '', ipW2: '', idTemplate: '', idCp1: '', idW1: '', idW2: '' };
 
 /** The active course. Only meaningful when hasCourse is true. */
 export const course: ActiveCourse = {
   ...manifest,
-  cli: manifest.cli ?? { cmd: '', code: '', remoteLabDir: '', examTaskPrefix: '', sshKeys: [] },
-  lab: manifest.lab || { ipCp1: '', ipW1: '', ipW2: '', idTemplate: '', idCp1: '', idW1: '', idW2: '' },
+  cli: { cmd: '', code: '', remoteLabDir: '', examTaskPrefix: '', sshKeys: [], ...manifest.cli },
+  lab: hasLab ? (manifest.lab as ActiveCourse['lab']) : noVms,
   clusterGuide: manifest.clusterGuide ?? '',
 };
 

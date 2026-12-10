@@ -1,4 +1,5 @@
-import { examItems, hasLab, labNoun } from '../course';
+import { examItems, hasAwsLab, hasLab, labNoun } from '../course';
+import { AwsLiveBanner } from './AwsLabSetup';
 import { Link } from 'react-router-dom';
 import { EXAM, EXAM_DOMAINS } from '../content/curriculum';
 import { cards, exams, lessons, questions, tasks } from '../content';
@@ -20,7 +21,8 @@ export function Dashboard() {
 
   // Next tasks: open tasks from the domain where the most exam points are still missing.
   const gap = [...domains].sort((a, b) => b.d.weight * (1 - b.r.readiness) - a.d.weight * (1 - a.r.readiness));
-  const nextTasks = gap
+  // AWS lab tasks are optional and cost money, so they are not pushed here.
+  const nextTasks = (hasAwsLab ? [] : gap)
     .flatMap(({ d }) => tasks.filter((t) => t.domain === d.id && taskStatus(p.tasks[t.id]) !== 'passed'))
     .slice(0, 5);
 
@@ -47,6 +49,8 @@ export function Dashboard() {
         title="Dashboard"
         sub={`The exam: ${EXAM.tasksRange} ${examItems}, ${EXAM.minutes} minutes, ${EXAM.passMark}% to pass.`}
       />
+
+      {hasAwsLab && <AwsLiveBanner />}
 
       {!p.settings.examDate && (
         <div className="notice">
@@ -82,10 +86,10 @@ export function Dashboard() {
               {domains.map(({ d, r }) => (
                 <tr key={d.id}>
                   <td>
-                    <Link to={r.tasksTotal > 0 || !r.questionsTotal ? `/tasks?domain=${d.id}` : `/questions?topic=${d.id}`}>{d.short}</Link>
+                    <Link to={!hasAwsLab && (r.tasksTotal > 0 || !r.questionsTotal) ? `/tasks?domain=${d.id}` : `/questions?topic=${d.id}`}>{d.short}</Link>
                     <div className="muted small">
                       {d.weight}% of exam
-                      {(r.tasksTotal > 0 || !r.questionsTotal) && ` · ${r.tasksPassed}/${r.tasksTotal} tasks`}
+                      {!hasAwsLab && (r.tasksTotal > 0 || !r.questionsTotal) && ` · ${r.tasksPassed}/${r.tasksTotal} tasks`}
                       {r.questionsTotal > 0 && ` · ${r.questionsRight}/${r.questionsTotal} questions`} · {r.lessonsDone}/
                       {r.lessonsTotal} lessons
                     </div>

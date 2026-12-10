@@ -74,9 +74,45 @@ export const defaultLabSetup = (): LabSetupConfig => ({
   ...(course.lab.os?.variants?.length ? { os: course.lab.os.variants[0].key, osImage: '' } : {}),
 });
 
+/**
+ * AWS lab settings. No keys: the AWS CLI on this PC holds the credentials of the profile, and
+ * the app only names the profile. `account` is the account the user confirmed; every lab action
+ * is refused when the profile reaches another one.
+ */
+export interface AwsLabSettings {
+  profile: string;
+  region: string;
+  account: string;
+  /** ISO time the user accepted that the lab costs money in their account; '' until then */
+  costsAccepted: string;
+  budgetEmail: string;
+  budgetLimit: string;
+  /** Every Region the lab has used, so the complete cleanup looks in all of them */
+  regions: string[];
+}
+
+export const defaultAwsLab = (): AwsLabSettings => ({
+  profile: '',
+  region: 'us-east-1',
+  account: '',
+  costsAccepted: '',
+  budgetEmail: '',
+  budgetLimit: '10',
+  regions: [],
+});
+
+/** A task whose setup ran and whose reset has not: its resources are probably still in the account. */
+export interface AwsLiveTask {
+  /** ISO time of the setup */
+  at: string;
+  region: string;
+}
+
 export interface Progress {
   version: 1;
-  settings: { examDate: string; startDate: string; labHost: string; labSetup: LabSetupConfig };
+  settings: { examDate: string; startDate: string; labHost: string; labSetup: LabSetupConfig; aws: AwsLabSettings };
+  /** AWS labs: tasks with resources in the account, by task id */
+  awsLive: Record<string, AwsLiveTask>;
   lessons: Record<string, string>;
   tasks: Record<string, TaskAttempt[]>;
   cards: Record<string, CardState>;
@@ -98,7 +134,8 @@ export const todayISO = (d = new Date()) => {
 function empty(): Progress {
   return {
     version: 1,
-    settings: { examDate: '', startDate: todayISO(), labHost: '', labSetup: defaultLabSetup() },
+    settings: { examDate: '', startDate: todayISO(), labHost: '', labSetup: defaultLabSetup(), aws: defaultAwsLab() },
+    awsLive: {},
     lessons: {},
     tasks: {},
     cards: {},
@@ -111,7 +148,7 @@ function empty(): Progress {
 
 function mergeSettings(saved: Partial<Progress['settings']> | undefined): Progress['settings'] {
   const base = empty().settings;
-  return { ...base, ...saved, labSetup: { ...base.labSetup, ...saved?.labSetup } };
+  return { ...base, ...saved, labSetup: { ...base.labSetup, ...saved?.labSetup }, aws: { ...base.aws, ...saved?.aws } };
 }
 
 function load(): Progress {

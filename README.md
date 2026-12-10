@@ -12,12 +12,14 @@ A study app for certification exams that runs on your own PC. For hands-on exams
 | CKAD Trainer | Certified Kubernetes Application Developer | 28 | 78 | 2 | 204 | yes |
 | RHCSA Trainer | Red Hat Certified System Administrator (EX200, RHEL 10) | 20 | 42 | 1 | 157 | not yet |
 | RHCE Trainer | Red Hat Certified Engineer in Ansible (EX294) | 13 | 32 | 1 | 103 | not yet |
-| SAA Trainer | AWS Certified Solutions Architect - Associate (SAA-C03) | 20 | 200 questions | 1 | 180 | no lab: the exam is questions |
-| AIF Trainer | AWS Certified AI Practitioner (AIF-C01) | 16 | 160 questions | 1 | 144 | no lab: the exam is questions |
+| SAA Trainer | AWS Certified Solutions Architect - Associate (SAA-C03) | 20 | 200 questions, 10 optional AWS tasks | 1 | 180 | the tasks: in your own AWS account |
+| AIF Trainer | AWS Certified AI Practitioner (AIF-C01) | 16 | 160 questions, 4 optional AWS tasks | 1 | 144 | the tasks: in your own AWS account |
 
 The two Kubernetes courses share one three-node cluster on Ubuntu 24.04. The two Red Hat courses share three machines running AlmaLinux 10, Rocky Linux 10 or Red Hat Enterprise Linux 10. **The Red Hat courses were written from documentation and have not been run on real machines yet**: expect to fix things the first time.
 
-SAA Trainer needs no machines. SAA-C03 is 65 multiple-choice and multiple-response questions, so the course practises with questions instead of tasks, and its mock exam is 65 questions in 130 minutes, answered and scored in the app. Its lessons and questions were written from the AWS exam guide and documentation and have not been reviewed by a second person: when one disagrees with the AWS documentation, the documentation is right. Hands-on tasks against a real AWS account are planned.
+SAA Trainer needs no machines. SAA-C03 is 65 multiple-choice and multiple-response questions, so the course practises with questions instead of tasks, and its mock exam is 65 questions in 130 minutes, answered and scored in the app. Its lessons and questions were written from the AWS exam guide and documentation and have not been reviewed by a second person: when one disagrees with the AWS documentation, the documentation is right. 
+
+Both AWS courses also have **optional lab tasks that run in your own AWS account**: setup creates a starting point, you build the solution in the console or with the CLI, and the check reads what you built through the AWS API. **The resources cost money while they exist, and AWS bills your account for them.** Each task says what it builds and what that costs; most cost nothing or a few cents. The app runs your own AWS CLI v2 with the profile you choose and never sees your keys. Before every action it checks that the profile reaches the account you confirmed. Everything the tasks make is named `examprep-...`. **AWS lab setup** (under Guides) walks through the cost warning, the profile and account, and a budget alert by e-mail. It also lists the tasks you set up and did not reset, and has a **complete cleanup** that deletes everything any task made, in every Region you used, and then scans the account again. The tasks were tested against an AWS emulator (moto), not against a real account; the guardrail task was tested against neither. Readiness counts only the questions, so you can pass without them.
 
 AIF Trainer works the same way. AIF-C01 is a foundational exam of 65 questions in 90 minutes on AI, machine learning and generative AI concepts and the AWS services for them, so it has no lab either. It follows version 1.2 of the exam guide, which covers agents, the Model Context Protocol and Amazon Bedrock AgentCore. Like SAA's, its content has not been reviewed by a second person, and services in this area change quickly: when the course and the AWS documentation disagree, the documentation is right.
 
@@ -133,6 +135,7 @@ Grading happens on the lab, not in the browser. Each task has a `setup.sh`, a `c
 | CKA and CKAD courses | Run on a real cluster. |
 | RHCSA and RHCE courses | Written from documentation; never run on real machines. Tasks whose author was unsure of a command say so in their solution. |
 | SAA and AIF courses | Written from the AWS exam guides and documentation. The questions are original and have had no second review; no one has compared them with a real exam. |
+| SAA and AIF lab tasks | Run end to end (setup, check, solution, check, reset, complete cleanup) against the moto AWS emulator by `npm run test:aws`. Never run against a real AWS account. The guardrail task cannot run on moto. |
 | Proxmox VE | Run against a real host, with the Kubernetes courses. |
 | Hyper-V, vCenter, ESXi, own machines | Written from the vendors' documentation and checked by tests of the commands they generate. Never run against the real thing. |
 
@@ -256,6 +259,10 @@ An exam that is all questions needs no machines. Such a course has `"lab": false
 
 The app then leaves out Tasks, Lab setup, the terminal and the lab power control, shows Questions in the sidebar, and counts readiness from the questions answered right at the last try. A course with a lab may have `questions/` as well: they count next to its tasks.
 
+### A course with AWS lab tasks
+
+A question course can add optional tasks that run in the user's own AWS account: `"lab": { "kind": "aws" }` and `"cli": { "code": "SAA" }` in `course.json`, a `lab-setup` guide, and tasks under `lab/tasks/<id>/` with a `task.md` (with `host: aws` and a `cost:` line) and a `task.mjs` instead of shell scripts. `task.mjs` exports `setup(lab)`, `reset(lab)` and `checks`, one function per line of `## Checks`. The `lab` object runs the AWS CLI (`lab.call`, `lab.find`, `lab.gone`), fails checks with what it found and expected (`lab.fail`, `lab.expect`, `lab.ok`), and has helpers for buckets, roles, VPCs, IAM policy evaluation and Lambda code (`scripts/aws-lab.mjs`, `scripts/aws-lab-helpers.mjs`). Every name a task makes starts with `examprep-`, which is how the complete cleanup (`scripts/aws-lab-cleanup.mjs`) finds it; a task that makes a kind of resource the cleanup does not know yet needs a sweeper there. Task text may use `{{account}}` and `{{region}}`. AWS lab tasks do not count toward readiness.
+
 ## Checks
 
 ```powershell
@@ -275,6 +282,8 @@ npm test
 `validate` checks every lesson, task, card, question and exam for structural mistakes (matching ids, check counts, valid YAML, allowed doc links, exam points per domain, the shape of every question), every `course.json`, and that courses do not clash. `npm run review` goes further: check wording against `task.md` word for word, namespaces and paths staying inside their own task, cleanup in `reset.sh`, names of another course, and a table of lessons, tasks and cards per competency. It only reports.
 
 `npm test` runs every test for every course, and one test that fails if anything under `src/`, `scripts/`, `lab/` or `tests/` names a course. On Windows, run it from Git Bash: in PowerShell the bash-based tests skip themselves.
+
+`npm run test:aws` runs every AWS lab task (setup, a failing check, the model solution from `tests/aws-solutions.mjs`, a passing check, a second setup, reset) and then the complete cleanup against an AWS emulator, never a real account: it refuses to start without `AWS_ENDPOINT_URL`. Start moto first (`pip install "moto[server]"`, then `MOTO_IAM_LOAD_MANAGED_POLICIES=true moto_server -p 5055`) and set `AWS_ENDPOINT_URL=http://127.0.0.1:5055`, `AWS_ACCESS_KEY_ID=test` and `AWS_SECRET_ACCESS_KEY=test`. It needs the AWS CLI v2 and takes about 15 minutes; `npm run test:aws -- sec-iam-01` runs one task.
 
 `npm run test:checks` runs every `check.sh` with and without details against stand-in commands, to prove that asking for details never changes a result. It needs Git Bash (found on its own on Windows; set `LAB_BASH` if it lives elsewhere) and takes several minutes; `npm run test:checks -- cka ok` runs one course in one mode. `LAB_SHARDS` sets how many tasks run side by side.
 

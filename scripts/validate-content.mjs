@@ -3,6 +3,7 @@
 //   npm run validate -- <course>   one course
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parse, parseAllDocuments } from 'yaml';
 import { coursesFromArgs, loadCourses, renderCoreLab, ROOT } from './courses.mjs';
 import { checkQuestion, examQuestionSpread } from './question-rules.mjs';
@@ -24,7 +25,34 @@ function shellFiles(dir, skip = []) {
   return out;
 }
 
-function validateCourse(course) {
+/**
+ * An AWS lab task: task.mjs instead of shell scripts, one check function per "## Checks" line,
+ * a cost line, and names that the complete cleanup can find.
+ */
+async function validateAwsTask(course, id, dir, data, checks, where, { err, noCRLF }) {
+  const errs = [];
+  if (typeof data.cost !== 'string' || data.cost.trim().length < 10) errs.push('needs a "cost:" line saying what the task costs while it exists');
+  for (const f of readdirSync(dir)) if (f.endsWith('.sh')) errs.push(`${f}: an AWS lab task has task.mjs, not shell scripts`);
+  const file = join(dir, 'task.mjs');
+  if (!existsSync(file)) errs.push('missing task.mjs');
+  else {
+    noCRLF(file, `${where}/task.mjs`);
+    const text = read(file);
+    try {
+      const mod = await import(pathToFileURL(file).href);
+      for (const fn of ['setup', 'reset']) if (typeof mod[fn] !== 'function') errs.push(`task.mjs does not export ${fn}()`);
+      if (!Array.isArray(mod.checks) || mod.checks.some((c) => typeof c !== 'function')) errs.push('task.mjs must export checks, a list of functions');
+      else if (mod.checks.length !== checks.length) errs.push(`task.mjs has ${mod.checks.length} checks but task.md lists ${checks.length}`);
+    } catch (e) {
+      errs.push(`task.mjs does not load: ${e.message.split('\n')[0]}`);
+    }
+    // Names the user is told to create must be found by the complete cleanup.
+    for (const m of text.matchAll(/lab\.name\(['"]([^'"]+)['"]\)/g)) if (!/^[a-z0-9-]+$/.test(m[1])) errs.push(`lab.name("${m[1]}"): use lower-case letters, digits and -`);
+  }
+  for (const e of errs) err(where, e);
+}
+
+async function validateCourse(course) {
 const errors = [];
 const warnings = [];
 const err = (where, msg) => errors.push(`${where}: ${msg}`);
@@ -128,8 +156,8 @@ for (const f of readdirSync(guideDir).filter((f) => f.endsWith('.md'))) {
 // ---- Tasks ----
 const taskDir = course.tasksDir;
 const tasks = new Map();
-if (!course.hasLab && existsSync(taskDir)) err('lab/tasks', 'a course with "lab": false cannot have tasks');
-for (const id of (course.hasLab ? readdirSync(taskDir) : []).filter((d) => statSync(join(taskDir, d)).isDirectory())) {
+if (!course.hasTasks && existsSync(taskDir)) err('lab/tasks', 'a course with "lab": false cannot have tasks');
+for (const id of (course.hasTasks && existsSync(taskDir) ? readdirSync(taskDir) : []).filter((d) => statSync(join(taskDir, d)).isDirectory())) {
   const where = `tasks/${id}`;
   const dir = join(taskDir, id);
   const md = join(dir, 'task.md');
@@ -141,7 +169,7 @@ for (const id of (course.hasLab ? readdirSync(taskDir) : []).filter((d) => statS
   if (data.id !== id) err(where, `id "${data.id}" does not match the folder name`);
   if (!competencyDomain.has(data.competency)) err(where, `unknown competency "${data.competency}"`);
   else if (competencyDomain.get(data.competency) !== data.domain) err(where, `domain "${data.domain}" does not own competency "${data.competency}"`);
-  if (!['cp1', 'w1', 'w2'].includes(data.host)) err(where, `bad host "${data.host}"`);
+  if (!(course.hasAwsLab ? ['aws'] : ['cp1', 'w1', 'w2']).includes(data.host)) err(where, `bad host "${data.host}"`);
   if (!['build', 'troubleshoot'].includes(data.kind)) err(where, `bad kind "${data.kind}"`);
   if (![1, 2, 3].includes(data.difficulty)) err(where, `bad difficulty "${data.difficulty}"`);
   if (!(data.minutes >= 3 && data.minutes <= 40)) err(where, `bad minutes "${data.minutes}"`);
@@ -153,6 +181,11 @@ for (const id of (course.hasLab ? readdirSync(taskDir) : []).filter((d) => statS
   const checks = (secs.checks ?? '').split(/\r?\n/).filter((l) => /^\s*[-*] /.test(l));
   checkMarkdown(body, where);
 
+  if (course.hasAwsLab) {
+    await validateAwsTask(course, id, dir, data, checks, where, { err, noCRLF });
+    tasks.set(id, data);
+    continue;
+  }
   for (const s of ['setup.sh', 'check.sh', 'reset.sh']) {
     const p = join(dir, s);
     if (!existsSync(p)) {
@@ -255,7 +288,7 @@ for (const f of examFiles) {
     continue;
   }
   if (!course.hasLab) {
-    err(where, 'a course with "lab": false needs an exam made of questions');
+    err(where, 'a course without lab machines needs an exam made of questions');
     continue;
   }
   const letter = String(exam.id).replace('exam-', '');
@@ -276,7 +309,8 @@ for (const f of examFiles) {
 }
 
 // ---- Lab tooling ----
-if (!course.hasLab && course.cli) err('course.json', 'a course with "lab": false has no "cli"');
+if (course.labKind === 'none' && course.cli) err('course.json', 'a course with "lab": false has no "cli"');
+if (course.hasAwsLab && !/^[A-Z][A-Z0-9]*$/.test(course.code ?? '')) err('course.json', `an AWS lab needs cli.code, upper-case letters and digits (got "${course.code}")`);
 if (course.hasLab) {
 for (const f of shellFiles(course.labDir, ['tasks'])) noCRLF(join(course.labDir, f), `lab/${f}`);
 try {
@@ -319,7 +353,7 @@ const per = {};
 for (const [, t] of practice) per[t.domain] = (per[t.domain] ?? 0) + 1;
 console.log(`${course.name} (courses/${course.id})`);
 console.log(`Lessons: ${lessonIds.size}   Practice tasks: ${practice.length}   Exam tasks: ${tasks.size - practice.length}   Cards: ${cardIds.size}   Exams: ${examFiles.length}`);
-if (course.hasLab) console.log('Practice tasks by domain:', JSON.stringify(per));
+if (course.hasTasks) console.log('Practice tasks by domain:', JSON.stringify(per));
 if (questions.size) {
   const perQ = {};
   for (const q of practiceQuestions) perQ[competencyDomain.get(q?.competency)] = (perQ[competencyDomain.get(q?.competency)] ?? 0) + 1;
@@ -374,7 +408,7 @@ for (const f of ['lab/trainer', 'lab/lib.sh', 'lab/install.sh', 'lab/proxmox/cre
 const selected = coursesFromArgs();
 const results = new Map();
 for (const course of selected) {
-  const r = validateCourse(course);
+  const r = await validateCourse(course);
   results.set(course.id, r);
   failed += r.errors;
 }
