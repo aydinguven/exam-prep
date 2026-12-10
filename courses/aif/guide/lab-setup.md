@@ -22,7 +22,7 @@ What a cleanup cannot do: it cannot undo charges that a resource already ran up 
 - **An AWS account you may use for practice.** Best is a separate account for learning only, for example a member account in your own AWS Organizations organization. **Never use an account of your employer or a production account.** The tasks create and delete IAM roles, Amazon Bedrock settings and other resources; they only touch resources whose names start with `examprep-`, but a mistake in a practice account costs nothing important.
 - **Permissions to create what the tasks build**, including IAM roles. An administrator in a practice account has them. Do not use the root user: sign in as an IAM Identity Center user or an IAM user.
 - **AWS CLI version 2** on this PC, with a profile that signs in to that account. The app runs the `aws` command with the profile you choose; it never sees or stores your keys.
-- **The app running from its source** (`npm run dev`, see the README). The packaged Windows build only serves the pages and cannot run lab tasks.
+- **The app running with its lab server**: `npm start` from the source, `npm run serve` after a build, or the Windows package (see the README). A copy of the app served as plain web pages cannot run lab tasks.
 
 ## How a task runs
 

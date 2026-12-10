@@ -53,8 +53,8 @@ export function AwsLabSetup() {
       <section className="card">
         <h2>AWS lab</h2>
         <p className="muted">
-          The AWS lab runs through the dev server. Start the app with <code>npm start</code> (see INSTALL.md) to set it up
-          from this page. The built version of the app cannot reach AWS.
+          The AWS lab runs through the app's local server, and this copy of the app has none. Start it with{' '}
+          <code>npm start</code> (see INSTALL.md), <code>npm run serve</code> after a build, or the Windows package.
         </p>
       </section>
     );

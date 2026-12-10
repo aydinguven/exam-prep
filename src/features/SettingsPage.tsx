@@ -81,8 +81,8 @@ function LabConnection() {
         </>
       ) : (
         <p className="muted small">
-          Direct SSH actions are active when running the local dev server (<code>npm run dev</code>). In static
-          builds, copy commands from each task page as usual.
+          Direct SSH actions need the app's local server (<code>npm start</code>, <code>npm run serve</code> or the
+          Windows package). Without it, copy commands from each task page as usual.
         </p>
       )}
     </section>

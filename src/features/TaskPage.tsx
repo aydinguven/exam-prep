@@ -577,7 +577,8 @@ function AwsSetupNote({ task, configured, available, live }: { task: Task; confi
       {live && <p className="small">Set up {live} ago and not reset yet: setting up again starts the task over.</p>}
       {!available && (
         <p className="muted">
-          The AWS lab needs the dev server: start the app with <code>npm start</code>.
+          The AWS lab needs the app's local server: start the app with <code>npm start</code>, <code>npm run serve</code> or
+          the Windows package.
         </p>
       )}
       {available && !configured && (

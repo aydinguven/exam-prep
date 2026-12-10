@@ -106,6 +106,10 @@ npm start
 
 Open http://localhost:5173, pick a course, and follow **Lab setup** in the sidebar to create the practice machines.
 
+### Built version and Windows package
+
+`npm run build` followed by `npm run serve` runs the built app on the same address, with the same lab server as `npm start` (lab machines, terminal and AWS lab tasks), without Vite. The Windows package is that build with its own `node.exe`: unzip it, double-click **Start Exam Prep.cmd**, and nothing else needs installing for the questions, lessons and mock exams. Labs still need what they always need on this PC: the OpenSSH client and an ssh key for lab machines (and Windows started elevated for Hyper-V, with **Start Exam Prep as administrator.cmd**), or the AWS CLI v2 for AWS lab tasks. The server only answers requests addressed to `127.0.0.1` or `localhost`.
+
 **New here? [INSTALL.md](INSTALL.md) is the step-by-step guide**, from installing Node.js to your first task, with a troubleshooting table.
 
 `npm run check-setup` tells you what this PC is missing (Node.js version, ssh, an ssh key, the tools some lab platforms need) and changes nothing.
