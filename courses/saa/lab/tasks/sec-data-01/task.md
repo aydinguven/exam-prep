@@ -19,7 +19,7 @@ docs:
 
 ## Task
 
-The bucket `examprep-{{account}}-{{region}}-customer-files` will hold scanned contracts. Setup created it with weaker settings than the security team asks for.
+The bucket `examprep-{{account}}-{{region}}-customer-files` will hold scanned contracts. Setup created it with weaker settings than the security team asks for. Change the bucket so that:
 
 1. All four **Block Public Access** settings of the bucket are on.
 2. **Versioning** is enabled, so an overwritten or deleted contract can be recovered.

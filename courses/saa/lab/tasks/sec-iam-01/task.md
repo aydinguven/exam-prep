@@ -17,7 +17,7 @@ docs:
 
 ## Task
 
-A reporting server on EC2 must read the files in the bucket `examprep-{{account}}-{{region}}-reports`, and nothing else. Setup created that bucket and the role `examprep-reports-reader`. A colleague started the role but gave it the wrong trust policy and no permissions.
+A reporting server on EC2 must read the files in the bucket `examprep-{{account}}-{{region}}-reports`, and nothing else. Setup created that bucket and the role `examprep-reports-reader`. A colleague started the role but gave it the wrong trust policy and no permissions. Fix it so that:
 
 1. Only **EC2** can assume `examprep-reports-reader`; no other service can.
 2. The role can **list** the bucket and **read** (get) its objects.

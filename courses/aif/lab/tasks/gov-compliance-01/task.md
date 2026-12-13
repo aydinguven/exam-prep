@@ -17,7 +17,7 @@ docs:
 
 ## Task
 
-An auditor asks who called which AWS API, including the Amazon Bedrock and SageMaker AI APIs, and wants proof that the records were not changed afterwards. Setup created the bucket `examprep-{{account}}-{{region}}-trail`, with the bucket policy CloudTrail needs for a trail named `examprep-trail`.
+An auditor asks who called which AWS API, including the Amazon Bedrock and SageMaker AI APIs, and wants proof that the records were not changed afterwards. Setup created the bucket `examprep-{{account}}-{{region}}-trail`, with the bucket policy CloudTrail needs for a trail named `examprep-trail`. Create the trail so that:
 
 1. The trail **`examprep-trail`** delivers its log files to that bucket.
 2. It records events from **all Regions**.

@@ -17,7 +17,7 @@ docs:
 
 ## Task
 
-The function `examprep-jobs-worker` (Python, timeout 30 seconds) must process the messages of the queue `examprep-jobs`. Setup created both, and the function's execution role `examprep-jobs-worker`, which so far may only write logs.
+The function `examprep-jobs-worker` (Python, timeout 30 seconds) must process the messages of the queue `examprep-jobs`. Setup created both, and the function's execution role `examprep-jobs-worker`, which so far may only write logs. Connect them so that:
 
 1. The queue **triggers** the function with a **batch size of 10**, and the trigger is enabled.
 2. The function's role may **receive and delete** messages of `examprep-jobs` and **read its attributes**, which the trigger needs.

@@ -17,7 +17,7 @@ docs:
 
 ## Task
 
-An order service reads from the SQS queue `examprep-orders`. Some messages make the consumer crash, so they come back again and again and block the workers. Setup created that queue and a second one, `examprep-orders-dlq`, both with default settings, in your lab Region.
+An order service reads from the SQS queue `examprep-orders`. Some messages make the consumer crash, so they come back again and again and block the workers. Setup created that queue and a second one, `examprep-orders-dlq`, both with default settings, in your lab Region. Configure the queues so that:
 
 1. `examprep-orders-dlq` keeps messages for **14 days**, so there is time to look at failures.
 2. `examprep-orders` has a **visibility timeout of 120 seconds**: processing an order can take up to a minute and a half.

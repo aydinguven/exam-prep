@@ -17,7 +17,7 @@ docs:
 
 ## Task
 
-Every new order is published to the SNS topic `examprep-order-events`. The billing service and the shipping service each need their own copy, and each must be able to fall behind without losing messages. Setup created the topic and the queues `examprep-billing` and `examprep-shipping`.
+Every new order is published to the SNS topic `examprep-order-events`. The billing service and the shipping service each need their own copy, and each must be able to fall behind without losing messages. Setup created the topic and the queues `examprep-billing` and `examprep-shipping`. Connect them so that:
 
 1. `examprep-billing` is **subscribed** to the topic, with **raw message delivery**, so it receives the order JSON itself instead of an SNS envelope.
 2. `examprep-shipping` is subscribed the same way.

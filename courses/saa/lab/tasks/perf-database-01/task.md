@@ -19,7 +19,7 @@ docs:
 
 ## Task
 
-The table `examprep-sessions` stores web sessions. Traffic is spiky and hard to predict, sessions are worthless after they expire, and last month somebody deleted the table by mistake. Setup created the table with provisioned capacity and nothing else.
+The table `examprep-sessions` stores web sessions. Traffic is spiky and hard to predict, sessions are worthless after they expire, and last month somebody deleted the table by mistake. Setup created the table with provisioned capacity and nothing else. Change the table so that:
 
 1. The table uses **on-demand** capacity, so it follows the spikes without capacity planning.
 2. **Point-in-time recovery** is on.

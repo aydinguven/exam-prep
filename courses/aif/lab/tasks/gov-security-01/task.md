@@ -15,7 +15,7 @@ docs:
 
 ## Task
 
-Your compliance team wants a record of every prompt and every answer of the foundation models used in this account, in Amazon S3. Setup created the bucket `examprep-{{account}}-{{region}}-bedrock-logs`.
+Your compliance team wants a record of every prompt and every answer of the foundation models used in this account, in Amazon S3. Setup created the bucket `examprep-{{account}}-{{region}}-bedrock-logs`. Set up the logging so that:
 
 1. The **bucket policy** lets the Amazon Bedrock service write log objects under the prefix `invocations/`, and **only on behalf of this account** (so another account's Bedrock cannot write to your bucket).
 2. **Model invocation logging** in your lab Region delivers to that bucket with the key prefix **`invocations`**.

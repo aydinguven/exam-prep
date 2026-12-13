@@ -17,7 +17,7 @@ docs:
 
 ## Task
 
-Batch jobs in the private subnets of the VPC `examprep-private` copy terabytes to and from S3 every night. Today that traffic would go through a NAT gateway, which charges for every gigabyte. Setup created the VPC with two private subnets that share the route table `examprep-private-rt`.
+Batch jobs in the private subnets of the VPC `examprep-private` copy terabytes to and from S3 every night. Today that traffic would go through a NAT gateway, which charges for every gigabyte. Setup created the VPC with two private subnets that share the route table `examprep-private-rt`. Send their S3 traffic through a gateway endpoint instead, so that:
 
 1. The VPC has a **gateway endpoint for Amazon S3**.
 2. The endpoint is attached to the route table **`examprep-private-rt`**, so the private subnets use it.
