@@ -20,7 +20,8 @@
     "test:checks": "node tests/check-corpus.mjs",
     "test:aws": "node tests/aws-e2e.mjs",
     "preview": "vite preview",
-    "serve": "node scripts/serve-built.mjs"
+    "serve": "node scripts/serve-built.mjs",
+    "package:win": "npm run build && node scripts/package-windows.mjs"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",
