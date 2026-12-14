@@ -30,7 +30,7 @@ The table `examprep-sessions` stores web sessions. Traffic is spiky and hard to 
 
 ### Hint
 
-DynamoDB console, the table: capacity mode is under *Additional settings*, *Read/write capacity*; point-in-time recovery and deletion protection under *Backups* and *Additional settings*; TTL under *Additional settings*, *Time to Live*.
+In the DynamoDB console, open the table. Capacity mode is under *Additional settings*, *Read/write capacity*. Point-in-time recovery is under *Backups*, and deletion protection under *Additional settings*. TTL is under *Additional settings*, *Time to Live*.
 
 ### Hint
 
@@ -53,4 +53,4 @@ aws dynamodb update-time-to-live --table-name examprep-sessions --time-to-live-s
 aws dynamodb update-table --table-name examprep-sessions --deletion-protection-enabled
 ```
 
-Why it works: on-demand capacity bills per request and absorbs sudden peaks, which suits spiky or unknown traffic; provisioned capacity with auto scaling is cheaper for steady, predictable load. Point-in-time recovery lets you restore the table to any second of the recovery period into a new table, which covers bad writes and deletes. TTL deletes expired items in the background at no cost, with no write capacity used; the attribute holds an expiry time in Unix epoch seconds. Deletion protection makes `DeleteTable` fail until someone turns it off, a deliberate second step.
+Why it works: on-demand capacity bills per request and handles sudden peaks, which suits spiky or unknown traffic. Provisioned capacity with auto scaling is cheaper for steady, predictable load. Point-in-time recovery lets you restore the table to any second of the recovery period into a new table, which covers bad writes and deletes. TTL deletes expired items in the background at no cost, with no write capacity used; the attribute holds an expiry time in Unix epoch seconds. Deletion protection makes `DeleteTable` fail until someone turns it off, a deliberate second step.

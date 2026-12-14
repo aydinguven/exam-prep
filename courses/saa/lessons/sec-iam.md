@@ -9,7 +9,7 @@ minutes: 18
 
 ## The idea
 
-Every request to AWS is signed by a **principal** and checked against policies before anything happens. AWS Identity and Access Management (IAM) answers two questions: who is calling (authentication) and is this action on this resource allowed (authorization).
+Every request to AWS comes from a **principal**: a user, a role or an AWS service. AWS checks the request against policies before anything happens. AWS Identity and Access Management (IAM) answers two questions: who is calling (authentication), and is this action on this resource allowed (authorization).
 
 The mental model for the exam has three parts:
 
@@ -17,7 +17,7 @@ The mental model for the exam has three parts:
 - **Policies**: JSON documents that allow or deny actions. Nothing is allowed until a policy allows it.
 - **Evaluation**: an explicit deny always wins, then an allow is needed, otherwise the request is denied.
 
-Most IAM questions reduce to one rule: prefer a **role with temporary credentials** over anything that stores a long-lived secret, and grant only the actions and resources the task needs (least privilege).
+Most IAM questions come down to one rule. Prefer a **role with temporary credentials** to anything that stores a long-lived secret. And grant only the actions and resources the task needs (least privilege).
 
 ## Users, groups and roles
 
@@ -47,7 +47,7 @@ How compute gets a role:
 | Permissions boundary | User or role | No | The maximum that identity-based policies can grant to that identity |
 | Service control policy (SCP) | Organization root, OU or account | No | The maximum for every principal in member accounts |
 
-A **permissions boundary** is the usual answer when developers must be able to create roles for their applications but must not be able to give those roles more than a fixed set of permissions. The administrators require (with a condition in the developers' own policy) that every role they create carries the boundary. Effective permissions are the intersection of the identity-based policy and the boundary.
+A **permissions boundary** is the usual answer to this scenario: developers must be able to create roles for their applications, but those roles must never get more than a fixed set of permissions. A condition in the developers' own policy makes every role they create carry the boundary. The role can then do only what both its identity-based policy and the boundary allow (the intersection of the two).
 
 A policy statement the exam expects you to read:
 
@@ -90,7 +90,7 @@ This denies termination to any caller who did not sign in with MFA. Other condit
 
 The **credential report** lists every user with the state of passwords, access keys and MFA.
 
-The **shared responsibility model** decides who must do what. AWS is responsible for security *of* the cloud: facilities, hardware, the hypervisor, and the software of managed services. The customer is responsible for security *in* the cloud: IAM configuration, data, encryption choices, security groups, and the guest operating system on EC2. On Amazon RDS, AWS patches the database engine and the host; on EC2, patching the operating system is yours.
+The **shared responsibility model** decides who must do what. AWS is responsible for security *of* the cloud: facilities, hardware, the hypervisor, and the software of managed services. The customer is responsible for security *in* the cloud: IAM configuration, data, encryption choices, security groups, and the guest operating system on EC2. On Amazon RDS, AWS patches the database engine and the host. On EC2, you patch the operating system.
 
 ## Exam traps
 

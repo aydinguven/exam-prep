@@ -31,7 +31,7 @@ The network controls of the previous lesson decide which packets reach an applic
 
 **Shield Advanced** can protect CloudFront distributions, Amazon Route 53 hosted zones, AWS Global Accelerator standard accelerators, Elastic IP addresses and Elastic Load Balancing load balancers.
 
-**AWS Firewall Manager** does not filter anything itself. It applies WAF rules, Shield Advanced protection, security group policies and AWS Network Firewall policies across all accounts of an organization, and automatically covers new accounts and new resources. It requires AWS Organizations and AWS Config.
+**AWS Firewall Manager** does not filter anything itself. It applies WAF rules, Shield Advanced protection, security group policies and AWS Network Firewall policies across all accounts of an organization. New accounts and new resources are covered automatically. It requires AWS Organizations and AWS Config.
 
 ## Signing users in with Amazon Cognito
 
@@ -75,13 +75,13 @@ None of the detection services blocks anything. To react automatically, send fin
 ## Exam traps
 
 - **AWS WAF on a Network Load Balancer.** Not supported. Put CloudFront or an Application Load Balancer in front, or use Shield and network controls for layer 4.
-- **Shield to stop SQL injection, or WAF to stop a SYN flood.** Shield is for DDoS; WAF reads HTTP requests.
+- **Shield to stop SQL injection, or WAF to stop a SYN flood.** Shield is for DDoS attacks. WAF reads HTTP requests.
 - **Shield Standard needs enabling.** It is always on. Only Shield Advanced is a subscription.
 - **An identity pool to give users a sign-up page.** The directory and the sign-in are the user pool. The identity pool only hands out AWS credentials.
 - **Parameter Store with "automatic rotation".** Rotation is the Secrets Manager feature.
-- **GuardDuty to find vulnerabilities, or Inspector to find attacks in progress.** GuardDuty detects threats from activity; Inspector scans software for weaknesses.
+- **GuardDuty to find vulnerabilities, or Inspector to find attacks in progress.** GuardDuty detects threats from activity. Inspector scans software for weaknesses.
 - **Macie for data in Amazon RDS or Amazon EBS.** Macie examines S3 only.
-- **AWS Config to find who deleted a resource.** Config shows that the configuration changed; the caller identity is in CloudTrail.
+- **AWS Config to find who deleted a resource.** Config shows that the configuration changed. Who made the call is in CloudTrail.
 - **Security Hub or Firewall Manager as the detector or the filter.** Both sit on top of other services.
 
 ## How the exam asks it

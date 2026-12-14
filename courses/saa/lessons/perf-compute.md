@@ -9,7 +9,7 @@ minutes: 14
 
 ## The idea
 
-Match the workload to the resource that limits it. A video encoder is limited by CPU, an in-memory cache by RAM, a NoSQL node by local disk I/O, a simulation by the network between nodes. Pick the instance family, placement and scaling signal for that one limit. Then ask whether you need servers at all: short event-driven work fits AWS Lambda, containers without host management fit AWS Fargate, a queue of long jobs fits AWS Batch.
+Match the workload to the resource that limits it. A video encoder is limited by CPU, an in-memory cache by RAM, a NoSQL node by local disk I/O, a simulation by the network between nodes. Pick the instance family, placement and scaling signal for that one limit. Then ask whether you need servers at all. Short event-driven work fits AWS Lambda. Containers without host management fit AWS Fargate. A queue of long jobs fits AWS Batch.
 
 A design scales well when each part can grow on its own, driven by a metric that follows its load.
 
@@ -46,7 +46,7 @@ A design scales well when each part can grow on its own, driven by a metric that
 | AWS Batch | A containerized job and a job queue | You state vCPU and memory per job; Batch provisions EC2, Spot or Fargate capacity | Many batch jobs of any length, queued and scheduled | Request and response services |
 | Amazon EMR | Spark, Hadoop, Hive or Presto code | Cluster of EC2 instances (or serverless, or on EKS) | Big data processing with open-source frameworks | Simple scheduled scripts |
 
-Lambda sizing has one lever. There is no CPU setting: to give a CPU-bound function more CPU, raise its memory. Because the function finishes sooner, a higher memory setting can cost the same or less. Lambda also has a maximum timeout. The exam has long used 15 minutes; the documentation now lists a higher maximum (30 minutes). Either way, work measured in hours goes to Batch, Fargate, EC2 or AWS Step Functions orchestration.
+Lambda sizing has one setting: memory. There is no CPU setting. To give a CPU-bound function more CPU, raise its memory. Because the function finishes sooner, a higher memory setting can cost the same or less. Lambda also has a maximum timeout. The exam has long used 15 minutes. The documentation now lists a higher maximum (30 minutes). Either way, work measured in hours goes to Batch, Fargate, EC2 or AWS Step Functions orchestration.
 
 ## Scaling signals and decoupling
 

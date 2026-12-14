@@ -9,7 +9,14 @@ minutes: 14
 
 ## The idea
 
-A data pipeline has four stages: **ingest** (stream or batch), **store** (almost always Amazon S3 as the data lake), **transform** (clean, convert to a columnar format, catalog) and **query or visualize**. A scenario names the stage and adds a constraint: how fresh the data must be, how much operational work is acceptable, which tools the team already uses. Getting bulk data into AWS is a separate decision made by arithmetic: data size divided by bandwidth.
+A data pipeline has four stages:
+
+1. **Ingest**: stream or batch.
+2. **Store**: almost always Amazon S3, as the data lake.
+3. **Transform**: clean the data, convert it to a columnar format, and catalog it.
+4. **Query or visualize**.
+
+A scenario names the stage and adds a constraint: how fresh the data must be, how much operational work is acceptable, which tools the team already uses. Getting bulk data into AWS is a separate decision made by arithmetic: data size divided by bandwidth.
 
 ## Streaming ingestion
 
@@ -36,7 +43,7 @@ Firehose can convert JSON records to Apache Parquet or ORC before writing to S3 
 - The Data Catalog is the central metastore. Amazon Athena, Amazon Redshift Spectrum and Amazon EMR all read table definitions from it.
 - **ETL jobs** run on a serverless Apache Spark engine. The classic exam task is converting CSV or JSON to Parquet and partitioning it. Job bookmarks let a scheduled job process only new data.
 
-**Amazon EMR** runs Apache Spark, Hadoop, Hive and similar frameworks on clusters that you size (also on Amazon EKS or as EMR Serverless). Choose it to migrate existing Hadoop or Spark jobs or to control the framework and cluster. For a plain transform with "least operational overhead", Glue wins.
+**Amazon EMR** runs Apache Spark, Hadoop, Hive and similar frameworks on clusters that you size (also on Amazon EKS or as EMR Serverless). Choose it to migrate existing Hadoop or Spark jobs or to control the framework and cluster. For a plain transform with "least operational overhead", Glue is the better choice.
 
 Why Parquet: it is columnar and compressed. A query reads only the columns it needs, so it scans less data and runs faster.
 
@@ -70,7 +77,7 @@ A data lake keeps raw and processed data in S3, described by the Glue Data Catal
 | AWS Direct Connect | A dedicated private link with consistent throughput for recurring transfers. Provisioning takes time, so it does not solve an urgent one-time copy. |
 | AWS Snow Family | Offline transfer on a shipped device when the network is too slow or absent. |
 
-Snow Family today: Snowcone and Snowmobile are retired. Snowball Edge remains (Storage Optimized with 210 TB and Compute Optimized) but is no longer available to new customers, who are pointed to DataSync for online transfer and AWS Data Transfer Terminal for physical transfer. The exam guide still lists the Snow Family.
+Snow Family today: Snowcone and Snowmobile are retired. Snowball Edge remains (Storage Optimized with 210 TB, and Compute Optimized), but new customers can no longer order it. AWS points them to DataSync for online transfer and to AWS Data Transfer Terminal for physical transfer. The exam guide still lists the Snow Family.
 
 The arithmetic: 100 TB over a dedicated 100 Mbps link takes about 93 days, and over 1 Gbps about 9 days, at full utilization. If the stated window is shorter than the network allows, the answer is an offline device. If the network is fast enough, DataSync is less work.
 

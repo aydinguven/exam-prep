@@ -38,7 +38,7 @@
   competency: cost-database
   front: Which two tools move a database from Oracle to Aurora PostgreSQL, and what does each do?
   back: |
-    **AWS SCT** (or DMS Schema Conversion) converts schema and code. **AWS DMS** copies the data and replicates changes until cutover.
+    **AWS SCT** (or DMS Schema Conversion) converts schema and code. **AWS DMS** copies the data and replicates changes until you switch over.
 - id: cost-database-c09
   competency: cost-database
   front: What is still billed while an Amazon Redshift cluster is paused?

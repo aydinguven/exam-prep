@@ -9,7 +9,7 @@ minutes: 14
 
 ## The idea
 
-Network performance depends on how far traffic travels, over which network, and through how many bottlenecks. AWS gives you three levers:
+Network performance depends on how far traffic travels, over which network, and through how many bottlenecks. AWS gives you three ways to improve it:
 
 - Bring the content or the entry point close to the user (edge services, more Regions, Local Zones).
 - Keep traffic on the AWS backbone or a private line and off the public internet.
@@ -28,7 +28,7 @@ Know for each service what it carries (HTTP only, or any TCP and UDP) and what i
 | Failover | Origin group: a primary and a secondary origin, for GET, HEAD and OPTIONS requests | Health checks move traffic to a healthy endpoint or Region, with no dependence on DNS caching |
 | Choose it for | Websites, APIs, video | Games, VoIP, non-HTTP protocols, fixed IP addresses for allow lists, fast Regional failover |
 
-One distribution can have several origins. **Cache behaviours** map path patterns (`/api/*`, `/images/*`) to an origin with its own caching rules, so static files from S3 and dynamic requests from a load balancer share one domain. Private content: a **signed URL** for one file or for clients without cookie support, **signed cookies** for many files without changing the URLs.
+One distribution can have several origins. **Cache behaviours** send each path pattern (`/api/*`, `/images/*`) to an origin, with its own caching rules. This way, static files from S3 and dynamic requests from a load balancer share one domain. For private content, use a **signed URL** for one file or for clients that do not support cookies. Use **signed cookies** for many files, without changing the URLs.
 
 Code at the edge:
 
@@ -40,7 +40,11 @@ Code at the edge:
 
 **S3 Transfer Acceleration** speeds up long-distance **transfers to and from one bucket**: data enters at the nearest edge location and continues over the AWS network. It does not cache and does not replicate. Combine it with multipart upload.
 
-**Placement.** To move the compute itself: a Region close to the users, Amazon Route 53 **latency routing** between several Regions (it picks by network latency, not by distance), or an AWS Local Zone for very low latency in one city.
+**Placement.** You can also move the compute closer to the users:
+
+- A Region close to the users.
+- Several Regions, with Amazon Route 53 **latency routing** between them. It picks by network latency, not by distance.
+- An AWS Local Zone, for very low latency in one city.
 
 ## Hybrid links: Site-to-Site VPN and Direct Connect
 
@@ -71,7 +75,7 @@ One Direct Connect connection is a single point of failure. The strongest design
 
 ## Addresses and load balancers
 
-**CIDR planning.** A VPC IPv4 block is between /16 and /28. You cannot change a block, only add secondary ones, and a subnet cannot be resized. AWS reserves five addresses in every subnet (a /24 gives 251, a /28 gives 11). Each subnet is in one Availability Zone. Choose ranges that do not overlap with other VPCs or the on-premises network, or peering, Transit Gateway and VPN routing will not work later. Leave room for load balancers and endpoints, which also consume subnet addresses.
+**CIDR planning.** A VPC IPv4 block is between /16 and /28. You cannot change a block, only add secondary ones. A subnet cannot be resized. AWS reserves five addresses in every subnet (a /24 gives 251, a /28 gives 11). Each subnet is in one Availability Zone. Choose ranges that do not overlap with other VPCs or the on-premises network, or peering, Transit Gateway and VPN routing will not work later. Leave room for load balancers and endpoints, which also consume subnet addresses.
 
 **IPv6.** A VPC can be dual-stack. IPv6 addresses are globally unique and therefore public. Outbound-only IPv6 access uses an **egress-only internet gateway**: instances can open connections to the internet, and the internet cannot open connections to them. It is the IPv6 counterpart of a NAT gateway.
 

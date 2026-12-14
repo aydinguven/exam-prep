@@ -44,7 +44,7 @@ Before buying anything, make the workload smaller: right-size it, stop it when n
 | Sell in the Reserved Instance Marketplace | Yes | No |
 | Discount | Higher | Lower |
 
-A **regional** Reserved Instance applies in any Availability Zone of the Region and is size flexible within the family (Linux, default tenancy), but it reserves no capacity. A **zonal** one reserves capacity in one Availability Zone and applies only to that zone and size. Payment is All Upfront, Partial Upfront or No Upfront; the more you pay upfront, the larger the discount. Savings Plans never reserve capacity. To get a discount and a capacity guarantee without a zonal Reserved Instance, combine a Savings Plan with a Capacity Reservation.
+A **regional** Reserved Instance applies in any Availability Zone of the Region. Within its instance family it is size flexible (Linux, default tenancy). But it reserves no capacity. A **zonal** one reserves capacity in one Availability Zone and applies only to that zone and size. Payment is All Upfront, Partial Upfront or No Upfront. The more you pay upfront, the larger the discount. Savings Plans never reserve capacity. To get a discount and a capacity guarantee without a zonal Reserved Instance, combine a Savings Plan with a Capacity Reservation.
 
 ## Spot Instances and mixed fleets
 
@@ -58,11 +58,11 @@ Reduce interruptions by being flexible: many instance types and all Availability
 | capacity-optimized | Available capacity only |
 | lowest-price | Price only; highest interruption risk |
 
-An Auto Scaling group with a **mixed instances policy** combines options in one group: an On-Demand base capacity (covered by a Savings Plan), then a percentage split between On-Demand and Spot above the base. This is the usual answer for a web tier that needs a guaranteed minimum and cheap burst capacity.
+An Auto Scaling group with a **mixed instances policy** combines options in one group. It keeps an On-Demand base capacity (covered by a Savings Plan). Above the base, it splits the extra capacity between On-Demand and Spot by percentage. This is the usual answer for a web tier that needs a guaranteed minimum and cheap burst capacity.
 
 ## Using less compute
 
-| Lever | What it does |
+| Option | What it does |
 |---|---|
 | AWS Compute Optimizer | Analyses utilisation metrics and recommends instance types and sizes for EC2, Auto Scaling groups, EBS volumes, Lambda functions and Fargate services |
 | AWS Trusted Advisor | Cost checks across the account: low-utilisation instances, idle load balancers, unassociated Elastic IP addresses, underutilised EBS volumes |
@@ -100,7 +100,7 @@ For load balancers, pick by layer, then use as few as possible. An Application L
 - **Dedicated Instances for per-socket or per-core licences.** Only Dedicated Hosts show sockets and cores.
 - **Budgets to find an unexpected spike.** Budgets needs a threshold you chose. Unknown spikes are Cost Anomaly Detection.
 - **Cost Explorer for the most granular data.** That is the Cost and Usage Report.
-- **Lambda for a job that runs for hours.** A Lambda invocation has a maximum run time (30 minutes in the current documentation, 15 for years before); use Fargate or EC2.
+- **Lambda for a job that runs for hours.** A Lambda invocation has a maximum run time (30 minutes in the current documentation, 15 for years before). Use Fargate or EC2.
 
 ## How the exam asks it
 

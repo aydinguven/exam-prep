@@ -20,7 +20,7 @@
   competency: sec-encrypt
   front: In which Region must an ACM certificate be to use it with a CloudFront distribution?
   back: |
-    **US East (N. Virginia), us-east-1**, whatever Region the origin is in. A load balancer needs the certificate in its own Region.
+    **US East (N. Virginia), us-east-1**, no matter which Region the origin is in. A load balancer needs the certificate in its own Region.
 
 - id: sec-encrypt-c05
   competency: sec-encrypt

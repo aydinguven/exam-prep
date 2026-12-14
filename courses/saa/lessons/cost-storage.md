@@ -9,11 +9,11 @@ minutes: 14
 
 ## The idea
 
-Storage cost has three parts: what you pay to **keep** a gigabyte, what you pay to **read** it back, and how long you are **committed** to it. Cheap storage classes lower the first part and raise the other two. Read the access pattern in the scenario: how often the data is read, how fast it must come back, how long it is kept, and how large the objects are.
+Storage cost has three parts: what you pay to **keep** a gigabyte, what you pay to **read** it back, and how long you are **committed** to it. Cheap storage classes lower the first part and raise the other two. So read the access pattern in the scenario. How often is the data read? How fast must it come back? How long is it kept? How large are the objects?
 
 ## Amazon S3 storage classes
 
-| Storage class | Minimum duration | Read access | What rules it in or out |
+| Storage class | Minimum duration | Read access | When to choose it, or not |
 |---|---|---|---|
 | S3 Standard | None | Milliseconds | Frequent access, no retrieval fee |
 | S3 Intelligent-Tiering | None | Milliseconds (optional archive tiers are asynchronous) | Unknown or changing access. Monitoring charge per object, no retrieval fee |
@@ -29,7 +29,7 @@ Details that decide questions:
 - **Minimum duration.** Delete or transition an object early and you still pay for the rest of the period.
 - **Minimum billable object size.** Standard-IA, One Zone-IA and Glacier Instant Retrieval bill every object as at least 128 KB. Tiny objects can cost more there than in S3 Standard.
 - **Archive overhead.** Glacier Flexible Retrieval and Deep Archive add 40 KB of metadata per object. Combine small files into larger archives first.
-- **Intelligent-Tiering** moves an object to the Infrequent Access tier after 30 days without access and to the Archive Instant Access tier after 90 days, and back on access. Objects under 128 KB are not monitored. The deeper archive tiers are opt-in.
+- **Intelligent-Tiering** moves an object to the Infrequent Access tier after 30 days without access, and to the Archive Instant Access tier after 90 days. When the object is read, it moves back. Objects under 128 KB are not monitored. The deeper archive tiers are opt-in.
 - **Restore first.** Objects in Glacier Flexible Retrieval or Deep Archive must be restored before a read. Deep Archive has no Expedited option.
 
 ## Lifecycle rules and visibility
@@ -72,9 +72,14 @@ Amazon Elastic Block Store (Amazon EBS) bills for **provisioned** size, used or 
 
 EBS snapshots are **incremental**: each one stores only the blocks changed since the previous snapshot. The **EBS Snapshots Archive** tier is cheaper for snapshots kept 90 days or longer. An archived snapshot is a full snapshot, has a 90-day minimum and can take up to 72 hours to restore. Delete unattached volumes after a final snapshot.
 
-Amazon Elastic File System (Amazon EFS) bills for what you store, and lifecycle management moves files that have not been read: to **EFS Infrequent Access** after 30 days by default and to **EFS Archive** after 90 days by default. The colder classes charge for reads. A One Zone file system costs less than a Regional one.
+Amazon Elastic File System (Amazon EFS) bills for what you store. Lifecycle management moves files that nobody reads to cheaper classes: to **EFS Infrequent Access** after 30 days and to **EFS Archive** after 90 days (both are defaults you can change). The colder classes charge for reads. A One Zone file system costs less than a Regional one.
 
-For Amazon FSx the levers are Single-AZ instead of Multi-AZ for non-critical data, HDD storage and data deduplication on FSx for Windows File Server, scratch file systems on FSx for Lustre for temporary processing, and the capacity pool tier on FSx for NetApp ONTAP for cold data.
+For Amazon FSx, these choices lower the cost:
+
+- Single-AZ instead of Multi-AZ for data that is not critical.
+- HDD storage and data deduplication on FSx for Windows File Server.
+- Scratch file systems on FSx for Lustre for temporary processing.
+- The capacity pool tier on FSx for NetApp ONTAP for cold data.
 
 ## Moving data in and keeping backups
 

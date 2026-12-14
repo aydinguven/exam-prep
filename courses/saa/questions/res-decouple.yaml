@@ -12,7 +12,7 @@
       why: The visibility timeout hides messages that were already received. It has no effect on receive calls against an empty queue.
     - text: Enable long polling by setting the receive message wait time to 20 seconds.
       correct: true
-      why: With long polling a receive call waits up to 20 seconds for a message and returns as soon as one arrives, so far fewer calls come back empty.
+      why: With long polling, a receive call waits up to 20 seconds for a message and returns as soon as one arrives. So far fewer calls come back empty.
     - text: Configure the queue as a delay queue with a delay of 15 minutes.
       why: A delay queue hides new messages for the delay period, which makes messages wait and does not reduce empty receives.
     - text: Convert the queue to a FIFO queue with content-based deduplication.
@@ -134,7 +134,7 @@
     - text: An Amazon SQS FIFO queue with the user ID as the message group ID, polled by both applications.
       why: Order per user is met, but each message goes to only one of the two applications, and a deleted message cannot be read again.
     - text: An Amazon SNS FIFO topic with one Amazon SQS FIFO queue for each application.
-      why: Both applications get every record in order, but a message is gone from its queue once it is processed, so the last 7 days cannot be reprocessed.
+      why: Both applications get every record in order. But a message is gone from its queue once it is processed, so the last 7 days cannot be processed again.
     - text: An Amazon Kinesis data stream with the user ID as the partition key and a retention period of 7 days.
       correct: true
       why: Several consumers read the same stream independently, records with the same partition key stay in order, and records can be read again until retention ends.
@@ -184,7 +184,7 @@
       why: An Express workflow ends after five minutes at most, so it cannot wait 5 days for the approval.
     - text: An AWS Step Functions Standard workflow that invokes the functions and pauses at the approval step.
       correct: true
-      why: A Standard workflow can run for up to a year, has built-in retries and a wait for an external callback, and keeps an execution history for each application.
+      why: A Standard workflow can run for up to a year. It has built-in retries, can wait for an external callback, and keeps an execution history for each application.
     - text: Amazon SQS queues between the functions, with a delay queue in front of the fourth function.
       why: A delay queue holds messages for 15 minutes at most, and the history across four queues would have to be built by hand.
     - text: Each Lambda function invokes the next function directly and keeps the state in Amazon DynamoDB.
@@ -214,7 +214,7 @@
       correct: true
       why: Amazon MQ runs managed ActiveMQ brokers that support JMS and the same protocols, so the application only needs the new broker endpoint.
   explain: |
-    Amazon MQ is the answer when an existing application depends on a standard broker protocol or API (JMS, AMQP, MQTT, STOMP) and must not be rewritten.
+    Choose Amazon MQ when an existing application uses a standard broker protocol or API (JMS, AMQP, MQTT, STOMP) and must not be rewritten.
   docs:
     - label: What is Amazon MQ?
       url: https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/welcome.html

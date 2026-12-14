@@ -116,7 +116,7 @@
       correct: true
       why: Session Manager needs no inbound port and no keys. IAM controls access and sessions can be logged.
   explain: |
-    Session Manager replaces bastion hosts: the agent connects outbound, IAM decides who may start a session, and session activity can be logged to Amazon S3 or CloudWatch Logs.
+    Session Manager replaces bastion hosts. The agent connects outbound, IAM decides who may start a session, and session activity can be logged to Amazon S3 or CloudWatch Logs.
   docs:
     - label: AWS Systems Manager Session Manager
       url: https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html

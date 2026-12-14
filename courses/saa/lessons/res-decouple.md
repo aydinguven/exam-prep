@@ -49,7 +49,7 @@ The maximum message size is 1 MiB (256 KB in older material). For larger payload
 
 SNS **pushes** each published message to every subscriber of the topic: SQS queues, AWS Lambda functions, HTTP(S) endpoints, Amazon Data Firehose, email, SMS and mobile push. SNS does not keep messages for later retrieval.
 
-**Fan-out**: one SNS topic, one SQS queue per consuming service. Every service gets its own copy and works at its own speed, and one message in a queue goes to one consumer only, so services never share a queue.
+**Fan-out**: one SNS topic, one SQS queue per consuming service. Every service gets its own copy and works at its own speed. Services never share a queue, because a message in a queue goes to only one consumer.
 
 - A **filter policy** on a subscription delivers only the messages whose attributes (or body) match.
 - **FIFO topics** keep order and deduplicate. Their subscribers are SQS queues; they cannot deliver to email, SMS or HTTP(S) endpoints.
@@ -71,7 +71,7 @@ EventBridge receives events on an **event bus** (default for AWS services, custo
 | Execution | Exactly once | At least once (asynchronous) |
 | Fits | Long-running processes, human approval, auditable history | High-volume, short event processing |
 
-**Amazon MQ** is a managed Apache ActiveMQ or RabbitMQ broker. Choose it only when an existing application uses standard APIs and protocols such as JMS, AMQP, MQTT or STOMP and must migrate without a rewrite of its messaging code. New applications use SQS and SNS.
+**Amazon MQ** is a managed Apache ActiveMQ or RabbitMQ broker. Choose it only for an existing application that uses standard APIs and protocols, such as JMS, AMQP, MQTT or STOMP. With Amazon MQ, that application can move to AWS without rewriting its messaging code. New applications use SQS and SNS.
 
 **Amazon Kinesis Data Streams** against SQS, for clickstreams, logs and real-time analytics:
 
@@ -92,13 +92,13 @@ EventBridge receives events on an **event bus** (default for AWS services, custo
 
 - **Throttling**: requests over the limit get `429 Too Many Requests`. The account limit per Region is 10,000 requests per second by default; you can set lower limits per stage and method.
 - **Usage plans** tie API keys to a throttle rate and a quota. This is how you limit each customer or pricing tier. An API key identifies a client; it is not authentication.
-- **Caching** (per stage) keeps responses for 300 seconds by default, 3,600 at most, and spares the backend.
+- **Caching** (per stage) keeps responses for 300 seconds by default, 3,600 at most, and takes load off the backend.
 - The integration timeout is 29 seconds by default. For a long job, queue the request or start a workflow and return at once.
 
 ## Exam traps
 
 - **SNS alone when a consumer can be offline.** SNS retries, then gives up. For durable fan-out, subscribe SQS queues.
-- **Standard queue when the scenario says "in order" or "exactly once".** That needs FIFO, with a message group ID per customer or order so that groups are processed in parallel.
+- **Standard queue when the scenario says "in order" or "exactly once".** That needs FIFO. Use a message group ID per customer or order, so that different groups are still processed in parallel.
 - **FIFO as the fix for messages processed twice.** First check for a visibility timeout shorter than the processing time.
 - **A delay queue or an Express workflow for long waits.** They stop at 15 minutes and five minutes. Waiting days for a person is a Standard workflow.
 - **HTTP API when the scenario needs caching, usage plans or AWS WAF.** Those are REST API features.

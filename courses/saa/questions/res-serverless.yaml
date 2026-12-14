@@ -60,7 +60,7 @@
   options:
     - text: Set reserved concurrency on the import function to a value that the database can handle.
       correct: true
-      why: Reserved concurrency is the maximum for the function, so it limits the database connections and leaves the rest of the account concurrency to the other functions.
+      why: Reserved concurrency is the maximum for the function, so it limits the database connections. The rest of the account concurrency stays free for the other functions.
     - text: Set provisioned concurrency on the import function.
       why: Provisioned concurrency keeps environments warm. On its own it does not cap how far the function scales.
     - text: Request a higher account concurrency quota for the Region.

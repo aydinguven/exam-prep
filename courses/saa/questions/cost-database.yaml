@@ -108,7 +108,7 @@
   options:
     - text: Convert the schema with AWS Schema Conversion Tool and replicate the data to Aurora PostgreSQL with AWS DMS.
       correct: true
-      why: Aurora PostgreSQL has no commercial licence, SCT handles the schema and procedures, and DMS keeps the target in sync until cutover.
+      why: Aurora PostgreSQL has no commercial licence, SCT handles the schema and procedures, and DMS keeps the target in sync until the switch-over.
     - text: Migrate to Amazon RDS for Oracle with the licence-included option and replicate the data with AWS DMS.
       why: The licence cost stays, now as part of the hourly RDS price.
     - text: Replicate the data to Amazon Aurora PostgreSQL with AWS DMS and no schema conversion step.

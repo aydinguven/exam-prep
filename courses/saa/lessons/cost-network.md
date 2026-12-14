@@ -33,9 +33,9 @@ The cheapest design keeps traffic on the shortest private path and puts as few m
 
 What follows from the table:
 
-- Instances that talk a lot should use **private IP addresses**. Chatty tiers in the same Availability Zone exchange data for free, but high availability needs more than one zone, so this is a trade-off the scenario has to state.
+- Instances that talk a lot should use **private IP addresses**. Inside one Availability Zone, tiers can exchange data for free. But high availability needs more than one zone, so the scenario has to say which matters more.
 - Keep data and the compute that reads it in the **same Region**.
-- Serve public content through **CloudFront**. The origin fetch is free, cached responses never reach the origin, and compression shrinks the bytes sent. A CloudFront **price class** limits the distribution to the cheaper edge regions; viewers elsewhere are still served, from an edge farther away.
+- Serve public content through **CloudFront**. The origin fetch is free, cached responses never reach the origin, and compression shrinks the bytes sent. A CloudFront **price class** limits the distribution to the cheaper edge regions. Viewers elsewhere are still served, from an edge location farther away.
 - Every AWS-provided **public IPv4 address** is billed per hour, in use or idle, Elastic IP addresses included. Keep instances in private subnets behind a load balancer and release unused addresses.
 
 ## NAT gateways and VPC endpoints
@@ -59,7 +59,7 @@ A gateway endpoint is a route table entry. It works only from inside the VPC. Fo
 | AWS Site-to-Site VPN | Per connection hour, plus data transfer out | Up in minutes over the existing internet link. Up to 1.25 Gbps per tunnel, performance varies |
 | AWS Direct Connect | Port hours by capacity, plus data transfer out at a lower rate than internet egress | Weeks or longer to provision. Dedicated connections start at 1 Gbps; hosted connections from a partner come in smaller sizes |
 
-Choose by volume and time. Low or occasional traffic, a deadline next week, or a backup path: VPN. Large steady transfer where the lower per-GB rate repays the port charge, or consistent latency: Direct Connect. A VPN as the backup for one Direct Connect connection is cheaper than a second Direct Connect connection. Several branch offices can share one virtual private gateway (AWS VPN CloudHub), but each office still pays for its own VPN connection.
+Choose by volume and time. VPN fits low or occasional traffic, a deadline next week, or a backup path. Direct Connect fits large steady transfers, where the lower per-GB rate pays back the port charge, and workloads that need consistent latency. A VPN as the backup for one Direct Connect connection is cheaper than a second Direct Connect connection. Several branch offices can share one virtual private gateway (AWS VPN CloudHub), but each office still pays for its own VPN connection.
 
 | Option | You pay | Fits |
 |---|---|---|
@@ -79,10 +79,10 @@ To review a workload, open AWS Cost Explorer grouped by usage type and look for 
 - **An interface endpoint for S3 from inside the VPC.** It works, but the gateway endpoint does the same for free.
 - **A gateway endpoint for on-premises access to S3.** Gateway endpoints cannot be used over VPN, Direct Connect or from another Region. That case needs an interface endpoint.
 - **One NAT gateway for a production workload in three zones.** Cheaper, but one zone failure removes internet access for all, and the other zones pay cross-zone transfer.
-- **Direct Connect because it is "cheaper per GB".** The port is billed every hour and takes weeks to arrive. For small volumes or a deadline in days, VPN wins.
+- **Direct Connect because it is "cheaper per GB".** The port is billed every hour and takes weeks to arrive. For small volumes or a deadline in days, VPN is the better choice.
 - **Global Accelerator to reduce data transfer cost.** It adds a premium. CloudFront is the service that reduces origin egress.
 - **Transit Gateway for two VPCs.** Peering has no hourly or processing charge.
-- **Public IP addresses between instances in the same zone.** The traffic is charged; private addresses are free.
+- **Public IP addresses between instances in the same zone.** The traffic is charged. Private addresses are free.
 - **A NAT instance "to save money" in production.** It saves the processing charge and gives you a single instance to operate.
 
 ## How the exam asks it
@@ -97,7 +97,7 @@ To review a workload, open AWS Cost Explorer grouped by usage type and look for 
 | "hundreds of VPCs" | Transit Gateway |
 | "two VPCs, lowest cost" | VPC peering |
 | "identical API responses requested repeatedly" | API Gateway caching |
-| "high inter-AZ data transfer charges" | Keep chatty components in one zone, use private IPs |
+| "high inter-AZ data transfer charges" | Keep components that talk a lot in one zone, use private IPs |
 
 ## Read more
 

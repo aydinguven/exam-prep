@@ -208,7 +208,7 @@
   options:
     - text: Move the month-end snapshots to the EBS Snapshots Archive tier.
       correct: true
-      why: The archive tier has a lower storage price for snapshots kept 90 days or longer, and its restore time of up to 72 hours is acceptable here.
+      why: The archive tier stores snapshots kept 90 days or longer at a lower price. Its restore time of up to 72 hours is acceptable here.
     - text: Copy the month-end snapshots to a second Region and delete the originals.
       why: Snapshot storage is billed in the second Region as well, so this moves the cost instead of reducing it.
     - text: Add an S3 Lifecycle rule that transitions the snapshots to S3 Glacier Deep Archive.
@@ -238,7 +238,7 @@
       why: Receipts would need a restore before each read, and every object carries 40 KB of extra billed metadata.
     - text: Keep the receipts in S3 Standard and add a rule that expires them after one year.
       correct: true
-      why: For objects far below 128 KB, S3 Standard is the cheapest class with millisecond access, and expiration stops the cost when the data is no longer needed.
+      why: For objects far below 128 KB, S3 Standard is the cheapest class with millisecond access. Expiration stops the cost when the data is no longer needed.
   explain: |
     Check object size before choosing a colder class. The 128 KB minimum billable size of the infrequent access classes makes them a bad fit for very small objects.
   docs:

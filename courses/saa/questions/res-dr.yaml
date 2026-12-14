@@ -201,7 +201,7 @@
       why: All instances of a Multi-AZ deployment are in one Region, so the database is still lost with the Region.
     - text: Enable cross-Region automated backup replication and restore to a point in time in a disaster.
       correct: true
-      why: Snapshots and transaction logs are replicated, so a recent point in time can be restored in the second Region, and only storage is paid for until then.
+      why: Snapshots and transaction logs are replicated, so you can restore a recent point in time in the second Region. Until then, you pay only for storage.
   explain: |
     RDS across Regions: replicated automated backups are the cheapest and need a restore, a read replica is faster and costs a running instance. Let the RTO decide.
   docs:

@@ -13,7 +13,7 @@ High availability handles the failure of a component or an Availability Zone (AZ
 
 Two numbers from the business decide the design:
 
-- **Recovery point objective (RPO)**: how much data you may lose, measured as time. An RPO of 15 minutes means the newest copy in the recovery site may be at most 15 minutes old. RPO is set by how often you back up or how far replication lags.
+- **Recovery point objective (RPO)**: how much data you may lose, measured as time. An RPO of 15 minutes means the newest copy in the recovery site may be at most 15 minutes old. RPO depends on how often you back up, or on how far behind the replication runs.
 - **Recovery time objective (RTO)**: how long the workload may be down. RTO is set by how much is already running in the recovery site and how automated the switch is.
 
 Smaller numbers cost more. The exam gives you the two numbers and a cost phrase, and the answer is the cheapest strategy that still meets both.
@@ -31,7 +31,7 @@ The pair that gets confused is pilot light and warm standby. Both replicate data
 
 Active-passive designs (the first three) need a switch. Amazon Route 53 failover routing with a health check on the primary does it automatically. Active-active uses latency or weighted routing with health checks, or AWS Global Accelerator, and needs a data layer that accepts writes in more than one Region.
 
-Whatever the strategy, define the infrastructure as code. CloudFormation (StackSets for several Regions and accounts) creates the same network, load balancers and Auto Scaling groups in the recovery Region. AMIs are Regional, so copy them there, and encrypt copied snapshots with an AWS KMS key of the destination Region.
+With any strategy, define the infrastructure as code. CloudFormation (StackSets for several Regions and accounts) creates the same network, load balancers and Auto Scaling groups in the recovery Region. AMIs are Regional, so copy them there, and encrypt copied snapshots with an AWS KMS key of the destination Region.
 
 ## Backups and copies
 
@@ -56,13 +56,13 @@ A restore always creates a new resource (DB instance, table, volume). Count that
 | Amazon DynamoDB | Global tables | Multi-Region and multi-active: every replica accepts writes. Eventual consistency between Regions by default, with last writer wins on conflicts |
 | Servers (on premises or cloud) | AWS Elastic Disaster Recovery | Continuous block-level replication of whole servers into a low-cost staging area. Launches recovery instances within minutes, at the latest state or an earlier point in time. Non-disruptive drills, failback supported |
 
-RDS cross-Region choices in one line: backup replication is cheapest and slowest (restore first), a read replica is faster (promote), Aurora Global Database is fastest and managed.
+RDS cross-Region choices, from cheapest and slowest to fastest: backup replication (you restore first), a read replica (you promote it), and Aurora Global Database (fastest, and managed for you).
 
-AWS Elastic Disaster Recovery fits scenarios with servers (physical, VMware, other clouds, or EC2 in another Region) that need an RPO of seconds and an RTO of minutes without a running duplicate. AWS Application Migration Service uses similar replication but is for moving servers to AWS once.
+AWS Elastic Disaster Recovery fits servers (physical, VMware, other clouds, or EC2 in another Region) that need an RPO of seconds and an RTO of minutes. It needs no running duplicate. AWS Application Migration Service uses similar replication but is for moving servers to AWS once.
 
 ## Test the recovery
 
-A plan that has never been run is a guess. Run drills on a schedule: restore backups to verify them (AWS Backup can run restore tests automatically), fail over to the recovery Region, and measure the real RPO and RTO against the objectives. Elastic Disaster Recovery and Aurora Global Database switchover allow drills without harming production.
+A plan that has never been run is a guess. Run drills on a schedule. Restore backups to check that they work (AWS Backup can run restore tests automatically). Fail over to the recovery Region. Measure the real RPO and RTO against the objectives. Elastic Disaster Recovery and Aurora Global Database switchover allow drills without harming production.
 
 ## Exam traps
 

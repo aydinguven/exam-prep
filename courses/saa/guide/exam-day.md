@@ -10,11 +10,11 @@ Read the current [exam page](https://aws.amazon.com/certification/certified-solu
 - **65 questions**: multiple choice (one correct answer of four) and multiple response (two or more correct answers of five or more).
 - **50 of the 65 count.** The other 15 are unscored questions that AWS is trying out. They are not marked, so treat every question as scored.
 - **No penalty for guessing.** An unanswered question is scored as incorrect.
-- **Scaled score from 100 to 1,000, 720 to pass.** The scaled score is not a percentage, and AWS does not publish how it maps to correct answers. This app uses 72% of answers as its pass mark; aim clearly higher in the mock exam.
+- **Scaled score from 100 to 1,000, 720 to pass.** The scaled score is not a percentage, and AWS does not publish how it maps to correct answers. This app uses 72% of answers as its pass mark. Aim clearly higher in the mock exam.
 - **Compensatory scoring.** You do not have to pass each domain, only the exam as a whole.
 - Domain weights of the scored questions: secure 30%, resilient 26%, high-performing 24%, cost-optimized 20%.
 
-The exam page gives the length as **130 minutes**. You can sit the exam at a test centre or online with a proctor. The price, the languages, the identification you need and the rules for the online exam are on the exam page and in the confirmation you get when you book; read them at least a week before.
+The exam page gives the length as **130 minutes**. You can sit the exam at a test centre or online with a proctor. The price, the languages, the identification you need and the rules for the online exam are on the exam page. They are also in the confirmation you get when you book. Read them at least a week before.
 
 ## The week before
 
@@ -42,4 +42,4 @@ The exam page gives the length as **130 minutes**. You can sit the exam at a tes
 
 ## Afterwards
 
-AWS sends the result to your AWS Certification account, with a table of how you did per domain. If you did not pass, that table and this app's readiness per domain tell you where to work before the next attempt; the exam page states how long you must wait before you can retake the exam.
+AWS sends the result to your AWS Certification account, with a table of how you did per domain. If you did not pass, that table and this app's readiness per domain show you where to work before the next attempt. The exam page states how long you must wait before you can take the exam again.

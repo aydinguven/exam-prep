@@ -29,7 +29,7 @@ A **service control policy (SCP)** sets the maximum permissions for the accounts
 | Apply to all accounts below the root or OU it is attached to | Affect users or roles in the management account |
 | Block an action even for an account administrator | Affect service-linked roles |
 
-Two details decide questions. An explicit deny in an SCP at any level above an account blocks the action. And an action must be allowed at every level from the root down to the account; this is why Organizations attaches the `FullAWSAccess` SCP everywhere by default, and why most designs keep it and add deny statements (deny leaving the organization, deny disabling AWS CloudTrail, deny Regions that are not approved).
+Two details decide questions. An explicit deny in an SCP at any level above an account blocks the action. And an action must be allowed at every level, from the root down to the account. This is why Organizations attaches the `FullAWSAccess` SCP everywhere by default. Most designs keep it and add deny statements: deny leaving the organization, deny disabling AWS CloudTrail, deny Regions that are not approved.
 
 **AWS Control Tower** builds and maintains a multi-account environment (a **landing zone**) on top of Organizations, so you do not assemble it yourself.
 
@@ -50,7 +50,7 @@ Choose Control Tower for "a new multi-account environment with best practices an
 | One account, a SAML 2.0 identity provider, no Identity Center | IAM SAML federation: an IAM identity provider plus roles assumed with `AssumeRoleWithSAML` |
 | Users of a mobile or web application sign in with a social or OIDC provider | Amazon Cognito (web identity federation), not IAM users |
 
-When to federate: whenever identities already exist somewhere else, there are many users, or access must end when the person leaves the company directory. Federated users get **temporary credentials through roles**; nothing long-lived is created in AWS.
+Federate when identities already exist somewhere else, when there are many users, or when access must end as soon as the person leaves the company directory. Federated users get **temporary credentials through roles**. Nothing long-lived is created in AWS.
 
 Identity Center can use its own directory, an external SAML 2.0 identity provider, or Active Directory through AWS Directory Service.
 

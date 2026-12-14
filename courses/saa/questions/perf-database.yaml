@@ -134,12 +134,12 @@
     - text: Use AWS DMS with a full load and ongoing replication, and let DMS create the target objects.
       why: DMS moves data and creates only basic target tables. It does not convert views and stored procedures from Oracle to PostgreSQL.
     - text: Convert the schema with AWS SCT, then export the Oracle data to files and import the files into Aurora.
-      why: The schema is converted, but changes made after the export are not captured, so a short cutover is not possible.
+      why: The schema is converted, but changes made after the export are not captured, so a short switch-over is not possible.
     - text: Create an Aurora read replica of the Oracle database and promote it at cutover.
       why: Aurora replicas and RDS read replicas work only with a source of the same engine. Oracle cannot replicate to Aurora PostgreSQL this way.
     - text: Convert the schema and code with AWS SCT, then use AWS DMS with a full load and ongoing replication.
       correct: true
-      why: SCT converts the schema objects and code to PostgreSQL, and DMS loads the data and keeps the target in sync until the short cutover.
+      why: SCT converts the schema objects and code to PostgreSQL, and DMS loads the data and keeps the target in sync until the short switch-over.
   explain: |
     A heterogeneous migration needs schema conversion (AWS SCT) and data migration (AWS DMS). Ongoing replication in DMS keeps downtime to the cutover itself.
   docs:

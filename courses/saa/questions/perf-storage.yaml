@@ -138,7 +138,7 @@
       why: This meets the requirement, but Provisioned IOPS SSD costs more than gp3 for an IOPS level that gp3 supports.
     - text: Change the volume to gp3 and provision 6,000 IOPS.
       correct: true
-      why: gp3 lets you provision IOPS independently of size, so the volume stays at 500 GiB and you pay only for the IOPS above the included 3,000.
+      why: With gp3 you set IOPS separately from size. The volume stays at 500 GiB, and you pay only for the IOPS above the included 3,000.
     - text: Change the volume to st1 to raise its throughput.
       why: st1 is an HDD type measured in throughput. It performs poorly for the random I/O of a database.
   explain: |

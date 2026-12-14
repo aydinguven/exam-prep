@@ -9,7 +9,7 @@ minutes: 22
 
 ## The idea
 
-With Amazon EC2 you own the operating system, the patching and the scaling. The exam's phrase "least operational overhead" usually means giving some of that away. **AWS Lambda** runs a function per event: no servers, scaling per request, no charge when idle. **Containers** package an application with its dependencies so that it runs the same everywhere; AWS offers an orchestrator (Amazon ECS or Amazon EKS) and a choice of who runs the hosts (you on EC2, or AWS with Fargate).
+With Amazon EC2 you own the operating system, the patching and the scaling. The exam's phrase "least operational overhead" usually means giving some of that away. **AWS Lambda** runs a function per event: no servers, scaling per request, no charge when idle. **Containers** package an application with its dependencies, so it runs the same everywhere. AWS lets you choose an orchestrator (Amazon ECS or Amazon EKS) and who runs the hosts: you on EC2, or AWS with Fargate.
 
 | Choose | When |
 |---|---|
@@ -46,7 +46,7 @@ How a function is invoked decides who retries:
 
 **Destinations** send a record of the invocation to an SQS queue, an SNS topic, a Lambda function or an EventBridge event bus, on success or on failure. A dead-letter queue (SQS or SNS) receives only the failed event, without details of the error. With an SQS event source, the dead-letter queue belongs to the source queue, not to the function.
 
-**VPC access.** A function is not in your VPC by default. Attach it to private subnets to reach an Amazon RDS database or an ElastiCache cluster. An attached function has no public IP address: for the internet it needs a route to a NAT gateway, and for AWS services a NAT gateway or VPC endpoints. A public subnet does not help.
+**VPC access.** A function is not in your VPC by default. Attach it to private subnets to reach an Amazon RDS database or an ElastiCache cluster. An attached function has no public IP address. To reach the internet, it needs a route to a NAT gateway. To reach AWS services, it needs a NAT gateway or VPC endpoints. A public subnet does not help.
 
 ## Containers: ECS, EKS and Fargate
 
@@ -68,7 +68,7 @@ Both orchestrators run on both kinds of capacity. ECS Anywhere and EKS Anywhere 
 - The **task role** gives the application in the containers its AWS permissions, one role per task definition. The **task execution role** is for ECS itself: it pulls the image and writes logs. The instance role of an EC2 host is shared by every task on it.
 - **Service auto scaling** changes the number of tasks with Application Auto Scaling: target tracking on CPU, memory or requests per target, step or scheduled. With the EC2 launch type the instances must scale too, through a capacity provider.
 
-**Decision level only:** AWS Elastic Beanstalk takes code or a Docker image and builds the EC2 instances, load balancer and Auto Scaling group for you; you keep access to them. AWS App Runner goes from source or image to a running web service with nothing to configure; it is closed to new customers but may still appear as an option.
+**You only need to know when to choose these two.** AWS Elastic Beanstalk takes code or a Docker image and builds the EC2 instances, load balancer and Auto Scaling group for you. You keep access to them. AWS App Runner turns source code or an image into a running web service, with nothing to configure. It is closed to new customers but may still appear as an option.
 
 ## Migrating and microservice design
 
@@ -80,8 +80,8 @@ To move an application into containers: write a Dockerfile, push the image to EC
 
 ## Exam traps
 
-- **Lambda for a job of several hours.** The time limit rules it out. Use a Fargate task or AWS Batch, with Step Functions to orchestrate.
-- **Reserved concurrency against cold starts.** It reserves and limits; it does not pre-initialise. That is provisioned concurrency.
+- **Lambda for a job of several hours.** The time limit makes it the wrong choice. Use a Fargate task or AWS Batch, with Step Functions to orchestrate.
+- **Reserved concurrency against cold starts.** It reserves and limits concurrency. It does not start execution environments in advance. That is provisioned concurrency.
 - **A public subnet to give a VPC-attached function internet access.** The function has no public IP. It needs a NAT gateway.
 - **A dead-letter queue on the function for a synchronous caller.** Destinations and function dead-letter queues apply to asynchronous invocations only.
 - **Application permissions in the task execution role or the instance role.** They belong in the task role.

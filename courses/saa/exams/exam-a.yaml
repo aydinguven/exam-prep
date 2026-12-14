@@ -284,10 +284,10 @@ questions:
       Which solution meets these requirements?
     options:
       - text: "Attach a service control policy (SCP) to the account that denies every service outside the allowed set."
-        why: "SCPs need AWS Organizations, which this account does not use, and an SCP would limit every principal in the account, not only the roles that developers create."
+        why: "SCPs need AWS Organizations, which this account does not use. An SCP would also limit every principal in the account, not only the roles that developers create."
       - text: "Define the maximum access in a managed policy, and let developers create roles only with that policy as the permissions boundary."
         correct: true
-        why: "A permissions boundary caps the effective permissions of the role whatever policies are attached to it, and the iam:PermissionsBoundary condition key makes the boundary mandatory."
+        why: "A permissions boundary caps the effective permissions of the role, no matter which policies are attached to it, and the iam:PermissionsBoundary condition key makes the boundary mandatory."
       - text: "Add the developers to an IAM group whose policy denies attaching the AdministratorAccess policy to any role."
         why: "This blocks one policy by name. A developer can still write a custom or inline policy that grants the same access."
       - text: "Require the developers to define a session policy with the allowed services for every role that a function uses."
@@ -354,9 +354,9 @@ questions:
         why: "This is a simple move to the same engine, but the firm keeps paying for Oracle through the instance price."
       - text: "Convert the schema with the AWS Schema Conversion Tool, then run an AWS DMS task with full load and ongoing replication."
         correct: true
-        why: "The schema conversion handles the change of engine, and ongoing replication keeps the target current until a short cutover."
+        why: "The schema conversion handles the change of engine, and ongoing replication keeps the target current until a short switch-over."
     explain: |
-      A migration to a different engine has two parts: convert schema and code (AWS SCT or DMS Schema Conversion), then move the data with AWS DMS, with change data capture for a short cutover.
+      A migration to a different engine has two parts. First convert the schema and code (AWS SCT or DMS Schema Conversion). Then move the data with AWS DMS, using change data capture so that the final switch-over is short.
     docs:
       - label: "What is the AWS Schema Conversion Tool?"
         url: https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html
@@ -391,7 +391,7 @@ questions:
       Which storage solution meets these requirements?
     options:
       - text: "An Amazon EFS file system with Elastic throughput that AWS DataSync fills from the bucket."
-        why: "EFS is a shared POSIX file system, but it is not built for the latency and parallel throughput of this job, and the data needs a separate copy step each way."
+        why: "EFS is a shared POSIX file system, but it is not built for the latency and parallel throughput of this job. The data would also need a separate copy step each way."
       - text: "An Amazon FSx for Lustre file system that is linked to the S3 bucket."
         correct: true
         why: "Lustre is a parallel file system built for this kind of workload. It presents the S3 objects as files and can export results back to the bucket."
@@ -472,7 +472,7 @@ questions:
       - text: "Make the existing snapshots public for the time that the recovery account needs to copy them."
         why: "Encrypted snapshots cannot be made public, and public snapshots would expose the data to everyone."
     explain: |
-      To share an encrypted snapshot across accounts, it must be encrypted with a customer managed key, and the other account needs access to both the snapshot and the key.
+      To share an encrypted snapshot with another account, encrypt it with a customer managed key. The other account needs access to both the snapshot and the key.
     docs:
       - label: "Share an Amazon EBS snapshot"
         url: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modifying-snapshot-permissions.html
@@ -580,7 +580,7 @@ questions:
         why: "A proxy fleet can filter by domain, but the company must patch, scale and monitor it."
       - text: "Deploy AWS Network Firewall with a stateful domain list rule group and route outbound traffic through the firewall endpoints."
         correct: true
-        why: "The firewall checks the HTTP host header and the TLS server name of each connection, so traffic to anything else is dropped whatever address it uses."
+        why: "The firewall checks the HTTP host header and the TLS server name of each connection. Traffic to anything else is dropped, no matter which address it uses."
     explain: |
       Filtering outbound traffic by domain name as a managed service is AWS Network Firewall with a domain list rule group. DNS Firewall controls only DNS queries.
     docs:
@@ -626,7 +626,7 @@ questions:
       - text: "Create an AWS CloudHSM cluster and use it as a custom key store for the key that encrypts the bucket."
         why: "This gives control, but the company must run and pay for an HSM cluster, and keys in a custom key store do not rotate automatically."
     explain: |
-      Control over the key policy, the ability to disable the key, automatic rotation and an audit trail without running hardware point to a customer managed KMS key.
+      These needs point to a customer managed KMS key: control over the key policy, the ability to disable the key, automatic rotation, and an audit trail without running hardware.
     docs:
       - label: "Rotate AWS KMS keys"
         url: https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html
@@ -865,7 +865,7 @@ questions:
       Which solution is MOST cost-effective?
     options:
       - text: "Purchase 1-year Standard Reserved Instances for the 40 instances."
-        why: "A Reserved Instance is paid for every hour of the year, and its discount is smaller than the 70 percent of hours that the instances are idle."
+        why: "A Reserved Instance is paid for every hour of the year. Its discount is smaller than the 70 percent of hours in which the instances are idle."
       - text: "Keep the instances On-Demand and stop them outside working hours with a schedule."
         correct: true
         why: "The instances are needed for about 50 of 168 hours a week. Stopped instances are not billed for compute, and the EBS data stays."
@@ -885,7 +885,7 @@ questions:
     options:
       - text: "An AWS Site-to-Site VPN connection between the office router and a virtual private gateway."
         correct: true
-        why: "The VPN runs over the existing internet connection, is encrypted with IPsec, can be set up in a short time and has a low hourly charge."
+        why: "The VPN runs over the existing internet connection and is encrypted with IPsec. It can be set up quickly and has a low hourly charge."
       - text: "A 1 Gbps AWS Direct Connect dedicated connection to the VPC."
         why: "A dedicated connection takes weeks to set up, costs far more than light traffic justifies and is not encrypted by default."
       - text: "A 50 Mbps AWS Direct Connect hosted connection from an AWS Direct Connect Partner."
@@ -1150,11 +1150,11 @@ questions:
         why: "A transit gateway cannot route between VPCs that use the same range, and it connects whole networks, not one service."
       - text: "Create a VPC endpoint service for the load balancer, and have each customer create an interface endpoint for it."
         correct: true
-        why: "Customers reach only the service through an address in their own VPC, so overlapping ranges do not matter and no routes to the provider's VPC exist."
+        why: "Customers reach only the service, through an address in their own VPC. Overlapping ranges do not matter, and no routes to the provider's VPC exist."
       - text: "Create an AWS Site-to-Site VPN connection from each customer VPC to the provider's VPC."
         why: "200 VPN connections are a lot to operate, and overlapping ranges would need address translation on both sides."
     explain: |
-      Offering one service privately to many VPCs, even with overlapping addresses, is AWS PrivateLink: an endpoint service behind a Network Load Balancer and interface endpoints on the consumer side.
+      To offer one service privately to many VPCs, even with overlapping addresses, use AWS PrivateLink. The provider runs an endpoint service behind a Network Load Balancer, and each consumer creates an interface endpoint.
     docs:
       - label: "Share your services through AWS PrivateLink"
         url: https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-share-your-services.html
@@ -1332,11 +1332,11 @@ questions:
         why: "An Application Load Balancer handles only HTTP and HTTPS and terminates the connections, so the appliances do not see the original packets."
       - text: "Register the appliances with a Gateway Load Balancer and route the traffic through Gateway Load Balancer endpoints."
         correct: true
-        why: "A Gateway Load Balancer passes all IP packets transparently to a scalable, health-checked fleet of appliances and is reachable as a route target through its endpoints."
+        why: "A Gateway Load Balancer passes all IP packets, unchanged, to a scalable fleet of appliances that it health-checks. Route tables send traffic to it through its endpoints."
       - text: "Point the VPC route tables at the network interface of one appliance and move the route with a script when it fails."
         why: "One appliance is a single point of failure and a bottleneck, and the fleet does not scale."
     explain: |
-      Inline third-party network appliances are deployed behind a Gateway Load Balancer, which works at layer 3 and is inserted into the path with route table entries.
+      Third-party network appliances that must sit in the traffic path go behind a Gateway Load Balancer. It works at layer 3, and route table entries send the traffic through it.
     docs:
       - label: "What is a Gateway Load Balancer?"
         url: https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html
@@ -1371,11 +1371,11 @@ questions:
       Which lifecycle configuration is MOST cost-effective?
     options:
       - text: "S3 Standard, then S3 One Zone-IA after 30 days, then S3 Glacier Deep Archive after 90 days, and expiration after 7 years."
-        why: "S3 One Zone-IA keeps the data in one Availability Zone, so the logs of days 31 to 90 would not survive the loss of that zone."
+        why: "S3 One Zone-IA keeps the data in one Availability Zone. The logs of days 31 to 90 would not survive the loss of that zone."
       - text: "S3 Standard, then S3 Glacier Instant Retrieval after 30 days, and expiration after 7 years."
         why: "Millisecond access is not needed after day 90, and for nearly 7 years this class costs several times more than S3 Glacier Deep Archive."
       - text: "S3 Intelligent-Tiering with the Deep Archive Access tier turned on, and expiration after 7 years."
-        why: "The access pattern is known, so the monitoring charge buys nothing, and objects reach the Deep Archive Access tier only after at least 180 days without access."
+        why: "The access pattern is known, so the monitoring charge buys nothing. And objects reach the Deep Archive Access tier only after at least 180 days without access."
       - text: "S3 Standard, then S3 Standard-IA after 30 days, then S3 Glacier Deep Archive after 90 days, and expiration after 7 years."
         correct: true
         why: "Each phase uses the cheapest class that meets its access need, and a standard retrieval from S3 Glacier Deep Archive completes within 12 hours."
@@ -1402,7 +1402,7 @@ questions:
       - text: "Send the events to an Amazon SQS queue and convert each batch to a Parquet file with an AWS Lambda function."
         why: "The conversion is custom code to maintain, and the many small files it produces slow down the Athena queries."
     explain: |
-      Near real-time delivery of a stream to S3, with optional conversion to Parquet or ORC and nothing to operate, is Amazon Data Firehose (formerly Kinesis Data Firehose).
+      Amazon Data Firehose (formerly Kinesis Data Firehose) delivers a stream to S3 in near real time, with nothing to operate. It can also convert the data to Parquet or ORC.
     docs:
       - label: "Convert input data format in Amazon Data Firehose"
         url: https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html
@@ -1440,7 +1440,7 @@ questions:
         why: "CloudFront serves HTTP and HTTPS. It does not carry UDP traffic and has no small fixed set of IP addresses."
       - text: "Create an AWS Global Accelerator accelerator with the two load balancers as endpoints."
         correct: true
-        why: "Global Accelerator gives two static anycast IP addresses, supports UDP, brings users onto the AWS network at the nearest edge and reroutes to healthy endpoints without DNS changes."
+        why: "Global Accelerator gives two static anycast IP addresses and supports UDP. Users enter the AWS network at the nearest edge location, and traffic moves to healthy endpoints without DNS changes."
       - text: "Create Amazon Route 53 latency-based routing records with health checks and a low TTL for the two load balancers."
         why: "Failover depends on clients and resolvers honouring the TTL, and each Region has different IP addresses to allow-list."
       - text: "Connect the two VPCs with inter-Region VPC peering and publish one of the load balancers."

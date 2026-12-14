@@ -42,16 +42,16 @@ The lessons have a table like this for every topic, under "How the exam asks it"
 2. Between the remaining two, apply the last sentence: which costs less, needs less work, or is more secure?
 3. If both still seem right, reread the scenario for a number or a word you skipped. The difference is always in the text.
 
-An option is not wrong because it is unfamiliar, and not right because it uses more services. The answer with the fewest moving parts that meets every requirement is the usual winner.
+An option is not wrong because it is unfamiliar, and not right because it uses more services. The answer with the fewest moving parts that meets every requirement is usually the right one.
 
 ## Multiple-response questions
 
-A question that asks for two or three answers says how many. You get the mark only when all of them are right. Treat each option as its own true-or-false statement against the scenario; the correct ones often form one solution together (one creates the thing, the other secures or connects it), but not always.
+A question that asks for two or three answers says how many. You get the mark only when all of them are right. Treat each option as its own true-or-false statement against the scenario. The correct ones often form one solution together (one creates the thing, the other secures or connects it), but not always.
 
 ## Time
 
 130 minutes for 65 questions is two minutes each. Long scenarios take three, short ones under one.
 
-- Answer every question on the first pass, also when you are unsure, and flag it. An unanswered question is wrong; a guess between two is right half the time.
+- Answer every question on the first pass, also when you are unsure, and flag it. An unanswered question is wrong. A guess between two is right half the time.
 - Do not spend more than three minutes on the first pass.
 - Use the time left for the flagged questions only. Change an answer when you find a requirement you missed, not because of doubt.

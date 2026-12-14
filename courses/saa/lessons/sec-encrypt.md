@@ -23,12 +23,12 @@ Facts that decide questions:
 
 - **Key policy.** Every KMS key has one, and it is the primary control. IAM policies work for a key only if the key policy allows it. Cross-account use needs the key policy to name the other account **and** an IAM policy in that account.
 - **Grants** give a principal (often an AWS service) temporary, narrow use of a key without a key policy change.
-- **Automatic rotation** is optional for symmetric customer managed keys, with a default period of 365 days. The key ID, ARN and policies stay the same, KMS keeps the old key material, and old data is still decrypted. Nothing is re-encrypted. Asymmetric and HMAC keys do not rotate automatically; rotate manually by creating a new key and moving the alias.
+- **Automatic rotation** is optional for symmetric customer managed keys, with a default period of 365 days. The key ID, ARN and policies stay the same, KMS keeps the old key material, and old data is still decrypted. Nothing is re-encrypted. Asymmetric and HMAC keys do not rotate automatically. Rotate them manually: create a new key and move the alias to it.
 - **Deletion** has a waiting period of 7 to 30 days (default 30). Data under a deleted key is unrecoverable, so disable the key if in doubt.
-- **Envelope encryption.** KMS encrypts at most 4 KB directly. For anything larger, `GenerateDataKey` returns a data key in plaintext and encrypted under the KMS key; the data key encrypts the data and is stored encrypted next to it.
-- **Multi-Region keys** are KMS keys with the same key ID and key material in several Regions. Data encrypted in one Region can be decrypted in another without a cross-Region call. You create a primary and replicate it yourself; an existing single-Region key cannot be converted. AWS managed keys are always single-Region.
+- **Envelope encryption.** KMS encrypts at most 4 KB directly. For anything larger, `GenerateDataKey` returns a data key twice: in plaintext, and encrypted under the KMS key. The plaintext data key encrypts the data. The encrypted copy of the data key is stored next to the data.
+- **Multi-Region keys** are KMS keys with the same key ID and key material in several Regions. Data encrypted in one Region can be decrypted in another without a cross-Region call. You create a primary key and replicate it yourself. An existing single-Region key cannot be converted. AWS managed keys are always single-Region.
 
-**AWS CloudHSM** gives you single-tenant hardware security modules in your VPC. You manage the keys and users; AWS operates the hardware and cannot see the keys. Choose it over KMS only when the scenario demands dedicated, single-tenant HSMs under your exclusive control, or direct use of standard interfaces (PKCS #11, JCE). It costs more, and you operate the cluster.
+**AWS CloudHSM** gives you single-tenant hardware security modules in your VPC. You manage the keys and users. AWS operates the hardware and cannot see the keys. Choose it over KMS only when the scenario demands dedicated, single-tenant HSMs under your exclusive control, or direct use of standard interfaces (PKCS #11, JCE). It costs more, and you operate the cluster.
 
 AWS Secrets Manager and Parameter Store `SecureString` parameters encrypt values with KMS keys. With a customer managed key, a reader needs permission on the secret **and** `kms:Decrypt` on the key.
 
@@ -42,7 +42,7 @@ AWS Secrets Manager and Parameter Store `SecureString` parameters encrypt values
 | **SSE-C** | You send the key with every request over HTTPS. S3 does not store it | You must supply and manage your own keys but want S3 to do the encryption. Blocked by default on new buckets, so it must be enabled explicitly |
 | **Client-side encryption** | You, before upload | AWS must never see plaintext |
 
-With SSE-KMS every upload and download calls KMS, which costs money and counts against KMS request quotas, and the caller needs `kms:GenerateDataKey` to upload and `kms:Decrypt` to download. An **S3 Bucket Key** makes S3 use a short-lived bucket-level key instead of calling KMS for every object, which reduces KMS request cost by up to 99 percent.
+With SSE-KMS, every upload and download calls KMS. Each call costs money and counts against KMS request quotas. The caller needs `kms:GenerateDataKey` to upload and `kms:Decrypt` to download. An **S3 Bucket Key** makes S3 use a short-lived bucket-level key instead of calling KMS for every object, which reduces KMS request cost by up to 99 percent.
 
 A bucket policy enforces choices: deny requests where `aws:SecureTransport` is `false` (HTTPS only), or deny `s3:PutObject` when the `s3:x-amz-server-side-encryption` header is not `aws:kms`.
 

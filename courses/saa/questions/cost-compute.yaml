@@ -214,7 +214,7 @@
       why: The instance is still paid for around the clock while the job uses two hours a day.
     - text: Run the job as a scheduled Amazon ECS task on AWS Fargate.
       correct: true
-      why: Fargate bills for the vCPU and memory of the task only while it runs, has no time limit that affects this job, and needs no instances.
+      why: Fargate bills for the task's vCPU and memory only while it runs. It has no time limit that affects this job, and it needs no instances.
     - text: Run the job on an Amazon EKS cluster with a managed node group.
       why: The cluster and its nodes are billed all day and must be operated, for one job per night.
   explain: |

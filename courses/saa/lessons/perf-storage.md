@@ -15,7 +15,12 @@ Every storage question starts with one decision: how does the application talk t
 - **Block** storage (Amazon Elastic Block Store, Amazon EBS, and instance store): a raw disk for one instance. Lowest latency, used for boot volumes and databases.
 - **File** storage (Amazon Elastic File System, Amazon EFS, and Amazon FSx): a shared file system that many clients mount at once, with directories, permissions and locks.
 
-Then one or two words pick the service: the protocol (NFS, SMB, iSCSI, Lustre), the operating system, how many instances share the data, and the performance figure (IOPS, throughput, latency).
+Then one or two details in the scenario pick the service:
+
+- The protocol (NFS, SMB, iSCSI, Lustre).
+- The operating system.
+- How many instances share the data.
+- The performance figure (IOPS, throughput, latency).
 
 ## S3 performance
 
@@ -45,7 +50,7 @@ Rules that decide questions:
 
 - `st1` and `sc1` cannot be boot volumes and are poor at random I/O.
 - A volume lives in one Availability Zone and attaches to instances in that zone.
-- **Multi-Attach** lets one Provisioned IOPS volume (`io1`, `io2`) attach to up to 16 Nitro instances in the same Availability Zone. It is not a shared file system: the application or a cluster-aware file system must coordinate writes.
+- **Multi-Attach** lets one Provisioned IOPS volume (`io1`, `io2`) attach to up to 16 Nitro instances in the same Availability Zone. It is not a shared file system. The application, or a cluster-aware file system, must coordinate the writes.
 - Elastic Volumes change size, type, IOPS and throughput without detaching.
 - The documentation also lists Adaptive variants (`gp3a`, `io2a`): same performance limits, billed for used storage.
 

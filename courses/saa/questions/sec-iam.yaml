@@ -10,7 +10,7 @@
     What happens when the user tries to delete an object in `prod-logs`, and why?
   options:
     - text: "The request is allowed, because a bucket policy that names the user takes precedence over group policies."
-      why: "No policy type takes precedence over an explicit deny. The allow in the bucket policy does not cancel it."
+      why: "No policy type can override an explicit deny. The allow in the bucket policy does not cancel it."
     - text: "The request is allowed, because two allow statements apply to it and only one deny statement does."
       why: "Policy evaluation does not count statements. One explicit deny is enough to deny the request."
     - text: "The request is denied, because an explicit deny in any applicable policy overrides every allow."
@@ -38,7 +38,7 @@
   options:
     - text: "Define a permissions boundary policy and allow developers to create roles only when that boundary is attached."
       correct: true
-      why: "The boundary caps what any developer-created role can do, whatever policies the developer attaches, and other roles are untouched."
+      why: "The boundary caps what any developer-created role can do, no matter which policies the developer attaches, and other roles are untouched."
     - text: "Deny iam:CreateRole for developers and have the security team create each role on request."
       why: "This fails the requirement that developers create roles without waiting for the security team."
     - text: "Run IAM Access Analyzer policy validation on every policy that a developer writes."
@@ -97,7 +97,7 @@
     - text: "Enable Amazon Inspector and review its findings for the account."
       why: "Inspector scans workloads such as EC2 instances and container images for software vulnerabilities, not policies."
   explain: |
-    IAM Access Analyzer external access findings answer the question "what is shared outside my account or organization" for roles, keys, buckets and other resources with resource-based policies.
+    IAM Access Analyzer external access findings show what is shared outside your account or organization. They cover roles, keys, buckets and other resources with resource-based policies.
   docs:
     - label: Using IAM Access Analyzer
       url: https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html

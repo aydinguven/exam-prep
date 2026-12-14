@@ -163,7 +163,7 @@
       why: EMR runs big data frameworks such as Spark and Hadoop. It is not a queue and scheduler for arbitrary container jobs.
     - text: Submit the jobs to an AWS Batch job queue with a managed compute environment.
       correct: true
-      why: AWS Batch queues the jobs, provisions the compute they ask for, runs the containers for as long as they need and scales the capacity back down.
+      why: AWS Batch queues the jobs and starts the compute they ask for. It runs the containers for as long as they need, then scales the capacity back down.
   explain: |
     Many long-running containerized jobs with no servers to manage and no custom scheduler is the description of AWS Batch.
   docs:

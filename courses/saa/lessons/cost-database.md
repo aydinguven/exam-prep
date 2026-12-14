@@ -15,7 +15,7 @@ A database bill has four lines: **compute** (instance hours or request units), *
 - Spiky, intermittent or unknown: pay per request or let capacity scale down.
 - Used only part of the time: stop it, pause it, or make it serverless.
 
-The second question is whether the database is doing work that a cheaper component could do: a cache for repeated reads, Amazon S3 for old data, a purpose-built store for a special data shape.
+The second question: is the database doing work that something cheaper could do? For example, a cache for repeated reads, Amazon S3 for old data, or a purpose-built store for a special data shape.
 
 ## Capacity models
 
@@ -54,14 +54,14 @@ A database that must be off for longer than seven days needs a schedule that sto
 
 Read replica or cache? A replica answers any query, including new ones, with slightly stale data. A cache answers only what was asked before, but far cheaper per read. If the scenario says "the same items are requested repeatedly", the answer is the cache.
 
-**Backups.** Automated RDS backups are kept between 0 and 35 days. Backup storage is billed by size, so a long retention period on a database that changes a lot costs money. Manual snapshots stay until you delete them, also after the DB instance is gone; automated backups are removed with the instance unless you choose to retain them. Review old manual snapshots, and move long-term archives to S3 by exporting them.
+**Backups.** Automated RDS backups are kept between 0 and 35 days. Backup storage is billed by size, so a long retention period on a database that changes a lot costs money. Manual snapshots stay until you delete them, even after the DB instance is gone. Automated backups are removed with the instance, unless you choose to keep them. Review old manual snapshots, and move long-term archives to S3 by exporting them.
 
 ## Engine, licence and warehouse
 
 Oracle and Microsoft SQL Server on Amazon RDS include a licence charge (or you bring your own licence for Oracle). MySQL, MariaDB, PostgreSQL and Amazon Aurora have none. When the scenario says "reduce licensing cost", the answer is a migration to an open-source engine or Aurora:
 
 - **AWS Schema Conversion Tool (AWS SCT)** or DMS Schema Conversion converts the schema and code to the new engine.
-- **AWS Database Migration Service (AWS DMS)** moves the data and keeps it in sync until cutover.
+- **AWS Database Migration Service (AWS DMS)** moves the data and keeps it in sync until you switch over to the new database.
 
 A migration between the same engine (MySQL to Aurora MySQL) needs DMS only.
 
@@ -80,7 +80,7 @@ A migration between the same engine (MySQL to Aurora MySQL) needs DMS only.
 - **On-demand DynamoDB for steady high traffic.** It is the simplest mode, not the cheapest. Predictable load costs less with provisioned capacity, auto scaling and reserved capacity.
 - **Stopping an RDS instance for a month.** It starts by itself after seven days and bills again.
 - **Thinking a stopped database is free.** Storage and backups are still charged.
-- **A read replica to cut cost.** A replica adds an instance. It solves read scaling; a cache is usually the cheaper answer for repeated reads.
+- **A read replica to cut cost.** A replica adds an instance. It solves read scaling. A cache is usually the cheaper answer for repeated reads.
 - **Multi-AZ to scale reads.** A Multi-AZ DB instance standby serves no traffic and doubles the instance cost. It is for availability.
 - **DMS alone for Oracle to PostgreSQL.** DMS moves data. The schema and stored code need SCT or DMS Schema Conversion.
 - **Reserved DB instances for a database with unknown or irregular load.** The commitment is paid for every hour. Use Aurora Serverless v2 or stop the instance instead.

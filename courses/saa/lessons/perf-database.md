@@ -9,7 +9,7 @@ minutes: 14
 
 ## The idea
 
-Two decisions. First, the data model: joins and transactions need a relational engine, while key lookups at any scale, documents, graphs and in-memory reads each have a purpose-built service. Second, the pressure: read-heavy load is relieved with replicas and caches; write-heavy load needs a bigger writer, faster storage, or a database that spreads writes over partitions. Most wrong options fix the wrong kind of pressure.
+You make two decisions. First, the data model. Joins and transactions need a relational engine. Key lookups at any scale, documents, graphs and in-memory reads each have a purpose-built service. Second, the kind of load. Replicas and caches help with many reads. Many writes need a bigger writer, faster storage, or a database that spreads writes over partitions. Most wrong options fix the wrong kind of load.
 
 ## Choosing the database
 
@@ -46,7 +46,7 @@ Engine choice: keep the engine when the application depends on its features. Mov
 
 The application must send read queries to the replica endpoint. Replicas do not help a write-heavy workload.
 
-**Aurora** separates compute from a cluster volume that keeps copies of the data across three Availability Zones and grows on its own. The writer and all replicas use the same volume, so replica lag is small. The cluster endpoint points to the writer; the reader endpoint balances connections over the replicas.
+**Aurora** separates compute from a cluster volume that keeps copies of the data across three Availability Zones and grows on its own. The writer and all replicas use the same volume, so replica lag is small. The cluster endpoint points to the writer. The reader endpoint spreads connections over the replicas.
 
 - **Aurora Serverless v2** scales capacity in Aurora capacity units (ACUs) within a minimum and maximum that you set. It suits variable load.
 - **Aurora Global Database** has one primary Region for writes and read-only secondary Regions, with replication lag typically under a second. Use it for local reads worldwide and cross-Region disaster recovery.
@@ -85,7 +85,7 @@ The application must send read queries to the replica endpoint. Replicas do not 
 | Lazy loading | Read the cache; on a miss read the database and store the result | Only requested data is cached. A miss is slower, and data can be stale. |
 | Write-through | Every database write also updates the cache | Data is fresh. Every write pays extra, and unread data fills the cache. |
 
-Combine both, with a TTL on each key to bound staleness.
+Combine both, with a TTL on each key so that cached data never gets too old.
 
 ## Migrating databases
 
@@ -94,7 +94,7 @@ Combine both, with a TTL on each key to bound staleness.
 | Homogeneous (same engine, for example Oracle to RDS for Oracle) | AWS Database Migration Service (AWS DMS), or native tools |
 | Heterogeneous (different engines, for example Oracle to Aurora PostgreSQL) | AWS Schema Conversion Tool (AWS SCT) converts the schema and code, then AWS DMS moves the data |
 
-DMS keeps the source in use and can replicate ongoing changes until cutover, which gives minimal downtime.
+DMS keeps the source in use and can copy ongoing changes until you switch over, so the downtime is minimal.
 
 ## Exam traps
 

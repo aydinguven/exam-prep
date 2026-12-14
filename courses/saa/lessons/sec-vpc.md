@@ -9,7 +9,11 @@ minutes: 14
 
 ## The idea
 
-A virtual private cloud (VPC) is your own network inside AWS. Nothing in it reaches the internet or is reachable from it until a route and a rule allow it. VPC security means deciding, for every tier of an application, three things: which **route** its subnet has, which **firewall rules** apply, and how it reaches **AWS services and other networks** without going over the internet.
+A virtual private cloud (VPC) is your own network inside AWS. Nothing in it reaches the internet or is reachable from it until a route and a rule allow it. For every tier of an application, VPC security decides three things:
+
+- Which **route** its subnet has.
+- Which **firewall rules** apply.
+- How it reaches **AWS services and other networks** without going over the internet.
 
 This lesson covers the security side. Throughput and price of NAT gateways, endpoints and hybrid links are in the performance and cost lessons.
 
@@ -65,7 +69,7 @@ By default, an instance reaches Amazon S3 or Amazon DynamoDB through their publi
 | Protected by | Endpoint policy | Endpoint policy **and security groups** |
 | Usable from on-premises or another Region | No, only from inside the VPC | Yes, over AWS Direct Connect, VPN, peering or a transit gateway |
 
-An **endpoint policy** limits what can be done *through the endpoint* (for example only one bucket). It does not grant anything; IAM and bucket policies still have to allow the request. For the opposite direction, so that a bucket accepts requests only through your endpoint, write a bucket policy that denies every request where the `aws:sourceVpce` condition key is not your endpoint ID.
+An **endpoint policy** limits what can be done *through the endpoint* (for example only one bucket). It does not grant anything by itself. IAM and bucket policies must still allow the request. The opposite is also possible: a bucket that accepts requests only through your endpoint. For that, write a bucket policy that denies every request where the `aws:sourceVpce` condition key is not your endpoint ID.
 
 PrivateLink also publishes *your* service (behind a Network Load Balancer) to other VPCs and accounts without peering. The consumer gets one endpoint, not a route into your VPC.
 
@@ -92,7 +96,7 @@ Security groups and network ACLs filter on addresses and ports only. "Allow outb
 ## Exam traps
 
 - **"Add a deny rule to the security group."** Security groups have no deny rules. Use a network ACL.
-- **A NAT gateway in a private subnet.** It must sit in a public subnet with a route to the internet gateway; the private subnet's route table points to the NAT gateway.
+- **A NAT gateway in a private subnet.** It must sit in a public subnet that has a route to the internet gateway. The private subnet's route table then points to the NAT gateway.
 - **A gateway endpoint for on-premises access to S3 over Direct Connect.** Gateway endpoints work only for traffic that starts inside the VPC. Use an interface endpoint.
 - **Flow logs to read payloads or to block traffic.** They record metadata and block nothing.
 - **Direct Connect chosen because the data must be encrypted.** It is not encrypted on its own.

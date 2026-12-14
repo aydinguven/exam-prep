@@ -9,7 +9,7 @@ minutes: 14
 
 ## The idea
 
-High availability means the workload keeps answering when one component fails. The method: find every component that exists only once (a single point of failure), run a second copy where it does not fail together with the first, and route around the failed copy automatically.
+High availability means the workload keeps answering when one component fails. The method has three steps. Find every component that exists only once (a single point of failure). Run a second copy in a place that does not fail together with the first. Send traffic away from a failed copy automatically.
 
 | Term | What it is | Use it for |
 |---|---|---|
@@ -31,9 +31,9 @@ High availability means the workload keeps answering when one component fails. T
 | Storage | An Amazon EBS volume (one AZ), EFS One Zone, S3 One Zone-IA | Amazon EFS Regional file system (data across multiple AZs) or S3 (at least three AZs in the other storage classes) |
 | Database | One DB instance | Multi-AZ, or Amazon Aurora with a replica in another AZ |
 
-**Legacy applications that cannot be changed.** Fixes that work from the outside: an Auto Scaling group with a fixed size of 1 across several AZs (it replaces the instance in a healthy AZ), with the data moved to EFS so that the new instance finds it; Amazon RDS Multi-AZ (the endpoint does not change); a load balancer so that clients keep one address. EC2 automatic recovery restarts an instance on new hardware in the **same** AZ and keeps its ID and addresses. It handles a host failure, not an AZ failure.
+**Legacy applications that cannot be changed.** Some fixes work from the outside, without changing the application. An Auto Scaling group with a fixed size of 1 across several AZs replaces the instance in a healthy AZ. Move the data to EFS so that the new instance finds it. Amazon RDS Multi-AZ keeps the same endpoint after a failover. A load balancer gives clients one address that stays the same. EC2 automatic recovery restarts an instance on new hardware in the **same** AZ and keeps its ID and addresses. It handles a host failure, not an AZ failure.
 
-**Integrity through automation.** Immutable infrastructure means you never change a running server: you build a new Amazon Machine Image (AMI), launch new instances and terminate the old ones, so servers cannot drift apart. AWS CloudFormation describes the stack as a template, so the same environment can be created again in another account or Region.
+**Integrity through automation.** Immutable infrastructure means you never change a running server. Instead you build a new Amazon Machine Image (AMI), launch new instances and terminate the old ones. This way, servers cannot slowly become different from each other. AWS CloudFormation describes the stack as a template, so the same environment can be created again in another account or Region.
 
 **Quotas in a standby Region.** Service quotas apply per account and per Region. A standby Region may still have default quotas for EC2 vCPUs or AWS Lambda concurrency, and a failover then fails with limit or throttling errors. Request the primary Region's values there in advance (Service Quotas).
 
@@ -67,9 +67,9 @@ Multi-AZ keeps the same endpoint after failover. In Aurora a promotion tier deci
 
 **Health checks** monitor an endpoint (every 30 seconds, or every 10 seconds at extra cost), other health checks, or a CloudWatch alarm. The checkers run on the public internet, so a private resource is checked through a CloudWatch alarm. Unhealthy records are left out of answers. Resolvers cache the old answer for the record's TTL, which limits failover speed.
 
-**Alias or CNAME.** An alias record is a Route 53 extension that points to an AWS resource (load balancer, CloudFront distribution, S3 website endpoint, API Gateway) or to another record in the zone. It works at the zone apex (`example.com`), queries to AWS resources are free, and it can evaluate the target's health. A CNAME cannot exist at the zone apex.
+**Alias or CNAME.** An alias record is a Route 53 extension. It points to an AWS resource (load balancer, CloudFront distribution, S3 website endpoint, API Gateway) or to another record in the zone. It works at the zone apex (`example.com`), queries to AWS resources are free, and it can evaluate the target's health. A CNAME cannot exist at the zone apex.
 
-**Amazon Application Recovery Controller (ARC)**, formerly Route 53 Application Recovery Controller: routing controls (reliable manual switches for Region failover), readiness checks, and zonal shift to move traffic away from an impaired AZ.
+**Amazon Application Recovery Controller (ARC)** was formerly called Route 53 Application Recovery Controller. It offers routing controls (reliable manual switches for Region failover), readiness checks, and zonal shift, which moves traffic away from an AZ that has problems.
 
 ## Exam traps
 

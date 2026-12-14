@@ -33,7 +33,7 @@ In the VPC console, *Security groups*, *Create security group*. Choose the VPC `
 
 ### Hint
 
-As the source of an inbound rule you can choose another security group instead of a CIDR block. Then only network interfaces that carry that group may connect, whatever their addresses.
+As the source of an inbound rule you can choose another security group instead of a CIDR block. Then only network interfaces that carry that group may connect, no matter what their addresses are.
 
 ## Checks
 
@@ -53,4 +53,4 @@ aws ec2 authorize-security-group-ingress --group-id $APP --protocol tcp --port 8
 aws ec2 authorize-security-group-ingress --group-id $DB --protocol tcp --port 5432 --source-group $APP
 ```
 
-Why it works: security groups are stateful allow lists on network interfaces. Referencing a group instead of a CIDR block ties each tier to the one in front of it: an application server added by Auto Scaling, with any address, is let into the database as soon as it carries `examprep-app`, and nothing else in the VPC is. Because they are stateful, the return traffic of an allowed connection is let out without an outbound rule for it. Network ACLs are the stateless, subnet-level layer; they can deny, security groups cannot.
+Why it works: security groups are stateful allow lists on network interfaces. Referencing a group instead of a CIDR block ties each tier to the one in front of it. When Auto Scaling adds an application server, it can reach the database as soon as it carries `examprep-app`, no matter what its address is. Nothing else in the VPC can. Because they are stateful, the return traffic of an allowed connection is let out without an outbound rule for it. Network ACLs are the stateless layer, at the subnet level. They can deny traffic. Security groups cannot.

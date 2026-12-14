@@ -15,7 +15,7 @@ Protecting data means three separate questions, which the exam mixes on purpose:
 2. **Can anyone delete or change it before its time?** Retention locks, also called WORM (write once, read many).
 3. **Can we get it back?** Versions, replicas, backups and snapshots.
 
-A control that answers one question does not answer the others: replication does not stop a deletion, and a backup is not a retention lock. Encryption is in the previous lesson and storage class prices are in the cost lessons.
+A control that answers one question does not answer the others. Replication does not stop a deletion, and a backup is not a retention lock. Encryption is in the previous lesson and storage class prices are in the cost lessons.
 
 ## Controlling access to S3 data
 
@@ -49,7 +49,7 @@ Object Lock needs S3 Versioning and works per object version. A bucket can have 
 **S3 Replication** copies new objects asynchronously to another bucket: Same-Region Replication (SRR) or Cross-Region Replication (CRR). The destination can be in another account.
 
 - Both buckets need versioning.
-- Objects that existed before the rule are not copied; use S3 Batch Replication for them.
+- Objects that existed before the rule are not copied. Use S3 Batch Replication for them.
 - Delete markers are not replicated unless you enable delete marker replication. Deletions of a specific version are never replicated, so a malicious permanent delete in the source does not remove the replica.
 - SRR fits a data residency rule (second copy, same Region). CRR fits disaster recovery and rules that demand distance.
 

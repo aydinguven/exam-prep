@@ -108,7 +108,7 @@
     Which solution prepares the group for the sale MOST cost-effectively?
   options:
     - text: Lower the target value of the target tracking policy to 20 percent.
-      why: The group still reacts only after the traffic has arrived and needs 5 minutes per launch, and the lower target adds instances on every normal day.
+      why: The group still reacts only after the traffic has arrived, and each launch takes 5 minutes. The lower target also adds instances on every normal day.
     - text: Increase the minimum size of the group to the sale capacity today.
       why: The group would be ready, but the company pays for ten times the capacity for a week before the sale.
     - text: Add a scheduled action that raises the minimum and desired capacity shortly before 12:00 on Friday.
@@ -134,13 +134,13 @@
   options:
     - text: A target tracking policy on backlog per instance, which is the queue length divided by the running instances
       correct: true
-      why: Backlog per instance relates the waiting work to the capacity that already runs, so the group adds exactly as many instances as the target of 100 messages per instance requires.
+      why: Backlog per instance compares the waiting work with the instances that already run. The group adds exactly as many instances as the target of 100 messages per instance requires.
     - text: A target tracking policy on the queue's number of visible messages with a target value of 100
-      why: The queue length alone ignores how many instances already work on it, so a fixed target does not scale the fleet in proportion to the work.
+      why: The queue length alone ignores how many instances already work on it. A fixed target on it does not scale the fleet in proportion to the work.
     - text: A target tracking policy on the average CPU utilization of the instances with a target value of 60 percent
       why: CPU shows how busy the running instances are, not how much work waits. Busy instances look the same with 100 or 100,000 messages in the queue.
     - text: A simple scaling policy that adds one instance when the age of the oldest message exceeds 10 minutes
-      why: This reacts only after the limit is already broken and adds one instance per cooldown, whatever the size of the backlog.
+      why: This reacts only after the limit is already broken and adds one instance per cooldown, no matter how large the backlog is.
   explain: |
     For queue workers, track backlog per instance (messages divided by running instances). The target is what one instance can clear in the acceptable delay.
   docs:
@@ -185,7 +185,7 @@
       why: Protected instances are never chosen for scale-in, so the group could no longer shrink. Nothing copies the logs.
     - text: Add a termination lifecycle hook that holds the instance while a script copies the logs.
       correct: true
-      why: The hook keeps the instance in a wait state before termination, long enough for the copy, and termination continues when the script completes the lifecycle action.
+      why: The hook holds the instance in a wait state before termination, long enough for the copy. Termination continues when the script completes the lifecycle action.
     - text: Set the deregistration delay of the load balancer target group to 300 seconds.
       why: The deregistration delay lets in-flight requests finish. It does not run a copy job and does not hold back the termination for it.
     - text: Increase the default cooldown of the Auto Scaling group to 300 seconds.

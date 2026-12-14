@@ -28,7 +28,7 @@ An order service reads from the SQS queue `examprep-orders`. Some messages make 
 
 ### Hint
 
-In the SQS console, open a queue and choose **Edit**. Retention and visibility timeout are under *Configuration*; the dead-letter queue is under *Dead-letter queue* on the source queue; the last requirement is the *Redrive allow policy* of the dead-letter queue.
+In the SQS console, open a queue and choose **Edit**. Retention and visibility timeout are under *Configuration*. The dead-letter queue is set under *Dead-letter queue* on the source queue. The last requirement is the *Redrive allow policy* of the dead-letter queue.
 
 ### Hint
 
@@ -75,4 +75,4 @@ aws sqs set-queue-attributes --queue-url https://sqs.{{region}}.amazonaws.com/{{
 }
 ```
 
-Why it works: a message that is received but not deleted becomes visible again after the visibility timeout and its receive count goes up. When the count passes `maxReceiveCount`, SQS moves it to the dead-letter queue instead of handing it out again, so one bad message no longer blocks the workers. The visibility timeout must be longer than the processing time, or a slow but healthy consumer gets its message taken away and processed twice. A dead-letter queue of a standard queue must itself be a standard queue in the same account and Region, and its retention should be longer than the source queue's, because the enqueue time of a message does not reset when it moves.
+Why it works: a message that is received but not deleted becomes visible again after the visibility timeout and its receive count goes up. When the count passes `maxReceiveCount`, SQS moves it to the dead-letter queue instead of handing it out again, so one bad message no longer blocks the workers. The visibility timeout must be longer than the processing time, or a slow but healthy consumer gets its message taken away and processed twice. The dead-letter queue of a standard queue must also be a standard queue, in the same account and Region. Its retention should be longer than the source queue's, because a message keeps its original enqueue time when it moves.

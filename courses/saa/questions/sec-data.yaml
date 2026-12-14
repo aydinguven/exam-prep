@@ -42,7 +42,7 @@
       correct: true
       why: The bucket stays private and accepts only requests that CloudFront signs for this distribution.
   explain: |
-    To make CloudFront the only way to a private S3 bucket, use origin access control (OAC) and a bucket policy for the CloudFront service principal of your distribution.
+    To make CloudFront the only way into a private S3 bucket, use origin access control (OAC). Add a bucket policy that allows the CloudFront service principal for your distribution.
   docs:
     - label: Restrict access to an Amazon S3 origin
       url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html
@@ -142,7 +142,7 @@
     - text: Enable S3 Object Lock in governance mode on the source bucket before the first object is written.
       why: Object Lock protects versions from deletion. It is not needed for replication and copies nothing.
   explain: |
-    S3 Replication needs versioning on both buckets, a replication rule with an IAM role, and for another account a destination bucket policy that allows the role.
+    S3 Replication needs versioning on both buckets and a replication rule with an IAM role. If the destination is in another account, its bucket policy must also allow the role.
   docs:
     - label: Requirements and considerations for replication
       url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-requirements.html

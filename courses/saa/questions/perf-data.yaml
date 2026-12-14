@@ -157,7 +157,7 @@
     Which solution meets these requirements?
   options:
     - text: Order an AWS Snowball Edge Storage Optimized device, copy the files to it and ship it to AWS.
-      why: The device could hold the data, but ordering, loading and shipping it is more manual work than the network transfer, which takes only a few days here.
+      why: The device could hold the data. But ordering, loading and shipping it is more manual work than the network transfer, which takes only a few days here.
     - text: Deploy an S3 File Gateway and copy the files to its file share.
       why: A file gateway is meant for ongoing hybrid access. The company would run the copy and the verification itself and then remove the gateway.
     - text: Create an AWS Transfer Family SFTP endpoint and upload the files with an SFTP client.

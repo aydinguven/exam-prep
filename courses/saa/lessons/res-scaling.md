@@ -22,19 +22,19 @@ One server is a single point of failure and has a fixed size. The resilient desi
 | Address | DNS name, IP addresses change | One static IP per Availability Zone, optionally an Elastic IP | Reached through Gateway Load Balancer endpoints |
 | Also | AWS WAF, authentication with Amazon Cognito or OIDC, redirects, Lambda functions as targets | Very high throughput at low latency, AWS PrivateLink endpoint services, an ALB as target | Inspection by third-party firewalls and intrusion detection systems |
 
-Features that cut across the types:
+Features that apply to several types:
 
 - **Health checks**: the load balancer probes each target and routes only to healthy ones.
 - **TLS termination**: ALB (HTTPS listener) and NLB (TLS listener) hold certificates from AWS Certificate Manager and can serve several certificates on one listener with SNI. A plain TCP listener on an NLB passes encrypted traffic through to the targets.
 - **Sticky sessions**: an ALB binds a client to one target with a cookie, an NLB by source IP. The session still dies with the instance.
-- **Cross-zone load balancing**: each load balancer node spreads traffic over targets in all enabled zones, not only its own. On by default for an ALB; off by default for NLB and GWLB.
+- **Cross-zone load balancing**: each load balancer node spreads traffic over targets in all enabled zones, not only its own. It is on by default for an ALB, and off by default for NLB and GWLB.
 - **Deregistration delay** (connection draining): a target that is being removed gets no new requests and keeps its in-flight requests for 300 seconds by default.
 
 An ALB has no fixed IP address. When a scenario needs both HTTP routing and static IPs, put an NLB in front of the ALB or use AWS Global Accelerator.
 
 ## EC2 Auto Scaling groups
 
-An Auto Scaling group launches instances from a **launch template** (AMI, instance type, security groups, user data, versioned) into the subnets you list, and balances them across Availability Zones. Launch configurations are the legacy form. Three numbers bound the group: **minimum**, **desired capacity** and **maximum**. Scaling policies move the desired capacity between the other two.
+An Auto Scaling group launches instances from a **launch template** into the subnets you list, and balances them across Availability Zones. The template is versioned and holds the AMI, instance type, security groups and user data. Launch configurations are the legacy form. Three numbers set the limits of the group: **minimum**, **desired capacity** and **maximum**. Scaling policies move the desired capacity between the other two.
 
 | Policy | How it works | Choose when |
 |---|---|---|

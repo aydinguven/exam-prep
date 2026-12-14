@@ -38,7 +38,7 @@
   competency: perf-database
   front: Which tools migrate an Oracle database to Aurora PostgreSQL?
   back: |
-    **AWS SCT** converts the schema and code, then **AWS DMS** moves the data and can replicate ongoing changes until cutover.
+    **AWS SCT** converts the schema and code, then **AWS DMS** moves the data and can replicate ongoing changes until you switch over.
 - id: perf-database-c09
   competency: perf-database
   front: When do you choose DynamoDB on-demand capacity instead of provisioned?
