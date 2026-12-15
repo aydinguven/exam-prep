@@ -4,7 +4,7 @@ title: Troubleshoot cluster components
 domain: troubleshooting
 competency: ts-components
 order: 2
-minutes: 25
+minutes: 27
 ---
 
 ## The idea
@@ -52,6 +52,13 @@ spec:
 | New Services do not answer on their cluster IP, old ones do | kube-proxy | No forwarding rules are written on the nodes. |
 | Names do not resolve inside Pods, IP addresses work | CoreDNS | Cluster DNS is down. |
 
+The API server reports its own health, check by check, etcd included:
+
+```bash
+kubectl get --raw='/readyz?verbose'                  # through kubectl
+curl -k 'https://localhost:6443/livez?verbose'       # on the control plane node, without kubectl
+```
+
 ## When kubectl still works
 
 The scheduler, the controller manager and the add-ons can be examined through the API:
@@ -74,7 +81,16 @@ Compare with the other manifests (the image tags match) and with the files that 
 
 ## When kubectl does not work
 
-kubectl is only a client of the API server. Without it, use tools that work on the node:
+First rule out your own client. kubectl reads `~/.kube/config`, or the file named in `$KUBECONFIG`:
+
+```bash
+echo $KUBECONFIG                                                  # set by accident? unset KUBECONFIG
+sudo kubectl --kubeconfig /etc/kubernetes/admin.conf get nodes    # the admin file kubeadm wrote
+```
+
+If the second command works, the cluster is fine and your kubeconfig is wrong: a wrong server address or port, or a certificate error such as `x509: certificate signed by unknown authority`. Copy the admin file again: `sudo cp /etc/kubernetes/admin.conf ~/.kube/config`, then `sudo chown $(id -u):$(id -g) ~/.kube/config`.
+
+If it fails too, the fault is on the server side. kubectl is only a client of the API server. Without it, use tools that work on the node:
 
 ```bash
 sudo systemctl status kubelet                  # 1. is the kubelet alive? It starts everything else
@@ -125,6 +141,7 @@ kubectl -n kube-system get ds kube-proxy
 kubectl -n kube-system logs ds/kube-proxy
 kubectl -n kube-system edit ds kube-proxy
 kubectl -n kube-system rollout restart deploy coredns    # after changing its ConfigMap
+kubectl -n kube-system rollout restart ds kube-proxy     # the same for kube-proxy
 ```
 
 ## Exam traps

@@ -168,3 +168,10 @@
     kubectl get sc
     ```
     The default has `(default)` after its name; the ALLOWVOLUMEEXPANSION column shows `true` or `false`.
+- id: stor-volumes-c06
+  competency: stor-volumes
+  front: What must a PersistentVolume of the kind local have that a hostPath volume does not?
+  back: |
+    `spec.nodeAffinity`, which names the node that holds the disk. The scheduler reads it and places every Pod that uses the volume on that node.
+
+    Local volumes are always created by hand. There is no dynamic provisioning for them.

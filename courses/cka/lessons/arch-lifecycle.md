@@ -111,6 +111,8 @@ Change the host path of the `etcd-data` volume, nothing else:
 
 The kubelet sees the file change and restarts etcd; the API server reconnects after a minute or two. Watch with `sudo crictl ps | grep etcd`, then `kubectl get nodes`. Afterwards `sudo systemctl restart kubelet` so nothing works from stale data. The cluster is now in the state of the snapshot: objects created later are gone.
 
+Two notes from the docs page. It recommends restarting kube-scheduler and kube-controller-manager after a restore as well, so that they do not work from stale data: move each manifest out of `/etc/kubernetes/manifests`, wait until its container is gone, and move it back. And if the new directory is to stay, set `etcd.local.dataDir` in the `kubeadm-config` ConfigMap to it. Otherwise the next `kubeadm upgrade` writes an etcd manifest that points at the old directory.
+
 | Tool | Works on | Used for |
 |---|---|---|
 | `etcdctl` | a running etcd, over the network | `snapshot save`, `member list`, `endpoint health` |

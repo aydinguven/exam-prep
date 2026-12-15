@@ -4,7 +4,7 @@ title: ConfigMaps
 domain: environment
 competency: env-config
 order: 4
-minutes: 20
+minutes: 23
 ---
 
 ## The idea
@@ -24,7 +24,7 @@ kubectl create configmap app-env --from-env-file=app.env               # one key
 kubectl describe configmap app-settings                                # keys and values
 ```
 
-`--from-file=app.env` stores the whole file under the single key `app.env`. `--from-env-file=app.env` reads the file line by line and makes one key per line. Both flags can be repeated.
+`--from-file=app.env` stores the whole file under the single key `app.env`. `--from-env-file=app.env` reads the file line by line and makes one key per line. Both flags can be repeated. `--from-file=conf/` with a directory makes one key per file in it. An env file gets no quote handling: in `COLOR="blue"` the quotation marks become part of the value.
 
 The object itself is short. Values are always strings, so numbers and booleans need quotes:
 
@@ -75,6 +75,41 @@ kubectl set env deployment/web --list                                         # 
 ```
 
 This does not write `envFrom`. It writes one `env` entry with `configMapKeyRef` per key and names the variable after the key in upper case, so the key `log.level` becomes `LOG_LEVEL`.
+
+## Variables from the Pod itself
+
+Some values are known only when the Pod runs: its name, its namespace, the node it landed on. `valueFrom` can read them from the Pod, with no ConfigMap involved. This is called the downward API.
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: whoami
+spec:
+  containers:
+  - name: app
+    image: busybox:1.36
+    command: ["sh", "-c", "echo $POD_NAME runs on $NODE_NAME; sleep 3600"]
+    resources:
+      limits:
+        cpu: 200m
+    env:
+    - name: POD_NAME
+      valueFrom:
+        fieldRef:                      # a field of the Pod
+          fieldPath: metadata.name
+    - name: NODE_NAME
+      valueFrom:
+        fieldRef:
+          fieldPath: spec.nodeName
+    - name: CPU_LIMIT
+      valueFrom:
+        resourceFieldRef:              # a request or limit of a container
+          containerName: app
+          resource: limits.cpu
+```
+
+The paths to know for `fieldRef` are `metadata.name`, `metadata.namespace`, `spec.nodeName`, `spec.serviceAccountName` and `status.podIP`. `resourceFieldRef` takes `requests.cpu`, `limits.cpu`, `requests.memory` and `limits.memory`. No command generates these: type them into the YAML.
 
 ## Consume it as files
 
@@ -149,6 +184,7 @@ Two more fields are worth knowing:
 - [Volumes: using subPath](https://kubernetes.io/docs/concepts/storage/volumes/#using-subpath)
 - [kubectl create configmap](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/)
 - [kubectl set env](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_env/)
+- [Expose Pod information to containers through environment variables](https://kubernetes.io/docs/tasks/inject-data-application/environment-variable-expose-pod-information/)
 
 ## Try it
 

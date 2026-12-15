@@ -229,3 +229,11 @@
     sudo apt-mark hold kubeadm
     ```
     List available versions with `apt-cache madison kubeadm`.
+- id: f-kubectl-c14
+  competency: f-kubectl
+  front: Block a script until Pod web is Ready, for at most 60 seconds.
+  back: |
+    ```bash
+    kubectl wait --for=condition=Ready pod/web --timeout=60s
+    ```
+    The default timeout is 30 seconds. `--for=delete` waits until the object is gone.

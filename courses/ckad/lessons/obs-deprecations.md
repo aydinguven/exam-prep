@@ -4,7 +4,7 @@ title: API deprecations
 domain: observability
 competency: obs-deprecations
 order: 1
-minutes: 20
+minutes: 22
 ---
 
 ## The idea
@@ -56,7 +56,7 @@ kubectl explain cronjob | head -n 3
 2. Ask the API server to check the file without creating anything: `kubectl apply --dry-run=server -f file.yaml`. Only a server-side dry run runs every check a real apply would.
 3. Fix the field it complains about, repeat step 2 until it is clean, then apply for real.
 
-For CronJob, step 1 is the whole repair. Other kinds changed the shape of their fields when they became stable. `kubectl explain ingress.spec.rules.http.paths.backend --recursive` lists the current field names. Two changes you must know without looking:
+For CronJob, step 1 is the whole repair. Other kinds changed the shape of their fields when they became stable. `kubectl explain ingress.spec.rules.http.paths.backend --recursive` lists the current field names. Three changes you should know without looking:
 
 **Deployment**, from `extensions/v1beta1` or `apps/v1beta2` to `apps/v1`: `spec.selector` is required. `extensions/v1beta1` filled it in from the template labels; `apps/v1` refuses a Deployment without one, and also one whose selector does not match the template labels.
 
@@ -110,6 +110,29 @@ spec:
               number: 80    # was servicePort
 ```
 
+**HorizontalPodAutoscaler**, from `autoscaling/v2beta1` to `autoscaling/v2`: the target of a metric moved into a `target` block. The old one-line `targetAverageUtilization: 60` under `resource` becomes:
+
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: blog
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: blog
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:                    # was targetAverageUtilization: 60
+        type: Utilization
+        averageUtilization: 60
+```
+
 When the old file is short, generating a fresh object in the current version and copying the values over is often quicker than repairing:
 
 ```bash
@@ -125,7 +148,10 @@ In `--rule`, a path ending in `*` becomes `pathType: Prefix`, without it `Exact`
 | Kind | Old apiVersion | Not served since | Use |
 |---|---|---|---|
 | Deployment | `extensions/v1beta1`, `apps/v1beta1`, `apps/v1beta2` | v1.16 | `apps/v1` |
-| DaemonSet, ReplicaSet | `extensions/v1beta1`, `apps/v1beta2` | v1.16 | `apps/v1` |
+| DaemonSet | `extensions/v1beta1`, `apps/v1beta2` | v1.16 | `apps/v1` |
+| ReplicaSet | `extensions/v1beta1`, `apps/v1beta1`, `apps/v1beta2` | v1.16 | `apps/v1` |
+| StatefulSet | `apps/v1beta1`, `apps/v1beta2` | v1.16 | `apps/v1` |
+| NetworkPolicy | `extensions/v1beta1` | v1.16 | `networking.k8s.io/v1` |
 | Ingress | `extensions/v1beta1`, `networking.k8s.io/v1beta1` | v1.22 | `networking.k8s.io/v1` |
 | CronJob | `batch/v1beta1` | v1.25 | `batch/v1` |
 | PodDisruptionBudget | `policy/v1beta1` | v1.25 | `policy/v1` |

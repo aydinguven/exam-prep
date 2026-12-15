@@ -4,7 +4,7 @@ title: YAML and vim speed
 domain: foundations
 competency: f-yaml
 order: 3
-minutes: 25
+minutes: 27
 ---
 
 ## The idea
@@ -54,6 +54,19 @@ spec:
 | `---` on its own line separates objects in one file | Without it the second object overwrites keys of the first |
 
 The dash may sit in the same column as its parent key (as above, how kubectl prints it) or two spaces further in. Both are valid.
+
+A value of several lines, such as a config file in a ConfigMap, is written as a block. `|` after the key keeps the line breaks, and the text is every following line that is indented further than the key:
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: site
+data:
+  motd: |                      # two lines
+    welcome
+    to the shop
+```
 
 What the two kinds of error look like:
 

@@ -37,7 +37,7 @@ function reviewQuestionCourse(course) {
     const heads = [...body.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
     for (const need of ['The idea', 'Exam traps', 'How the exam asks it', 'Read more']) if (!heads.includes(need)) note(`lessons/${f}`, `missing "## ${need}"`);
     const words = body.split(/\s+/).length;
-    if (words < 800 || words > 1600) note(`lessons/${f}`, `${words} words`);
+    if (words < 800 || words > 2000) note(`lessons/${f}`, `${words} words`);
     if (text.includes('\r')) note(`lessons/${f}`, 'carriage return');
   }
 

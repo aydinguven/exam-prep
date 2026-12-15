@@ -23,6 +23,8 @@ kubectl create secret docker-registry regcred --docker-server=registry.example.c
   --docker-username=ci --docker-password=t0ken
 ```
 
+Put a literal in single quotes when it contains characters the shell treats specially, such as `$`, `!`, `*` or a backslash: `--from-literal=password='S3cr$t!'`. Without the quotes the shell changes the value before kubectl sees it, and the Secret is stored wrong without any error. `--from-env-file=db.env` makes one key per `KEY=value` line, as for a ConfigMap.
+
 The word after `secret` is required and decides the type:
 
 | Subcommand | Type | Keys |
@@ -108,6 +110,8 @@ kubectl patch serviceaccount default -p '{"imagePullSecrets":[{"name":"regcred"}
 ```
 
 Pods created afterwards with that ServiceAccount get the entry automatically. Existing Pods do not.
+
+A Secret takes the same two extras as a ConfigMap: `immutable: true` at the top level makes it read-only, and `optional: true` on a `secretKeyRef`, a `secretRef` or a `secret` volume lets the Pod start without it.
 
 ## What belongs in a manifest
 

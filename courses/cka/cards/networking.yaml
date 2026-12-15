@@ -299,3 +299,62 @@
         - kind: Secret
           name: shop-tls
     ```
+- id: net-gateway-c06
+  competency: net-gateway
+  front: Write the HTTPRoute rule that answers every request with a 301 redirect to https.
+  back: |
+    ```yaml
+    rules:
+    - filters:
+      - type: RequestRedirect
+        requestRedirect:
+          scheme: https
+          statusCode: 301
+    ```
+    A rule that redirects has no `backendRefs`.
+- id: net-gateway-c07
+  competency: net-gateway
+  front: In an HTTPRoute, what is the difference between the filters RequestRedirect and URLRewrite?
+  back: |
+    `RequestRedirect` answers the client with a 3xx and a new location, and the client asks again. `URLRewrite` changes the host or path on the way to the backend, and the client sees nothing.
+
+    One rule cannot use both. The field under the filter is its type with a small first letter: `requestRedirect`, `urlRewrite`.
+- id: net-services-c06
+  competency: net-services
+  front: A Service has no selector. What ties a hand-written EndpointSlice to it?
+  back: |
+    The label `kubernetes.io/service-name: <service>` on the EndpointSlice, in the same namespace. The port names of the Service and the slice must be equal.
+
+    An EndpointSlice is `discovery.k8s.io/v1` and has no `spec`: `addressType`, `ports` and `endpoints` are top-level fields.
+- id: net-services-c07
+  competency: net-services
+  front: Requests from one client IP must always reach the same Pod behind Service web. Which field?
+  back: |
+    `sessionAffinity: ClientIP` under the Service `spec`. The default is `None`.
+    ```bash
+    kubectl expose deployment web --port=80 --session-affinity=ClientIP
+    ```
+- id: net-netpol-c06
+  competency: net-netpol
+  front: Allow egress to 10.0.0.0/16 but not to 10.0.5.0/24. Write the peer.
+  back: |
+    ```yaml
+    egress:
+    - to:
+      - ipBlock:
+          cidr: 10.0.0.0/16
+          except:
+          - 10.0.5.0/24
+    ```
+- id: net-dns-c06
+  competency: net-dns
+  front: Give one Pod the fixed entry 10.1.2.3 db.internal without touching cluster DNS.
+  back: |
+    ```yaml
+    spec:
+      hostAliases:
+      - ip: "10.1.2.3"
+        hostnames:
+        - db.internal
+    ```
+    The kubelet writes the line into the Pod's `/etc/hosts`.

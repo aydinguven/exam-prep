@@ -32,7 +32,7 @@ CKAD is the application developer exam. It tests what you run on a cluster, not 
 
 Frontmatter: `id` (equals the competency id), `title`, `domain`, `competency`, `order` (position inside the domain, 1-based, following the order in `course.json`), `minutes` (reading time, 15-30).
 
-Sections, in this order: `## The idea`, one or more how-to sections with commands and annotated YAML, `## Exam traps`, `## Find it in the docs` (links), `## Try it` (safe commands to run on the lab cluster, in a throwaway namespace the reader creates and deletes). 600-1100 words. Tables for symptom/cause/fix. Every YAML block must be complete and valid for Kubernetes v1.37.
+Sections, in this order: `## The idea`, one or more how-to sections with commands and annotated YAML, `## Exam traps`, `## Find it in the docs` (links), `## Try it` (safe commands to run on the lab cluster, in a throwaway namespace the reader creates and deletes). 600-1500 words. Stay near 1100 where the topic allows, and go above it only to teach something a task on that curriculum line can ask for. The course is meant to be the only resource the learner needs: every object, command and field such a task needs is in a lesson, not only on a card or in a task solution. Tables for symptom/cause/fix. Every YAML block must be complete and valid for Kubernetes v1.37.
 
 ## Tasks
 

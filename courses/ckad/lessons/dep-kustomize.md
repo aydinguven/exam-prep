@@ -16,6 +16,8 @@ Kustomize is built into kubectl, so there is nothing to install. It has no templ
 ```bash
 kubectl kustomize <dir>      # render and print, change nothing
 kubectl apply -k <dir>       # render and apply
+kubectl diff -k <dir>        # what apply would change in the cluster
+kubectl get -k <dir>         # the objects of this kustomization (also describe)
 kubectl delete -k <dir>      # delete what the directory renders
 ```
 
@@ -46,7 +48,8 @@ Things to know about these fields:
 - `labels` touches only `metadata.labels`. Add `includeSelectors: true` to the entry to put the label into selectors and Pod templates as well.
 - `images` matches on the image name without the tag. `newName` replaces the name, `newTag` the tag. Quote the tag.
 - `replicas` and patches use the name from the original file (`web`), not the prefixed one.
-- `commonLabels` and `patchesStrategicMerge` from older material are deprecated. Use `labels` and `patches`.
+- `commonAnnotations` is a map of annotations to add to every object, for example `commonAnnotations: {owner: team-a}`.
+- `commonLabels` and `patchesStrategicMerge` from older material are deprecated. Use `labels` and `patches`. In an existing file you may also meet `bases` (now listed under `resources`) and `patchesJson6902` (now `patches` with a `target`).
 
 ## Generators and the name hash
 

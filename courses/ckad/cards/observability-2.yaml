@@ -120,3 +120,11 @@
     kubectl describe pod billing-0 | tail -n 5
     ```
     The event names a ConfigMap, Secret or key that the container's `env` refers to and that does not exist. There is no log yet.
+- id: obs-debug-c08
+  competency: obs-debug
+  front: Copy /var/log/app.log out of container api of Pod api-1 in namespace shop.
+  back: |
+    ```bash
+    kubectl cp shop/api-1:/var/log/app.log ./app.log -c api
+    ```
+    The namespace is a prefix of the Pod name. The image needs `tar`.

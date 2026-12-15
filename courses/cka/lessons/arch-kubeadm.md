@@ -73,7 +73,7 @@ sudo kubeadm token list
 sudo kubeadm token delete abcdef.0123456789abcdef
 ```
 
-Run the printed command with `sudo` on the new machine. Back on the control plane, `kubectl get nodes` shows it within a minute.
+Run the printed command with `sudo` on the new machine. Three flags that `init` and `join` share: `--node-name` registers the node under another name than its hostname, `--cri-socket` names the container runtime when the machine has more than one, and `--ignore-preflight-errors=<check>` turns one failed check into a warning. Back on the control plane, `kubectl get nodes` shows it within a minute.
 
 To remove a node: `kubectl drain <node> --ignore-daemonsets --delete-emptydir-data`, then `sudo kubeadm reset` on that machine (it undoes what `init` or `join` did there), then `kubectl delete node <node>`.
 
@@ -100,7 +100,18 @@ kubectl -n kube-system get cm kubelet-config -o yaml    # the kubelet settings e
 kubeadm config print init-defaults                      # a template for a config file
 sudo kubeadm certs check-expiration                     # every certificate and when it expires
 kubeadm version -o short
+kubeadm config images list                              # the images this version needs (pull: kubeadm config images pull)
 ```
+
+To change a setting on a running cluster, edit the ConfigMap, not only a file on one node:
+
+```bash
+kubectl -n kube-system edit cm kubelet-config           # for example maxPods
+sudo kubeadm upgrade node phase kubelet-config          # on each node: rewrite /var/lib/kubelet/config.yaml from it
+sudo systemctl restart kubelet
+```
+
+A change made only in `/var/lib/kubelet/config.yaml` works until the next `kubeadm upgrade`, which overwrites the file from the ConfigMap.
 
 ## When init or join fails
 

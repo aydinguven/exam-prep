@@ -53,6 +53,9 @@ spec:
     max:                   # a higher limit is rejected
       cpu: "1"
       memory: 512Mi
+    min:                   # a lower request is rejected
+      cpu: 50m
+      memory: 32Mi
 ---
 apiVersion: v1
 kind: ResourceQuota
@@ -74,6 +77,8 @@ kubectl -n team-a describe quota team-quota       # Used versus Hard
 ```
 
 A quota on `requests.cpu` or `limits.memory` makes that field **mandatory** for every new Pod in the namespace, unless a LimitRange supplies a default. Both only affect Pods created afterwards.
+
+A quota can also count objects: `--hard=count/deployments.apps=5,count/secrets=10,services.nodeports=2,persistentvolumeclaims=4`.
 
 ## Steering Pods to nodes
 
@@ -99,6 +104,12 @@ spec:
         disktype: ssd
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:    # hard: the node must match
+            nodeSelectorTerms:                               # several terms are OR
+            - matchExpressions:                              # expressions in one term are AND
+              - key: kubernetes.io/os
+                operator: In
+                values: ["linux"]
           preferredDuringSchedulingIgnoredDuringExecution:   # soft: a wish
           - weight: 50
             preference:
@@ -120,7 +131,7 @@ spec:
       topologySpreadConstraints:
       - maxSkew: 1
         topologyKey: kubernetes.io/hostname
-        whenUnsatisfiable: ScheduleAnyway
+        whenUnsatisfiable: ScheduleAnyway    # soft. DoNotSchedule, the default, is the hard form
         labelSelector:
           matchLabels:
             app: api
@@ -136,11 +147,11 @@ spec:
 | Tool | What it does |
 |---|---|
 | `nodeSelector` | Node must carry all listed labels. Add labels with `kubectl label node w2 disktype=ssd`. |
-| Node affinity | Same idea with operators (`In`, `NotIn`, `Exists`, `DoesNotExist`, `Gt`, `Lt`) and a soft variant. Hard form: `requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms`. |
+| Node affinity | Same idea with operators (`In`, `NotIn`, `Exists`, `DoesNotExist`, `Gt`, `Lt`) and a soft variant. The hard and the soft form nest differently, as the example shows. With a `nodeSelector` as well, both must be satisfied. |
 | Pod affinity / anti-affinity | Place a Pod near, or away from, Pods with given labels. `topologyKey` defines "near": the same node, zone, etc. |
 | Taint + toleration | A taint on a node repels Pods; a toleration lets a Pod ignore it. Effects: `NoSchedule`, `PreferNoSchedule`, `NoExecute` (also evicts running Pods). |
-| `nodeName` | Names the node directly and skips the scheduler. |
-| PriorityClass | Higher-priority Pods are scheduled first and may preempt (evict) lower ones. |
+| `nodeName` | Names the node directly and skips the scheduler. Do not use it with a PVC whose StorageClass binds with `WaitForFirstConsumer`: nothing triggers the binding and the claim stays `Pending`. Pin the Pod with `nodeSelector: {kubernetes.io/hostname: w1}` instead. |
+| PriorityClass | Higher-priority Pods are scheduled first and may preempt (evict) lower ones. `preemptionPolicy: Never` keeps the place in the queue without evicting anyone. `globalDefault: true` makes the class apply to Pods that name none. |
 | Topology spread | Keeps the Pod count per node or zone within `maxSkew`. |
 
 ```bash
@@ -148,6 +159,7 @@ kubectl taint node w1 dedicated=batch:NoSchedule     # add
 kubectl taint node w1 dedicated=batch:NoSchedule-    # remove (trailing minus)
 kubectl label node w2 disktype-                      # remove a label
 kubectl create priorityclass high-priority --value=100000 --description="important apps"
+kubectl create priorityclass polite --value=5000 --preemption-policy=Never --global-default=false
 ```
 
 A toleration does not attract a Pod to the tainted node. To reserve a node **and** send Pods there, combine a taint with a toleration plus a `nodeSelector` or node affinity.

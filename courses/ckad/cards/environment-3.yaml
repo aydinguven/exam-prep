@@ -169,3 +169,19 @@
       runAsUser: 10001
     ```
     `runAsNonRoot` only checks the user; it never changes it.
+- id: env-sa-c07
+  competency: env-sa
+  front: Mount a second ServiceAccount token for the audience vault that lives 2 hours. Which volume source?
+  back: |
+    A `projected` volume with a `serviceAccountToken` source:
+    ```yaml
+    volumes:
+    - name: vault-token
+      projected:
+        sources:
+        - serviceAccountToken:
+            path: token
+            audience: vault
+            expirationSeconds: 7200
+    ```
+    The kubelet renews the file before it expires.

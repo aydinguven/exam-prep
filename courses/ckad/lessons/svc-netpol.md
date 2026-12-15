@@ -48,6 +48,8 @@ spec:
           app: prometheus
     - ipBlock:               # item 3: addresses outside the cluster
         cidr: 192.168.50.0/24
+        except:              # optional: part of the range that stays shut out
+        - 192.168.50.128/25
     ports:                   # on which ports of the Pod
     - protocol: TCP
       port: 8080
@@ -55,6 +57,7 @@ spec:
 
 - `spec.podSelector` chooses the protected Pods. `{}` means every Pod in the namespace.
 - Under `from` or `to`, a `podSelector` alone matches Pods in the policy's own namespace, and a `namespaceSelector` alone matches all Pods in the matching namespaces. Every namespace automatically has the label `kubernetes.io/metadata.name: <its name>`, so you can select one by name.
+- Every selector takes `matchExpressions` in place of, or next to, `matchLabels`. One item can then name two namespaces: `namespaceSelector: {matchExpressions: [{key: kubernetes.io/metadata.name, operator: In, values: [shop, billing]}]}`. The operators are `In`, `NotIn`, `Exists` and `DoesNotExist`.
 - `ports` are the Pod's ports (a Service's `targetPort`), not the Service port. No `ports` means all ports; no `from` means all sources.
 
 ## AND versus OR

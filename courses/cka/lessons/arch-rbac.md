@@ -4,7 +4,7 @@ title: Manage role based access control (RBAC)
 domain: architecture
 competency: arch-rbac
 order: 3
-minutes: 25
+minutes: 28
 ---
 
 ## The idea
@@ -82,7 +82,24 @@ Details that matter in rules:
 - Subresources are named with a slash: `pods/log`, `pods/exec`, `deployments/scale`.
 - `--resource-name=web` limits a rule to one named object.
 
+- A User or Group subject has no namespace and needs `apiGroup: rbac.authorization.k8s.io` in the YAML. On the command line it is `--user=jane` or `--group=developers`. The group `system:serviceaccounts:shop` (plural) means every ServiceAccount in namespace `shop`.
+
 Built-in ClusterRoles worth knowing: `cluster-admin` (everything), `admin`, `edit`, `view` (read-only, without Secrets).
+
+## Giving the identity to a workload
+
+Permissions on a ServiceAccount do nothing until a Pod runs as that account. Tasks often end with "and make Deployment `web` use it".
+
+```bash
+kubectl -n shop create serviceaccount reporter
+kubectl -n shop set serviceaccount deployment web reporter    # sets the field below and rolls out new Pods
+kubectl -n shop get deploy web -o jsonpath='{.spec.template.spec.serviceAccountName}{"\n"}'
+kubectl -n shop create token reporter --duration=1h           # a short-lived token, for a test or an outside client
+```
+
+- The field is `serviceAccountName` under the Pod's `spec` (in a Deployment: `spec.template.spec`). A Pod without it runs as the ServiceAccount `default` of its namespace. It cannot be changed on a running Pod.
+- The Pod finds its token in `/var/run/secrets/kubernetes.io/serviceaccount/token`.
+- `automountServiceAccountToken: false`, on the ServiceAccount or in the Pod's `spec`, stops that mount for Pods that never call the API. If both are set, the Pod's value wins.
 
 ## Testing: kubectl auth can-i
 
@@ -118,13 +135,34 @@ A person gets access with a client certificate signed by the cluster CA. The flo
 ```bash
 openssl genrsa -out jane.key 2048
 openssl req -new -key jane.key -out jane.csr -subj "/CN=jane"
-# put `base64 -w0 < jane.csr` into spec.request of a CertificateSigningRequest
-# with signerName kubernetes.io/kube-apiserver-client and usages ["client auth"]
-kubectl certificate approve jane
-kubectl get csr jane -o jsonpath='{.status.certificate}' | base64 -d > jane.crt
+base64 -w0 < jane.csr                      # goes into spec.request below
 ```
 
-The manifest is in the docs page linked below. The certificate only proves who jane is. She still needs a binding before she can do anything.
+```yaml
+apiVersion: certificates.k8s.io/v1
+kind: CertificateSigningRequest
+metadata:
+  name: jane
+spec:
+  request: LS0tLS1CRUdJTi4uLg==            # the base64 text from the command above, on one line
+  signerName: kubernetes.io/kube-apiserver-client
+  expirationSeconds: 86400                 # optional: one day
+  usages:
+  - client auth
+```
+
+```bash
+kubectl apply -f jane-csr.yaml
+kubectl get csr                            # CONDITION Pending
+kubectl certificate approve jane
+kubectl get csr jane -o jsonpath='{.status.certificate}' | base64 -d > jane.crt
+
+kubectl config set-credentials jane --client-key=jane.key --client-certificate=jane.crt --embed-certs=true
+kubectl config set-context jane --cluster=kubernetes --user=jane    # cluster name: kubectl config get-clusters
+kubectl --context jane auth whoami
+```
+
+The manifest is also on the docs page linked below. The certificate only proves who jane is. She still needs a binding before she can do anything.
 
 ## Exam traps
 
@@ -139,6 +177,7 @@ The manifest is in the docs page linked below. The certificate only proves who j
 - [Using RBAC authorization](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
 - [Issue a certificate for a Kubernetes API client using a CertificateSigningRequest](https://kubernetes.io/docs/tasks/tls/certificate-issue-client-csr/)
 - [Service accounts](https://kubernetes.io/docs/concepts/security/service-accounts/)
+- [Configure service accounts for Pods](https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/)
 
 ## Try it
 

@@ -4,7 +4,7 @@ title: Self-healing workloads
 domain: workloads
 competency: work-selfheal
 order: 3
-minutes: 25
+minutes: 28
 ---
 
 ## The idea
@@ -90,7 +90,62 @@ spec:
 | Job | Run to completion once | `kubectl create job j --image=busybox:1.36 -- sh -c "..."` |
 | CronJob | A Job on a schedule | `kubectl create cronjob c --image=busybox:1.36 --schedule="*/5 * * * *" -- sh -c "..."` |
 
-A DaemonSet only reaches tainted nodes (such as the control plane) if its Pod template has a matching toleration.
+A DaemonSet only reaches tainted nodes (such as the control plane) if its Pod template has a matching toleration. It goes under `spec.template.spec`, next to `containers`:
+
+```text
+      tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+```
+
+A StatefulSet has no generator either. Start from Deployment YAML: change `kind`, remove `strategy`, add `serviceName` and, for storage per Pod, `volumeClaimTemplates`:
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+spec:
+  clusterIP: None                  # headless: DNS returns the Pod IPs
+  selector:
+    app: db
+  ports:
+  - port: 6379
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db                  # the headless Service; it must exist
+  replicas: 2
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+      - name: redis
+        image: redis:7
+        volumeMounts:
+        - name: data               # the name of the claim template
+          mountPath: /data
+  volumeClaimTemplates:            # one PVC per Pod: data-db-0, data-db-1
+  - metadata:
+      name: data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      storageClassName: local-path
+      resources:
+        requests:
+          storage: 1Gi
+```
+
+The Pods are `db-0` and `db-1`. They are created in that order, removed in reverse, and keep their name and their claim when they are replaced. Each has the DNS name `db-0.db.<namespace>.svc.cluster.local`. `kubectl scale`, `kubectl rollout status` and `kubectl rollout undo` take `statefulset/db` as they take a Deployment. Scaling down or deleting the StatefulSet does not delete the PVCs.
 
 A CronJob with the Job settings that tasks ask for:
 
@@ -101,6 +156,9 @@ metadata:
   name: report
 spec:
   schedule: "*/15 * * * *"         # minute hour day-of-month month day-of-week
+  concurrencyPolicy: Forbid        # skip a run while the last one still runs. Allow (default), Replace
+  startingDeadlineSeconds: 60      # a run that could not start within 60 s is skipped
+  suspend: false                   # true pauses the schedule
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 1
   jobTemplate:
@@ -109,6 +167,7 @@ spec:
       parallelism: 2               # Pods at the same time
       backoffLimit: 3              # retries before the Job is Failed (default 6)
       activeDeadlineSeconds: 120   # hard time limit for the whole Job
+      ttlSecondsAfterFinished: 300 # delete the finished Job and its Pods after 5 minutes
       template:
         spec:
           restartPolicy: Never

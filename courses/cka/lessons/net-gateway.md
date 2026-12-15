@@ -92,7 +92,65 @@ spec:
 - `parentRefs` is the link to the Gateway. Add `namespace:` when the Gateway lives elsewhere.
 - A rule without `matches` matches every path (`PathPrefix /`).
 - `weight` shares traffic in proportion. The default is 1, so two backends without weights get half each. Weight 0 sends nothing.
-- Matches can also test `headers`, `queryParams` and `method`.
+- Matches can also test `headers`, `queryParams` and `method`, for example `headers: [{name: x-version, value: v2}]` or `method: GET` next to `path`. Conditions inside one entry of `matches` must all hold. Several entries are alternatives.
+
+## Redirects, rewrites and headers
+
+What ingress controllers did with annotations, an HTTPRoute does with `filters`: a list inside a rule, next to `matches` and `backendRefs`.
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: shop-to-https
+  namespace: shop
+spec:
+  parentRefs:
+  - name: shop-gw
+    sectionName: http               # the plain HTTP listener
+  hostnames:
+  - shop.example.test
+  rules:
+  - filters:                        # no backendRefs: the Gateway answers by itself
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        statusCode: 301
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: shop-legacy
+  namespace: shop
+spec:
+  parentRefs:
+  - name: shop-gw
+    sectionName: https
+  hostnames:
+  - shop.example.test
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /old
+    filters:
+    - type: URLRewrite              # the backend sees /new/... instead of /old/...
+      urlRewrite:
+        path:
+          type: ReplacePrefixMatch
+          replacePrefixMatch: /new
+    - type: RequestHeaderModifier   # add, set or remove request headers
+      requestHeaderModifier:
+        add:
+        - name: x-env
+          value: prod
+        remove: ["x-debug"]
+    backendRefs:
+    - name: api
+      port: 8080
+```
+
+The field under a filter is its type with a small first letter. `requestRedirect.path` and `urlRewrite.path` take `ReplacePrefixMatch` or `ReplaceFullPath`. `ResponseHeaderModifier` has the same shape for response headers. One rule cannot have both a `RequestRedirect` and a `URLRewrite`.
 
 ## Across namespaces
 
@@ -171,6 +229,7 @@ In this lab Traefik only serves the ports of its own entry points, so a Gateway 
 ## Find it in the docs
 
 - [Gateway API (Kubernetes docs)](https://kubernetes.io/docs/concepts/services-networking/gateway/)
+- [HTTP redirects and rewrites](https://gateway-api.sigs.k8s.io/guides/user-guides/http-redirect-rewrite/)
 - [HTTP routing](https://gateway-api.sigs.k8s.io/guides/user-guides/http-routing/)
 - [HTTP traffic splitting](https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/)
 - [Migrating from Ingress](https://gateway-api.sigs.k8s.io/guides/getting-started/migrating-from-ingress/)

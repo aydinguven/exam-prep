@@ -146,3 +146,28 @@
     ```bash
     kubectl patch serviceaccount default -p '{"imagePullSecrets":[{"name":"regcred"}]}'
     ```
+- id: env-config-c09
+  competency: env-config
+  front: Give a container its own Pod name in the variable POD_NAME.
+  back: |
+    ```yaml
+    env:
+    - name: POD_NAME
+      valueFrom:
+        fieldRef:
+          fieldPath: metadata.name
+    ```
+    Other paths: `metadata.namespace`, `spec.nodeName`, `spec.serviceAccountName`, `status.podIP`.
+- id: env-config-c10
+  competency: env-config
+  front: Give container api its own memory limit in the variable MEMORY_LIMIT.
+  back: |
+    ```yaml
+    env:
+    - name: MEMORY_LIMIT
+      valueFrom:
+        resourceFieldRef:
+          containerName: api
+          resource: limits.memory
+    ```
+    `resource` is `requests.cpu`, `limits.cpu`, `requests.memory` or `limits.memory`.

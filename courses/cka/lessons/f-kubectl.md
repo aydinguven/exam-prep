@@ -152,6 +152,15 @@ kubectl get pods --sort-by=.metadata.creationTimestamp      # oldest first
 kubectl get pv --sort-by=.spec.capacity.storage
 ```
 
+Four more commands that save time:
+
+```bash
+kubectl get pods --field-selector status.phase=Running          # filter on a field instead of a label
+kubectl wait --for=condition=Ready pod/web --timeout=60s        # block until true (default timeout 30s)
+kubectl port-forward svc/web 8080:80                            # local port 8080 to the Service, until Ctrl+C
+kubectl cp web:/etc/nginx/nginx.conf ./nginx.conf               # copy out of a Pod (needs tar in the image)
+```
+
 A `get` of several objects returns a list, so its paths start with `.items[*]`. A `get` of one named object starts directly at `.metadata`. In `--sort-by` and `custom-columns` you write the path of a single item, without `.items`.
 
 ## Exam traps

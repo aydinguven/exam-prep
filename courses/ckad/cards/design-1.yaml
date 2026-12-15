@@ -132,3 +132,40 @@
       activeDeadlineSeconds: 60
       ttlSecondsAfterFinished: 300
     ```
+- id: des-workloads-c09
+  competency: des-workloads
+  front: A DaemonSet must also run on the control plane node. Write the toleration.
+  back: |
+    ```yaml
+    tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+    ```
+    It goes under the Pod `spec` in the template. Read the taint with `kubectl describe node cp1 | grep -i taint`.
+- id: des-workloads-c10
+  competency: des-workloads
+  front: StatefulSet db has 2 replicas and a claim template named data. Name its Pods and its PersistentVolumeClaims.
+  back: |
+    Pods `db-0` and `db-1`, created in that order. Claims `data-db-0` and `data-db-1`.
+
+    The StatefulSet also needs `serviceName`, the headless Service that gives each Pod its DNS name. Scaling down or deleting the StatefulSet keeps the claims.
+- id: des-images-c09
+  competency: des-images
+  front: In a multi-stage Dockerfile, copy /index.html from the stage named build into the final image.
+  back: |
+    ```text
+    FROM busybox:1.36 AS build
+    RUN echo hello > /index.html
+
+    FROM busybox:1.36
+    COPY --from=build /index.html /app/index.html
+    ```
+    Only the last stage becomes the image. `podman build --target build .` stops at the named stage.
+- id: des-images-c10
+  competency: des-images
+  front: Why write ENTRYPOINT as a JSON list and not as a plain line?
+  back: |
+    The JSON list is the exec form and starts the program directly. A plain line is the shell form and wraps it in `sh -c`.
+
+    An `ENTRYPOINT` in shell form ignores `CMD` and the `args` of a Pod.

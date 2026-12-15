@@ -4,7 +4,7 @@ title: ConfigMaps and Secrets
 domain: workloads
 competency: work-config
 order: 2
-minutes: 20
+minutes: 22
 ---
 
 ## The idea
@@ -83,6 +83,32 @@ spec:
 ```
 
 The mirror-image fields are `secretRef` under `envFrom` and `configMapKeyRef` under `env`. In a volume each key becomes one file whose content is the value (decoded, for a Secret). Use `items` to pick keys and rename the files. Mounting a volume on a directory hides whatever the image had there; to add a single file to an existing directory, give the `volumeMount` a `subPath`.
+
+Those two, and the pull Secret from above, in one Pod. The ConfigMap here was made with `kubectl create configmap proxy-conf --from-file=nginx.conf`, so its only key is `nginx.conf`:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: proxy
+spec:
+  imagePullSecrets:                # Pod level: the docker-registry Secret, same namespace
+  - name: regcred
+  containers:
+  - name: nginx
+    image: nginx:1.27
+    volumeMounts:
+    - name: conf
+      mountPath: /etc/nginx/conf.d/site.conf   # the full file path
+      subPath: site.conf                       # one file from the volume; the rest of conf.d stays
+  volumes:
+  - name: conf
+    configMap:
+      name: proxy-conf
+      items:                       # only this key, under the file name you choose
+      - key: nginx.conf
+        path: site.conf
+```
 
 Fastest route on the exam: `kubectl run app --image=nginx:1.27 --dry-run=client -o yaml > pod.yaml`, then add the blocks. For a Deployment, `kubectl set env deployment/web --from=configmap/app-config` adds all keys as variables without an editor.
 

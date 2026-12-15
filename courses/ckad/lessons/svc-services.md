@@ -25,6 +25,8 @@ A **Service** is the stable front for a group of Pods: one name and one virtual 
 kubectl expose deployment web --name=web-svc --port=8080 --target-port=80
 kubectl expose deployment web --name=web-np --type=NodePort --port=80
 kubectl expose deployment web --port=80 --dry-run=client -o yaml > svc.yaml
+kubectl expose pod cache --port=6379 --name=cache-svc      # a single Pod; it needs a label
+kubectl run cache --image=redis:7 --port=6379 --expose     # Pod and ClusterIP Service in one step
 ```
 
 `--dry-run=client -o yaml` prints the object instead of creating it. Use it whenever you need a field that has no flag, such as a port name or a fixed `nodePort`: write the file, edit it, `kubectl apply -f svc.yaml`.
@@ -66,6 +68,17 @@ spec:
 | `LoadBalancer` | outside, through a cloud load balancer | a NodePort plus an external IP. The lab has no cloud, so `EXTERNAL-IP` stays `<pending>` |
 | Headless (`clusterIP: None`) | inside | no virtual IP: DNS returns the Pod IPs themselves |
 | `ExternalName` | inside | no selector: DNS answers with a CNAME to an outside name |
+
+The last two have their own commands:
+
+```bash
+kubectl expose deployment db --name=db-headless --port=5432 --cluster-ip=None           # headless
+kubectl create service externalname billing --external-name=billing.example.com       # ExternalName
+```
+
+In YAML a headless Service is a normal Service with `clusterIP: None` under `spec`, and an ExternalName Service has `type: ExternalName` and `externalName: billing.example.com` and no selector.
+
+One more field: `sessionAffinity: ClientIP` under `spec` sends all requests of one client IP to the same Pod. The default is `None`.
 
 ## DNS names
 

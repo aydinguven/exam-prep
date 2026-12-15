@@ -4,7 +4,7 @@ title: Define resource requirements
 domain: environment
 competency: env-resources
 order: 5
-minutes: 20
+minutes: 22
 ---
 
 ## The idea
@@ -36,7 +36,7 @@ spec:
         memory: 256Mi      # killed above this
 ```
 
-Resources are set per container. The Pod's request is the sum over its containers.
+Resources are normally set per container, and the Pod's request is then the sum over its containers. A Pod can also carry one `resources` block directly under `spec`, for `cpu` and `memory`: a budget that all its containers share (beta since v1.34 and on by default). Use the container form unless a task asks for Pod-level resources.
 
 | Unit | Meaning |
 |---|---|
@@ -99,9 +99,23 @@ kubectl describe node w1
 
 The section `Non-terminated Pods` lists the requests and limits of every Pod on the node, and `Allocated resources` shows the totals against the node's capacity. The limits may add up to more than 100%. The requests cannot, and that is the number the scheduler works with.
 
-Two more things to know in one sentence each:
+## Resize a running Pod
 
-- The resources of a running Pod can be changed without a restart through its `resize` subresource (stable since v1.35), but changing a Deployment's template still rolls out new Pods.
+Changing the template of a Deployment rolls out new Pods. The CPU and memory of a Pod that already runs can be changed in place, through its `resize` subresource (stable since v1.35):
+
+```bash
+kubectl patch pod api --subresource resize --patch \
+  '{"spec":{"containers":[{"name":"api","resources":{"requests":{"cpu":"400m"},"limits":{"cpu":"800m"}}}]}}'
+kubectl edit pod api --subresource resize            # the same in an editor
+kubectl get pod api -o jsonpath='{.spec.containers[0].resources}{"\n"}'
+```
+
+- Only CPU and memory can be resized, and the QoS class of the Pod cannot change. A `Guaranteed` Pod must stay `Guaranteed`, so raise its request and limit together.
+- The container keeps running unless it says otherwise with `resizePolicy`, a list under the container with `resourceName` (`cpu` or `memory`) and `restartPolicy` (`NotRequired`, the default, or `RestartContainer`).
+- A resize the node cannot give right now shows as the Pod condition `PodResizePending` in `kubectl describe pod`.
+
+One more resource in one sentence:
+
 - `ephemeral-storage` is a third resource you can request and limit the same way, and a Pod that writes more than its limit to its container filesystem, logs and `emptyDir` volumes is evicted.
 
 ## Exam traps
@@ -120,6 +134,7 @@ Two more things to know in one sentence each:
 - [Assign CPU resources to containers and Pods](https://kubernetes.io/docs/tasks/configure-pod-container/assign-cpu-resource/)
 - [Pod quality of service classes](https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/)
 - [kubectl set resources](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_resources/)
+- [Resize CPU and memory resources assigned to containers](https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/)
 
 ## Try it
 

@@ -73,7 +73,7 @@ sudo kubeadm join k8s-api.example.com:6443 --token abcdef.0123456789abcdef \
 
 ```bash
 sudo kubeadm init phase upload-certs --upload-certs      # prints a new certificate key
-sudo kubeadm token create --print-join-command           # add: --control-plane --certificate-key <key>
+sudo kubeadm token create --print-join-command --certificate-key <key>   # prints the full control plane join command
 ```
 
 For external etcd, the first node is initialised from a configuration file instead of flags:

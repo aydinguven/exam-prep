@@ -4,7 +4,7 @@ title: Understand and use CoreDNS
 domain: networking
 competency: net-dns
 order: 3
-minutes: 25
+minutes: 22
 ---
 
 ## The idea
@@ -152,6 +152,24 @@ kubectl -n kube-system logs -l k8s-app=kube-dns --tail=20
 
 A syntax error makes the restarted Pods crash, and then the whole cluster has no DNS. Restore with `kubectl replace -f coredns-backup.yaml --force` and restart again.
 
+To give one Pod a fixed name-to-IP entry without touching cluster DNS, add `hostAliases` under its `spec`. The kubelet writes the lines into the Pod's `/etc/hosts`:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: with-alias
+spec:
+  hostAliases:
+  - ip: "192.168.1.50"
+    hostnames:
+    - legacy-db.example.test
+  containers:
+  - name: app
+    image: busybox:1.36
+    command: ["sleep", "3600"]
+```
+
 ## When names do not resolve
 
 | Check | Command |
@@ -161,6 +179,8 @@ A syntax error makes the restarted Pods crash, and then the whole cluster has no
 | Does the Pod use the right server? | `kubectl exec <pod> -- cat /etc/resolv.conf` |
 | Errors in the Corefile? | `kubectl -n kube-system logs -l k8s-app=kube-dns` |
 | Is DNS blocked? | a NetworkPolicy with egress rules must allow port 53 UDP and TCP |
+| Which queries arrive at all? | add a line `log` inside the `.:53 { }` block of the Corefile, then read the CoreDNS logs |
+| Wrong `nameserver` in the Pod although CoreDNS is fine? | `clusterDNS` in `/var/lib/kubelet/config.yaml` on that node must be the ClusterIP of `kube-dns`; restart the kubelet after a change |
 
 ## Exam traps
 

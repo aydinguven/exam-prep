@@ -4,7 +4,7 @@ title: Use Helm and Kustomize to install cluster components
 domain: architecture
 competency: arch-helm-kustomize
 order: 6
-minutes: 25
+minutes: 27
 ---
 
 ## The idea
@@ -49,7 +49,13 @@ helm install web traefik/traefik \
 | `--wait` | Wait until the resources are ready. |
 | `--dry-run=client` | Show what would be installed without doing it. |
 
-`helm template web ./chart -f my-values.yaml` renders the manifests to the screen and never contacts the cluster. Use it to see what a value really changes.
+`helm template web ./chart -f my-values.yaml` renders the manifests to the screen and never contacts the cluster. Use it to see what a value really changes, or to produce a file that somebody applies later:
+
+```bash
+helm template web traefik/traefik --version 43.1.0 -n web --set service.type=NodePort > web.yaml
+```
+
+A chart can carry CustomResourceDefinitions. `helm install` installs them if they are not there yet, and `--skip-crds` leaves them out. `helm template` leaves them out unless you add `--include-crds`.
 
 ## Helm: managing releases
 
@@ -102,7 +108,16 @@ configMapGenerator:        # build a ConfigMap; its name gets a content hash suf
   - LOG_LEVEL=info
 patches:                   # anything else: a partial manifest merged on top
 - path: resources-patch.yaml
+- target:                  # or a list of JSON operations on one object
+    kind: Deployment
+    name: web
+  patch: |-
+    - op: replace
+      path: /spec/replicas
+      value: 3
 ```
+
+`secretGenerator` works like `configMapGenerator` and makes a Secret. Both take `literals`, `files` and `envs` (files with `KEY=value` lines). `generatorOptions: {disableNameSuffixHash: true}` at the top level keeps the generated names without the hash.
 
 A patch file is a piece of the object with only the fields to change. `resources-patch.yaml` could be:
 

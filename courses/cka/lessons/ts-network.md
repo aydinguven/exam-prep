@@ -117,6 +117,8 @@ kubectl -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns
 kubectl -n kube-system get configmap coredns -o yaml       # the Corefile
 ```
 
+If CoreDNS is healthy and only the Pods on one node resolve nothing, look at `kubectl exec <pod> -- cat /etc/resolv.conf`. The kubelet writes the `nameserver` line from `clusterDNS` in `/var/lib/kubelet/config.yaml` on that node. It must be the ClusterIP of Service `kube-dns` (`kubectl -n kube-system get svc kube-dns`). Correct it, `sudo systemctl restart kubelet`, and recreate the Pods.
+
 Usual causes: the Deployment is scaled to 0, or the Pods crash because of a mistake in the Corefile (the log names the line). After editing the ConfigMap run `kubectl -n kube-system rollout restart deployment coredns`.
 
 ## NetworkPolicy

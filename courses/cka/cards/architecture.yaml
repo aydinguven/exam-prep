@@ -332,3 +332,57 @@
             type: object
             x-kubernetes-preserve-unknown-fields: true
     ```
+- id: arch-rbac-c08
+  competency: arch-rbac
+  front: Make Deployment web in namespace shop run its Pods as ServiceAccount reporter.
+  back: |
+    ```bash
+    kubectl -n shop set serviceaccount deployment web reporter
+    ```
+    It writes `serviceAccountName` into the Pod template and rolls out new Pods. A running Pod cannot change its ServiceAccount.
+- id: arch-rbac-c09
+  competency: arch-rbac
+  front: Give every ServiceAccount of namespace shop read access in namespace shop with the built-in ClusterRole view.
+  back: |
+    ```bash
+    kubectl -n shop create rolebinding sa-view --clusterrole=view --group=system:serviceaccounts:shop
+    ```
+    A RoleBinding may name a ClusterRole. The rights then hold only in the namespace of the binding.
+- id: arch-infra-c04
+  competency: arch-infra
+  front: A node has containerd and cri-dockerd. Which flag tells kubeadm to use cri-dockerd?
+  back: |
+    ```bash
+    sudo kubeadm init --cri-socket unix:///var/run/cri-dockerd.sock
+    ```
+    The same flag works on `kubeadm join`. containerd is `unix:///var/run/containerd/containerd.sock`, CRI-O is `unix:///var/run/crio/crio.sock`.
+- id: arch-kubeadm-c06
+  competency: arch-kubeadm
+  front: Show the images this kubeadm version needs, then download them before kubeadm init.
+  back: |
+    ```bash
+    kubeadm config images list
+    sudo kubeadm config images pull
+    ```
+- id: arch-helm-kustomize-c07
+  competency: arch-helm-kustomize
+  front: Write the manifests of chart traefik/traefik version 43.1.0 to web.yaml without installing anything.
+  back: |
+    ```bash
+    helm template web traefik/traefik --version 43.1.0 -n web > web.yaml
+    ```
+    `helm template` never contacts the cluster. It leaves CRDs out unless you add `--include-crds`.
+- id: arch-helm-kustomize-c08
+  competency: arch-helm-kustomize
+  front: A kustomization generates ConfigMap app-config-7h2k9. Which setting keeps the plain name app-config?
+  back: |
+    ```yaml
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    generatorOptions:
+      disableNameSuffixHash: true
+    configMapGenerator:
+    - name: app-config
+      literals:
+      - MODE=prod
+    ```

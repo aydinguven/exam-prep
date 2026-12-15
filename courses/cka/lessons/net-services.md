@@ -4,7 +4,7 @@ title: Use ClusterIP, NodePort, LoadBalancer service types and endpoints
 domain: networking
 competency: net-services
 order: 2
-minutes: 25
+minutes: 27
 ---
 
 ## The idea
@@ -92,6 +92,8 @@ To change the type of an existing Service, use `kubectl edit svc web` and change
 kubectl patch svc web -p '{"spec":{"type":"NodePort"}}'
 ```
 
+Two more fields under `spec`: `sessionAffinity: ClientIP` sends all requests from one client IP to the same Pod (the default is `None`; the flag is `kubectl expose ... --session-affinity=ClientIP`). `externalTrafficPolicy: Local` on a NodePort or LoadBalancer Service uses only Pods on the node that received the request, which keeps the client's source IP.
+
 ## Check the endpoints
 
 A Service that does not answer almost always has no endpoints.
@@ -110,6 +112,38 @@ kubectl describe svc web-svc                    # Endpoints line, quick view
 | Addresses listed, `Connection refused` | Wrong `targetPort` | Set it to the port the container listens on |
 | Works on the ClusterIP, not on the node port | Wrong port used, or a firewall | Use `nodeIP:nodePort`, not `port` |
 | Name does not resolve from another namespace | Short name used | Use `<service>.<namespace>` |
+
+## A Service without a selector
+
+A Service normally finds its Pods through the selector, and Kubernetes writes the EndpointSlice. Leave the selector out and nothing is written: you supply the addresses yourself. That is how a Service name inside the cluster points at a fixed IP, such as a database outside the cluster.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: legacy-db
+spec:                              # no selector
+  ports:
+  - name: db
+    protocol: TCP
+    port: 5432
+    targetPort: 5432
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: legacy-db-1
+  labels:
+    kubernetes.io/service-name: legacy-db    # this label ties the slice to the Service
+addressType: IPv4                  # the fields are top level: there is no spec
+ports:
+- name: db                         # same name as the Service port
+  protocol: TCP
+  port: 5432
+endpoints:
+- addresses:
+  - 192.168.1.50
+```
 
 ## Exam traps
 

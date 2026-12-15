@@ -32,6 +32,7 @@ kubectl config view --minify | grep namespace:             # which namespace am 
 kubectl get pods -o wide                         # adds Pod IP and node
 kubectl get pods --show-labels
 kubectl get pods -l app=web,tier!=cache          # label selector; the comma means "and"
+kubectl get pods --field-selector status.phase=Running   # select on a field instead of a label
 kubectl get pods -L app                          # the label as an extra column
 kubectl get pods --sort-by=.metadata.creationTimestamp      # oldest first
 kubectl get pod web -o yaml                      # the whole object
@@ -71,7 +72,11 @@ kubectl label pod web release=canary --overwrite                # change an exis
 kubectl label pod web release-                                  # remove it
 kubectl annotate pod web owner=team-a
 kubectl edit deployment api                                     # open the live object in vim
+kubectl patch deployment api -p '{"spec":{"replicas":2}}'       # change one field without an editor
+kubectl wait --for=condition=Ready pod/web --timeout=60s        # block until it is true
 ```
+
+`kubectl patch -p` takes the changed part of the object as JSON and merges it in. `kubectl wait` returns when the condition holds or fails after the timeout (30 seconds by default). It also takes `-l app=web` in place of a name, and `--for=delete` to wait until an object is gone.
 
 `kubectl run` makes one Pod. Everything after ` -- ` is passed to the container. `kubectl create <type>` exists for most types you need: `kubectl create -h` lists them.
 

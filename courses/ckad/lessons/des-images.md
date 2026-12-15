@@ -4,7 +4,7 @@ title: Define, build and modify container images
 domain: design
 competency: des-images
 order: 1
-minutes: 20
+minutes: 23
 ---
 
 ## The idea
@@ -35,13 +35,30 @@ CMD ["-p", "8080", "-h", "/app"]
 | `FROM` | The base image. Always the first instruction. |
 | `LABEL` | Metadata as `key=value`. |
 | `WORKDIR` | Working directory for the next instructions and for the container. |
-| `COPY src dest` | Copies a file from the build directory into the image. |
+| `COPY src dest` | Copies a file from the build directory into the image. `ADD` does the same and can also fetch a URL or unpack a local tar archive. Prefer `COPY`. |
+| `ARG` | A variable that exists only during the build: `ARG VERSION=1.0`, then `$VERSION` in later lines. Override it with `--build-arg VERSION=2.0`. |
 | `RUN` | Runs a command while building. The result becomes a layer. |
 | `ENV` | Environment variable, present in every container of the image. |
 | `EXPOSE` | Documents the port. It opens nothing. |
 | `USER` | User for later `RUN` lines and for the container. Prefer a number. |
 | `ENTRYPOINT` | The program that starts. |
 | `CMD` | Default arguments for it, or the whole command if there is no `ENTRYPOINT`. |
+
+`RUN`, `CMD` and `ENTRYPOINT` have two forms. The **exec form** is a JSON list, `CMD ["httpd", "-f"]`, and starts the program directly. The **shell form**, `CMD httpd -f`, wraps it in `sh -c`. Use the exec form for `ENTRYPOINT` and `CMD`: an `ENTRYPOINT` in shell form ignores `CMD` and the `args` of a Pod.
+
+A **multi-stage build** has several `FROM` lines. Each one starts a new stage, and only the last stage becomes the image. Earlier stages build things, and the last one copies the results out of them, so compilers and sources stay out of the final image:
+
+```dockerfile
+FROM docker.io/library/busybox:1.36 AS build
+ARG VERSION=1.0
+RUN echo "shop $VERSION" > /index.html
+
+FROM docker.io/library/busybox:1.36
+COPY --from=build /index.html /app/index.html
+CMD ["httpd", "-f", "-p", "8080", "-h", "/app"]
+```
+
+`AS build` names a stage, and `COPY --from=build` reads from it. `podman build --target build .` stops at that stage.
 
 A comment is a line of its own that starts with `#`. Order matters: a `COPY` or `RUN` that comes after `USER 10001` runs as that user.
 
@@ -114,6 +131,8 @@ A docker archive contains `manifest.json`, an OCI archive contains `index.json` 
 | `Always` | Ask the registry every time a container starts | the tag is `latest` or missing |
 | `Never` | Use only what is already on the node | never |
 
+An image can also be named by its digest instead of a tag: `nginx@sha256:<digest>`. That always means the same content, and the default policy is then `IfNotPresent`.
+
 The lab has no registry, so the nodes cannot pull an image you built on `cp1`. That is why the image tasks here end at build, run or save, and never ask for a Pod with your own image.
 
 ## Exam traps
@@ -128,7 +147,7 @@ The lab has no registry, so the nodes cannot pull an image you built on `cp1`. T
 ## Find it in the docs
 
 - [Images](https://kubernetes.io/docs/concepts/containers/images/) (names, `imagePullPolicy`)
-- [Define a command and arguments for a container](https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/) (the ENTRYPOINT and CMD table)
+- [Define a command and arguments for a container](https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/) (`command` and `args`)
 - [Define environment variables for a container](https://kubernetes.io/docs/tasks/inject-data-application/define-environment-variable-container/)
 
 ## Try it

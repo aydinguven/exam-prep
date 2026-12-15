@@ -171,3 +171,17 @@
     - ReadWriteOncePod
     ```
     `ReadWriteOnce` allows one node, so several Pods on that node.
+- id: des-volumes-c09
+  competency: des-volumes
+  front: A PersistentVolume exists. Which three things must fit for a claim to bind to it?
+  back: |
+    - The same `storageClassName`.
+    - An access mode that the volume offers.
+    - A request that is not larger than the capacity.
+
+    A PersistentVolume has no namespace. Check with `kubectl get pv`: STATUS `Bound` and the CLAIM column.
+- id: des-volumes-c10
+  competency: des-volumes
+  front: A PersistentVolume with reclaim policy Retain shows Released. What does that mean?
+  back: |
+    Its claim was deleted. The data is still there, and no new claim binds to the volume until an administrator deletes and recreates it.

@@ -4,7 +4,7 @@ title: Authentication, authorization and admission control
 domain: environment
 competency: env-authz
 order: 2
-minutes: 25
+minutes: 27
 ---
 
 ## The idea
@@ -42,6 +42,18 @@ kubectl -n shop create role pod-reader --verb=get,list,watch --resource=pods,pod
 kubectl -n shop create rolebinding read-pods --role=pod-reader --serviceaccount=shop:reporter
 
 kubectl -n shop create rolebinding jane-view --clusterrole=view --user=jane   # built-in read-only role
+kubectl -n shop create role one-config --verb=get,update --resource=configmaps --resource-name=app-settings
+```
+
+`--resource-name` limits a rule to objects with that name (`resourceNames` in the YAML). Besides `--user` and `--serviceaccount` a binding takes `--group`, for example `--group=system:serviceaccounts:shop` for every ServiceAccount of the namespace `shop`.
+
+The built-in ClusterRoles to know are `view` (read, but not Secrets), `edit` (read and write, but not Roles and RoleBindings), `admin` (everything inside a namespace) and `cluster-admin` (everything).
+
+A Role cannot grant access to cluster-scoped resources such as nodes, PersistentVolumes and namespaces, or to all namespaces at once. That takes the cluster-wide pair, which has no `-n`:
+
+```bash
+kubectl create clusterrole node-reader --verb=get,list,watch --resource=nodes
+kubectl create clusterrolebinding read-nodes --clusterrole=node-reader --serviceaccount=shop:reporter
 ```
 
 Add `--dry-run=client -o yaml` to get the manifests:

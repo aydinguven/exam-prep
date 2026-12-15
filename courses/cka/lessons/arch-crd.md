@@ -4,7 +4,7 @@ title: Understand CRDs, install and configure operators
 domain: architecture
 competency: arch-crd
 order: 8
-minutes: 20
+minutes: 22
 ---
 
 ## The idea
@@ -84,6 +84,16 @@ spec:
                 type: integer
                 minimum: 1
                 default: 1
+              mode:
+                type: string
+                enum: ["fast", "safe"]   # only these values are accepted
+    additionalPrinterColumns:            # extra columns in kubectl get
+    - name: Schedule
+      type: string
+      jsonPath: .spec.cronSpec
+    - name: Age
+      type: date
+      jsonPath: .metadata.creationTimestamp
 ```
 
 And a custom resource of that type. Its `apiVersion` is `<group>/<version>`:
@@ -105,6 +115,8 @@ kubectl get crd crontabs.stable.example.com        # wait until it is listed
 kubectl apply -f crontab.yaml
 kubectl get ct
 ```
+
+A part of the schema marked `x-kubernetes-preserve-unknown-fields: true` accepts any fields, which is how a CRD without a detailed schema is written. `maximum` and `pattern` (a regular expression) are further checks next to `minimum` and `enum`.
 
 The schema is enforced. A missing required field or a value outside the limits is rejected with a clear message, and unknown fields are dropped or refused. Deleting a CRD deletes **all** objects of that type.
 

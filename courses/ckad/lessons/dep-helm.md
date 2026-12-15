@@ -4,7 +4,7 @@ title: Deploy existing packages with Helm
 domain: deployment
 competency: dep-helm
 order: 3
-minutes: 20
+minutes: 22
 ---
 
 ## The idea
@@ -89,7 +89,20 @@ helm -n store history web                # 1 superseded, 2 deployed
 helm -n store get values web --revision 1
 helm -n store rollback web 1             # back to revision 1, saved as revision 3
 helm -n store uninstall web              # removes the objects and the history
+helm -n store upgrade web <repo>/<chart> --version <version>   # move a release to another chart version
 ```
+
+More commands for work with a repository and a release:
+
+| Command | What it does |
+|---|---|
+| `helm repo list`, `helm repo remove <name>` | Show or remove registered repositories |
+| `helm show chart <chart>` | Name, version and app version of a chart |
+| `helm pull <chart> --version <v> --untar` | Download a chart into the current directory and unpack it |
+| `helm get manifest <release>`, `helm get all <release>` | What the release installed |
+| `helm uninstall <release> --keep-history` | Remove the objects, keep the history. `helm list --uninstalled` shows it |
+
+In `--set`, a comma separates several values (`--set a=1,b=2`), a list is written `--set 'hosts={a,b}'`, one list item `--set 'servers[0].port=80'`, and a comma inside a value needs a backslash (`--set 'note=x\,y'`). The single quotes keep the shell from touching the braces and brackets. `--set-string` keeps a value such as `"1.28"` a string.
 
 `helm upgrade` needs the chart again, not only the release name. What happens to the values you set earlier depends on the flags:
 

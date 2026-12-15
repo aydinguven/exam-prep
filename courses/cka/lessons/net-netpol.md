@@ -73,7 +73,9 @@ Three kinds of peer exist:
 
 - `podSelector`: Pods in the policy's own namespace.
 - `namespaceSelector`: all Pods in the matching namespaces. Every namespace carries the label `kubernetes.io/metadata.name: <name>`, so you can select one by name.
-- `ipBlock`: a CIDR range, meant for addresses outside the cluster.
+- `ipBlock`: a CIDR range, meant for addresses outside the cluster. `except` under it lists parts of the range that stay shut out.
+- A selector can use `matchExpressions` in place of `matchLabels`, which lets one entry name several namespaces: `namespaceSelector: {matchExpressions: [{key: kubernetes.io/metadata.name, operator: In, values: [shop, billing]}]}`.
+- A port entry covers a range when it has `endPort` next to `port`: `port: 8000` with `endPort: 8099`. Both must be numbers.
 
 Leaving out `ports` allows all ports. Leaving out `from` allows all sources on the listed ports.
 

@@ -115,6 +115,7 @@ Without `-c`, `logs` and `exec` use the first application container and print wh
 - `restartPolicy: Always` for a sidecar goes on the init container itself, not on the Pod's `spec.restartPolicy`.
 - An init container that never exits (and is not a sidecar) blocks the Pod forever. A sidecar that forgets `restartPolicy: Always` does exactly that.
 - A sidecar starts before the application, so a file the application creates is not there yet. `tail -F` keeps retrying; `tail -f` exits with an error.
+- A plain init container cannot have probes or `lifecycle` hooks. A sidecar can, and its `readinessProbe` counts towards the READY state of the Pod.
 - A volume must be mounted in every container that needs it. A missing mount gives no error, only a missing file.
 - The containers of an existing Pod cannot be added or removed. Recreate the Pod, or edit the Deployment's template and let it roll out.
 - `kubectl run` names the container after the Pod. Rename it when the task gives container names.

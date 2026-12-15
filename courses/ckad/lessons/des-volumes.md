@@ -4,7 +4,7 @@ title: Persistent and ephemeral volumes
 domain: design
 competency: des-volumes
 order: 4
-minutes: 20
+minutes: 24
 ---
 
 ## The idea
@@ -53,18 +53,18 @@ spec:
 
 An `emptyDir` starts empty when the Pod is placed on a node and is deleted with the Pod. It is the standard way to share files between the containers of one Pod.
 
-The other types, each in one line (they have their own lessons):
+The other types, each in one line:
 
-- `configMap`: every key of a ConfigMap becomes a file.
-- `secret`: the same for a Secret, kept in memory on the node.
-- `projected`: several sources (ConfigMaps, Secrets, Pod fields, a ServiceAccount token) combined in one directory.
-- `hostPath`: a directory of the node itself. Avoid it: the files are on that one node only, the Pod may run on another one next time, and it gives the container access to the host.
+- `configMap`: every key of a ConfigMap becomes a file. See the lesson on ConfigMaps.
+- `secret`: the same for a Secret, kept in memory on the node. See the lesson on Secrets.
+- `projected`: several sources combined in one directory. Under `projected.sources` you list entries of the kinds `configMap`, `secret`, `downwardAPI` (Pod fields) and `serviceAccountToken`.
+- `hostPath`: a directory of the node itself, written as `hostPath: {path: /var/log, type: Directory}`. With `type: DirectoryOrCreate` the directory is created if it is missing. Avoid it for applications: the files are on that one node only, the Pod may run on another one next time, and it gives the container access to the host.
 
 `readOnly` and `subPath` are set per mount, so one container can write to a volume while another only reads it.
 
 ## Persistent storage: claim it, then mount it
 
-Three objects are involved. As a developer you write only the first:
+Three objects are involved. As a developer you mostly write the first:
 
 - **PersistentVolumeClaim (PVC)**: your request, in your namespace: how much, which access mode, which class.
 - **PersistentVolume (PV)**: the actual storage, a cluster-wide object.
@@ -123,6 +123,34 @@ The lab has one StorageClass, `local-path`. Two things about it confuse people:
 - It is **not the default class**. A PVC without `storageClassName` finds no class and stays `Pending` forever. Always name it here.
 - Its binding mode is **WaitForFirstConsumer**. The volume is created only when a Pod that uses the claim has been scheduled, on that Pod's node. A new PVC therefore shows `Pending` with the event `waiting for first consumer to be created before binding`. That is not an error: create the Pod and the claim becomes `Bound`.
 
+### A volume you create yourself
+
+Without a StorageClass that provisions for you, somebody creates the PersistentVolume by hand. A task can ask you for all three objects: PV, PVC and Pod. A PV is cluster-wide, so it has no namespace:
+
+```yaml
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: reports-pv
+spec:
+  storageClassName: manual               # a label to match on; no such class has to exist
+  capacity:
+    storage: 2Gi
+  accessModes:
+  - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain  # keep the volume and its data when the claim is deleted
+  hostPath:
+    path: /mnt/reports
+```
+
+A PVC binds to this volume when its `storageClassName` is the same (`manual`), its access mode is offered by the volume and its request is not larger than the capacity. A claim for `1Gi` binds to this `2Gi` volume and then shows 2Gi. To pin a claim to one volume, add `volumeName: reports-pv` to the PVC. A claim with `storageClassName: ""` asks for a volume that has no class.
+
+```bash
+kubectl get pv        # STATUS Available, then Bound; CLAIM shows namespace/name of the PVC
+```
+
+A PV whose claim was deleted shows `Released` under `Retain`, and a new claim does not bind to it.
+
 ## What happens to the data
 
 | Storage | Container restarts | Pod is deleted |
@@ -147,7 +175,8 @@ The data of a PVC goes when the PVC itself is deleted and the reclaim policy of 
 
 ## Find it in the docs
 
-- [Volumes](https://kubernetes.io/docs/concepts/storage/volumes/) (emptyDir, hostPath, subPath)
+- [Volumes](https://kubernetes.io/docs/concepts/storage/volumes/) (subPath) and [Volume types](https://kubernetes.io/docs/reference/storage/volume-types/) (emptyDir, hostPath)
+- [Configure a Pod to use a PersistentVolume for storage](https://kubernetes.io/docs/tutorials/configuration/configure-persistent-volume-storage/) (PV, PVC and Pod)
 - [Persistent Volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/) (PVC example, access modes, claims as volumes)
 - [Storage Classes](https://kubernetes.io/docs/concepts/storage/storage-classes/) (default class, volume binding mode)
 - [Ephemeral volumes](https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/)

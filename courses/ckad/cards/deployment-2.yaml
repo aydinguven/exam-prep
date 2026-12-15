@@ -162,3 +162,11 @@
           value: 3
     ```
     A JSON 6902 patch always needs a `target`.
+- id: dep-helm-c09
+  competency: dep-helm
+  front: Set the list value hosts to a and b, and the port of the first item of servers to 80, on helm upgrade.
+  back: |
+    ```bash
+    helm upgrade web ./chart --set 'hosts={a,b}' --set 'servers[0].port=80'
+    ```
+    The single quotes keep the shell away from the braces and brackets. `--set-string` keeps a value such as `"123"` a string.

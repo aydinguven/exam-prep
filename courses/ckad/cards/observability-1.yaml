@@ -145,3 +145,21 @@
     kubectl logs web-0 | grep ERROR > /opt/errors.log
     ```
     `grep` is case-sensitive; `-i` ignores case.
+- id: obs-probes-c07
+  competency: obs-probes
+  front: Run "sleep 5" in a container before it gets the TERM signal. Write the block.
+  back: |
+    ```yaml
+    lifecycle:
+      preStop:
+        exec:
+          command: ["sh", "-c", "sleep 5"]
+    ```
+    It goes inside the container. The kubelet runs the hook to its end and only then stops the container.
+- id: obs-probes-c08
+  competency: obs-probes
+  front: Where does terminationGracePeriodSeconds go, and what does it limit?
+  back: |
+    Under the Pod `spec`, next to `containers` (in a Deployment: `spec.template.spec`). The default is 30.
+
+    It is the time for the `preStop` hook and the shutdown together. When it is over, the container is killed.

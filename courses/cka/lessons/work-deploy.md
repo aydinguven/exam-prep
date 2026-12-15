@@ -111,6 +111,8 @@ kubectl scale deployment web --replicas=0     # stop everything, keep the object
 | Image changed but no new Pods | Deployment is paused | `kubectl rollout resume` |
 | Deployment shows `0/3`, no Pods at all | ReplicaSet cannot create Pods (quota, admission) | `kubectl describe rs` and read the events |
 
+A rollout that makes no progress for `spec.progressDeadlineSeconds` (default 600) gets the condition `Progressing=False` with the reason `ProgressDeadlineExceeded`, and `kubectl rollout status` then ends with an error. Nothing is rolled back for you. `spec.minReadySeconds` (default 0) is how long a new Pod must stay ready before it counts as available.
+
 ## Exam traps
 
 - `kubectl set image` needs the **container name**, not the Deployment name. Look it up with `kubectl get deploy web -o wide` (CONTAINERS column).

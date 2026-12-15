@@ -22,6 +22,8 @@ Each controller is announced by an **IngressClass**, and an Ingress picks one wi
 kubectl get ingressclass
 ```
 
+One IngressClass can be marked as the default with the annotation `ingressclass.kubernetes.io/is-default-class: "true"`. An Ingress without `ingressClassName` then gets that class.
+
 Two facts that differ from older study material. The ingress-nginx controller is retired: do not use its `nginx.ingress.kubernetes.io/...` annotations (`rewrite-target` and the like), they do nothing here. And the Ingress API is frozen: it stays supported, but new features go to its successor, the Gateway API, which is not part of the CKAD.
 
 ## Create an Ingress fast
@@ -79,6 +81,8 @@ spec:
 | `Prefix` | whole path segments: `/cart` matches `/cart` and `/cart/items`, not `/cartoon` |
 | `Exact` | that path only: `/pay` matches, `/pay/` and `/pay/now` do not |
 | `ImplementationSpecific` | whatever the controller decides. Avoid it |
+
+A `host` may start with a wildcard: `"*.example.com"` matches `shop.example.com`, but not `example.com` and not `a.shop.example.com`, because the star stands for exactly one label.
 
 A backend uses either `port.number` or `port.name`, never both. When several paths match, the longest one wins.
 

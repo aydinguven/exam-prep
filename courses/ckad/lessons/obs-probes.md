@@ -4,7 +4,7 @@ title: Probes and health checks
 domain: observability
 competency: obs-probes
 order: 2
-minutes: 20
+minutes: 24
 ---
 
 ## The idea
@@ -30,7 +30,9 @@ Without probes a container counts as alive and ready the moment its process star
 | `exec` (`command`) | The command, run inside the container, exits with 0 |
 | `grpc` (`port`) | The gRPC health service answers `SERVING` |
 
-A probe has exactly one mechanism. `port` is the port the container listens on, never the port of a Service.
+A probe has exactly one mechanism. `port` is the port the container listens on, never the port of a Service. For `httpGet` and `tcpSocket` it may also be the **name** of a container port (`port: http`). `grpc` needs the number.
+
+`httpGet` has two optional fields: `scheme: HTTPS` when the application only speaks TLS (the default is `HTTP`), and `httpHeaders`, a list of `name` and `value` pairs to send with the request.
 
 ## Writing probes
 
@@ -96,6 +98,44 @@ Two sums come up in tasks:
 
 For a slow starter, add a startup probe and leave the liveness probe strict. A big `initialDelaySeconds` on the liveness probe is a guess that is wrong on a slow day.
 
+## Lifecycle hooks and shutdown time
+
+A probe runs again and again. A **lifecycle hook** runs once, at a fixed moment in the life of a container. Hooks go under `lifecycle` in the container, next to the probes.
+
+| Hook | Runs | Typical use |
+|---|---|---|
+| `postStart` | Right after the container is created. It is not guaranteed to run before the container's own process. | Write a file, register with another system |
+| `preStop` | Before the container is stopped because the Pod is deleted, replaced in a rollout or failed its liveness probe | Finish open requests, deregister |
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+spec:
+  terminationGracePeriodSeconds: 60      # Pod level, default 30
+  containers:
+  - name: web
+    image: nginx:1.27
+    lifecycle:
+      postStart:
+        exec:
+          command: ["sh", "-c", "echo started > /usr/share/nginx/html/started.txt"]
+      preStop:
+        exec:
+          command: ["sh", "-c", "nginx -s quit; sleep 5"]
+```
+
+A hook has one handler: `exec` (a command in the container), `httpGet` (`path` and `port`, as in a probe) or `sleep` (`seconds`).
+
+This is what happens when a Pod is deleted:
+
+1. The `preStop` hook runs to its end.
+2. The container's main process gets the TERM signal.
+3. When `terminationGracePeriodSeconds` have passed since the deletion, hook included, whatever still runs is killed.
+
+"Give the application 60 seconds to shut down" is therefore `terminationGracePeriodSeconds: 60` under `spec` of the Pod, not under the container. If a hook fails, the container is killed. The event is `FailedPostStartHook` or `FailedPreStopHook`. A `preStop` hook does not run when the container ends by itself, as in a finished Job.
+
 ## How a failing probe shows up
 
 ```bash
@@ -130,6 +170,7 @@ Every failed probe leaves a `Warning` event with the reason `Unhealthy`. Its mes
 - [Configure liveness, readiness and startup probes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
 - [Liveness, readiness and startup probes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/)
 - [Pod lifecycle: container probes](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#container-probes)
+- [Attach handlers to container lifecycle events](https://kubernetes.io/docs/tasks/configure-pod-container/attach-handler-lifecycle-event/)
 
 ## Try it
 

@@ -178,3 +178,10 @@
     curl -H "Host: shop.example.com" http://w1:<node-port>/cart
     ```
     The rules match on the `Host` header, so a request without it gets a 404.
+- id: svc-services-c11
+  competency: svc-services
+  front: Create Pod cache with image redis:7 and a ClusterIP Service for it on port 6379 in one command.
+  back: |
+    ```bash
+    kubectl run cache --image=redis:7 --port=6379 --expose
+    ```

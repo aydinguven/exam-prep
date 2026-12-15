@@ -220,3 +220,56 @@
     kubectl get deploy web -o yaml | grep -A4 resources   # is there a CPU request?
     ```
     Fix a missing request with `kubectl set resources deployment web --requests=cpu=100m`.
+- id: work-scheduling-c06
+  competency: work-scheduling
+  front: Write the affinity block that allows only nodes whose label zone is east or west.
+  back: |
+    ```yaml
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+          - matchExpressions:
+            - key: zone
+              operator: In
+              values: ["east", "west"]
+    ```
+    It goes under the Pod `spec`, next to `containers`. `nodeSelector` can only ask for one exact value.
+- id: work-scheduling-c07
+  competency: work-scheduling
+  front: Create PriorityClass polite with value 5000 that never evicts other Pods.
+  back: |
+    ```bash
+    kubectl create priorityclass polite --value=5000 --preemption-policy=Never
+    ```
+    A Pod uses it with `priorityClassName: polite`.
+- id: work-selfheal-c05
+  competency: work-selfheal
+  front: StatefulSet db has 2 replicas and a claim template named data. Name its Pods and its PersistentVolumeClaims.
+  back: |
+    Pods `db-0` and `db-1`, created in that order. Claims `data-db-0` and `data-db-1`.
+
+    The claim name is `<template>-<pod>`. A replaced Pod gets the same name and the same claim back. Deleting or scaling down the StatefulSet keeps the claims.
+- id: work-selfheal-c06
+  competency: work-selfheal
+  front: Which two fields does a StatefulSet have that a Deployment does not?
+  back: |
+    `spec.serviceName`, the headless Service that gives each Pod its DNS name (`db-0.db.<namespace>.svc.cluster.local`), and `spec.volumeClaimTemplates`, a list of claims created once per Pod.
+
+    There is no `kubectl create statefulset`: generate a Deployment and change it.
+- id: work-selfheal-c07
+  competency: work-selfheal
+  front: A CronJob must not start a run while the previous run is still going. Which field?
+  back: |
+    `concurrencyPolicy: Forbid` under the CronJob `spec`. The default is `Allow`. `Replace` stops the old run and starts the new one.
+- id: work-config-c06
+  competency: work-config
+  front: Mount only the key site.conf of a ConfigMap volume into /etc/nginx/conf.d without hiding the other files there.
+  back: |
+    ```yaml
+    volumeMounts:
+    - name: conf
+      mountPath: /etc/nginx/conf.d/site.conf
+      subPath: site.conf
+    ```
+    A mount with `subPath` is never updated when the ConfigMap changes.

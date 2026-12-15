@@ -150,3 +150,30 @@
     kubectl top pod api --containers
     ```
     Real usage from metrics-server. Requests and limits are in `kubectl describe pod api`.
+- id: env-resources-c07
+  competency: env-resources
+  front: Change the CPU request of a running Pod without creating a new Pod. Which kubectl flag makes that possible?
+  back: |
+    `--subresource resize` on `kubectl patch pod` or `kubectl edit pod`:
+    ```bash
+    kubectl edit pod api --subresource resize
+    ```
+    Only CPU and memory can change, and the QoS class must stay the same. A resize that the node cannot give now shows as the condition `PodResizePending`.
+- id: env-authz-c07
+  competency: env-authz
+  front: Let ServiceAccount reporter of namespace shop list Nodes.
+  back: |
+    ```bash
+    kubectl create clusterrole node-reader --verb=get,list,watch --resource=nodes
+    kubectl create clusterrolebinding read-nodes --clusterrole=node-reader --serviceaccount=shop:reporter
+    ```
+    Nodes have no namespace, so a Role and a RoleBinding cannot grant this.
+- id: env-authz-c08
+  competency: env-authz
+  front: What do the built-in ClusterRoles view, edit and admin allow?
+  back: |
+    - `view`: read, but not Secrets.
+    - `edit`: read and write, but not Roles and RoleBindings.
+    - `admin`: everything inside a namespace.
+
+    Bind one in a namespace with `kubectl -n shop create rolebinding <name> --clusterrole=view --serviceaccount=shop:reporter`.

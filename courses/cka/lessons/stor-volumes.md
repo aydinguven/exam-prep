@@ -4,7 +4,7 @@ title: Volume types, access modes and reclaim policies
 domain: storage
 competency: stor-volumes
 order: 1
-minutes: 20
+minutes: 22
 ---
 
 ## The idea
@@ -131,6 +131,33 @@ kubectl patch pv pv-demo -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}
 
 A PV moves through four phases, shown in the STATUS column: `Available` (free), `Bound` (in use by a claim), `Released` (claim deleted, not yet reclaimed), `Failed` (automatic reclaim went wrong).
 
+A hostPath PV says nothing about which node holds the directory. The volume type made for a directory or disk on one particular node is `local`, and it must name that node:
+
+```yaml
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-local
+spec:
+  capacity:
+    storage: 2Gi
+  accessModes:
+  - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  local:
+    path: /srv/local               # must already exist on the node
+  nodeAffinity:                    # required for a local volume
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values: ["w1"]
+```
+
+The scheduler reads that `nodeAffinity` and places every Pod that uses the volume on `w1`. Local volumes are always created by hand; there is no dynamic provisioning for them.
+
 ## When it goes wrong
 
 | Symptom | Cause | Fix |
@@ -151,6 +178,7 @@ A PV moves through four phases, shown in the STATUS column: `Available` (free), 
 ## Find it in the docs
 
 - [Volumes](https://kubernetes.io/docs/concepts/storage/volumes/)
+- [Volume types: local](https://kubernetes.io/docs/reference/storage/volume-types/#local)
 - [Persistent volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
 - [Projected volumes](https://kubernetes.io/docs/concepts/storage/projected-volumes/)
 - [Change the reclaim policy of a PersistentVolume](https://kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/)

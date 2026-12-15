@@ -8,11 +8,11 @@ A study app for certification exams that runs on your own PC. For hands-on exams
 
 | Course | Exam | Lessons | Practice tasks | Mock exams | Speed cards | Run on a real lab |
 |---|---|---|---|---|---|---|
-| CKA Trainer | Certified Kubernetes Administrator | 32 | 76 | 2 | 180 | yes |
-| CKAD Trainer | Certified Kubernetes Application Developer | 28 | 78 | 2 | 204 | yes |
+| CKA Trainer | Certified Kubernetes Administrator | 32 | 81 | 2 | 200 | yes |
+| CKAD Trainer | Certified Kubernetes Application Developer | 28 | 83 | 2 | 223 | yes |
 | RHCSA Trainer | Red Hat Certified System Administrator (EX200, RHEL 10) | 20 | 42 | 1 | 157 | not yet |
 | RHCE Trainer | Red Hat Certified Engineer in Ansible (EX294) | 13 | 32 | 1 | 103 | not yet |
-| SAA Trainer | AWS Certified Solutions Architect - Associate (SAA-C03) | 20 | 200 questions, 10 optional AWS tasks | 1 | 180 | the tasks: in your own AWS account |
+| SAA Trainer | AWS Certified Solutions Architect - Associate (SAA-C03) | 20 | 215 questions, 10 optional AWS tasks | 1 | 190 | the tasks: in your own AWS account |
 | AIF Trainer | AWS Certified AI Practitioner (AIF-C01) | 16 | 160 questions, 4 optional AWS tasks | 1 | 144 | the tasks: in your own AWS account |
 
 The two Kubernetes courses share one three-node cluster on Ubuntu 24.04. The two Red Hat courses share three machines running AlmaLinux 10, Rocky Linux 10 or Red Hat Enterprise Linux 10. **The Red Hat courses were written from documentation and have not been run on real machines yet**: expect to fix things the first time.

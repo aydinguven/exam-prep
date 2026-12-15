@@ -4,7 +4,7 @@ title: Prepare underlying infrastructure for installing a Kubernetes cluster
 domain: architecture
 competency: arch-infra
 order: 1
-minutes: 20
+minutes: 22
 ---
 
 ## The idea
@@ -79,6 +79,28 @@ In containerd 2.x the setting is in this section:
 sudo systemctl restart containerd
 sudo systemctl enable containerd
 ```
+
+In the same file, `cri` must not be listed in `disabled_plugins`, or the kubelet cannot talk to containerd.
+
+### Another runtime, or a package file
+
+The kubelet talks to the runtime through a socket of the Container Runtime Interface (CRI):
+
+| Runtime | CRI socket |
+|---|---|
+| containerd | `unix:///var/run/containerd/containerd.sock` |
+| CRI-O | `unix:///var/run/crio/crio.sock` |
+| Docker Engine with cri-dockerd | `unix:///var/run/cri-dockerd.sock` |
+
+Docker Engine does not speak CRI itself. It needs the adapter **cri-dockerd** installed next to it. A task may hand you such a package as a file. Install it and start its service:
+
+```bash
+sudo dpkg -i ~/cri-dockerd.deb                       # install a local .deb file
+systemctl list-unit-files | grep -i cri              # the unit it brought, here cri-docker.service
+sudo systemctl enable --now cri-docker.service       # start now and at every boot
+```
+
+When a machine has more than one runtime, kubeadm does not guess. Name the socket: `sudo kubeadm init --cri-socket unix:///var/run/cri-dockerd.sock`, and the same flag on `kubeadm join`.
 
 ## kubeadm, kubelet and kubectl
 

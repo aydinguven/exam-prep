@@ -4,7 +4,7 @@ title: Debugging applications
 domain: observability
 competency: obs-debug
 order: 5
-minutes: 25
+minutes: 27
 ---
 
 ## The idea
@@ -53,6 +53,13 @@ kubectl exec deploy/api -- env                          # one command in one Pod
 kubectl exec deploy/api -- wget -qO- http://127.0.0.1:8080/health
 ```
 
+Files go in and out with `kubectl cp`, which needs `tar` in the image:
+
+```bash
+kubectl cp shop/api-7c9f6d-x2k4p:/var/log/app.log ./app.log -c api    # out of the Pod
+kubectl cp ./fix.conf shop/api-7c9f6d-x2k4p:/tmp/fix.conf             # into the Pod
+```
+
 `exec` runs a program that already exists in the image. Minimal images have no shell, and `exec` then fails with an error that the executable was not found. That is the job of `kubectl debug`.
 
 ## Test from where a client stands
@@ -86,6 +93,7 @@ kubectl -n shop debug -it payments --image=busybox:1.36 --target=app
 - It brings its own image, so you get a shell and tools in a Pod whose image has neither.
 - It shares the Pod's network: `127.0.0.1` reaches the application's ports.
 - `--target=app` puts it in the process namespace of container `app`. `ps` then lists the application, as PID 1. Without `--target` you see only your own shell.
+- `--profile` sets the security settings of the debug container: `general`, `baseline`, `restricted`, `netadmin` or `sysadmin`. In a namespace that enforces a Pod Security level, a debug container can be rejected unless you pass the matching one, for example `--profile=restricted`.
 - It cannot be removed and is not restarted: after `exit` it stays in `spec.ephemeralContainers`, terminated, until the Pod is deleted. If your session only lost its connection, `kubectl attach -it payments -c <debugger-name>` gets you back in.
 
 **A copy of the Pod** is the tool for a container that crashes too fast to look at. The copy is a new bare Pod; the original is not touched.

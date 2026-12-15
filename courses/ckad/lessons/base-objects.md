@@ -46,7 +46,7 @@ spec:
 | `command`, `args` | Two lists of strings. The container runs `command` followed by `args`. |
 | `env` | A list of `name` and `value` pairs. `$(NAME)` in `command` or `args` is filled in by Kubernetes before the container starts. |
 | `ports` | Informational. Leaving it out does not close the port, but Services and people read it. |
-| `restartPolicy` | One setting for the whole Pod, not per container. |
+| `restartPolicy` | Set once for the whole Pod, under `spec`. That is the form tasks ask for. A single container can override it since v1.35 (beta). |
 
 Which of `command` and `args` you set decides what runs:
 

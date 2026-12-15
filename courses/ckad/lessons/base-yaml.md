@@ -4,7 +4,7 @@ title: YAML and vim speed
 domain: foundations
 competency: base-yaml
 order: 3
-minutes: 20
+minutes: 22
 ---
 
 ## The idea
@@ -36,6 +36,21 @@ spec:
   - name: probe                # second item of containers
     image: busybox:1.36
     command: ["sleep", "3600"] # a list written on one line
+```
+
+A value that spans several lines, such as a config file inside a ConfigMap, is written as a **block**. `|` after the key keeps the line breaks, and the text is every following line that is indented further than the key:
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: site
+data:
+  motd: |                      # two lines, each ending in a line break
+    welcome
+    to the shop
+  path: |-                     # |- drops the line break after the last line
+    /srv/site
 ```
 
 The dash may sit in the same column as the parent key, which is how kubectl prints it, or two spaces further in. Both are valid; do not mix them inside one list.

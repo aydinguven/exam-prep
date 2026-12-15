@@ -4,7 +4,7 @@ title: ServiceAccounts and the identity of a Pod
 domain: environment
 competency: env-sa
 order: 7
-minutes: 18
+minutes: 20
 ---
 
 ## The idea
@@ -56,6 +56,32 @@ kubectl exec report -- ls /var/run/secrets/kubernetes.io/serviceaccount
 
 The token is time-limited (about an hour), the kubelet replaces it before it expires, and it stops being valid when the Pod is deleted. It comes from a projected volume named `kube-api-access-<random>` that is added to every Pod automatically. A ServiceAccount no longer gets a Secret with a permanent token: `kubectl get secrets` shows none for it.
 
+A Pod can also ask for a second token of its own, for another system that checks ServiceAccount tokens. You choose who it is for (`audience`), how long it lives and where the file goes:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: report
+spec:
+  serviceAccountName: reporter
+  containers:
+  - name: app
+    image: busybox:1.36
+    command: ["sleep", "3600"]
+    volumeMounts:
+    - name: vault-token
+      mountPath: /var/run/secrets/tokens
+  volumes:
+  - name: vault-token
+    projected:
+      sources:
+      - serviceAccountToken:
+          path: vault-token            # file name below the mount path
+          expirationSeconds: 7200
+          audience: vault
+```
+
 ## Turn the token off
 
 A Pod that never calls the API does not need a credential for it. `automountServiceAccountToken: false` removes the mount. Set it on the Pod:
@@ -92,7 +118,9 @@ kubectl create token reporter --duration=2h      # ask for a lifetime
 kubectl create token reporter --duration=30m > token.txt
 ```
 
-The token is created on request and stored nowhere. It cannot be listed or extended; when it expires you issue a new one. It has three parts separated by dots, and the middle part is base64-encoded JSON with the subject (`sub`), the issue time (`iat`) and the expiry (`exp`).
+If something really needs a token that does not expire, create a Secret of the type `kubernetes.io/service-account-token` with the annotation `kubernetes.io/service-account.name: reporter`. The control plane fills in its `token` key. Avoid it unless a task asks for it.
+
+The token from `kubectl create token` is created on request and stored nowhere. It cannot be listed or extended; when it expires you issue a new one. It has three parts separated by dots, and the middle part is base64-encoded JSON with the subject (`sub`), the issue time (`iat`) and the expiry (`exp`).
 
 ## ServiceAccounts in RBAC
 

@@ -21,6 +21,7 @@ Go from the outside in. Do not guess.
 # 1. Which node, and what does the cluster think is wrong?
 kubectl get nodes -o wide
 kubectl describe node w2          # read Conditions, Taints, Events
+kubectl cluster-info              # is the API server answering, and where?
 
 # 2. Go to the node
 ssh w2
