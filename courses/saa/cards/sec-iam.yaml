@@ -51,3 +51,9 @@
   front: Under the shared responsibility model, who patches the guest operating system on EC2 and who patches the database engine on Amazon RDS?
   back: |
     EC2 guest OS: the **customer**. RDS engine and its host: **AWS** (the customer chooses the maintenance window). Data and IAM configuration are always the customer's.
+
+- id: sec-iam-c10
+  competency: sec-iam
+  front: "What is attribute-based access control (ABAC) in IAM, and which two condition keys does a policy compare?"
+  back: |
+    Access decided by **tags** instead of listed resources. A policy allows an action when `aws:ResourceTag/<key>` equals `aws:PrincipalTag/<key>`. New resources need tags, not a policy change.

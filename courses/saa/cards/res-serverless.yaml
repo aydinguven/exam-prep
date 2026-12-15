@@ -43,3 +43,9 @@
   front: Which sources does Lambda poll through an event source mapping, instead of being invoked by the service?
   back: |
     Queues and streams: **SQS, Kinesis, DynamoDB Streams**, Amazon MSK and Amazon MQ. Lambda reads batches and invokes the function with them.
+
+- id: res-serverless-c10
+  competency: res-serverless
+  front: "Scanned forms, photos and plain text. Which managed AI service reads each one?"
+  back: |
+    **Textract** extracts text, form fields and tables from scanned documents. **Rekognition** analyses images and video. **Comprehend** analyses text (sentiment, entities, personal data).

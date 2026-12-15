@@ -247,3 +247,26 @@
   docs:
     - label: Savings Plans types
       url: https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html
+
+- id: cost-compute-q11
+  competency: cost-compute
+  difficulty: 2
+  stem: |
+    A company runs commercial database software on Amazon EC2 instances in 12 AWS accounts and on some on-premises servers. The licence is counted per vCPU. An audit found more vCPUs in use than the company has bought. The company wants one place that tracks licence use in all accounts and prevents use beyond the licence count.
+
+    Which solution meets these requirements?
+  options:
+    - text: "AWS License Manager, with a licence configuration that has a hard limit."
+      correct: true
+      why: "License Manager tracks licences by vCPU, core, socket or machine across accounts and on-premises servers, and a hard limit stops use beyond the count."
+    - text: "AWS Budgets, with a usage budget for the EC2 instance hours of all accounts."
+      why: "Budgets alerts on cost or usage against a threshold. It does not count the vCPUs that one licensed product uses."
+    - text: "AWS Compute Optimizer, with recommendations enabled for all accounts."
+      why: "Compute Optimizer recommends instance sizes from utilisation. It does not know which licences the company owns."
+    - text: "Dedicated Hosts for every instance that runs the database software."
+      why: "Dedicated Hosts show sockets and cores for licences bound to a host. They do not track or limit a per-vCPU licence across accounts."
+  explain: |
+    Tracking licence use across accounts and enforcing the licence count is AWS License Manager. Dedicated Hosts answer a different question: where host-bound licences can run.
+  docs:
+    - label: "What is AWS License Manager?"
+      url: https://docs.aws.amazon.com/license-manager/latest/userguide/license-manager.html

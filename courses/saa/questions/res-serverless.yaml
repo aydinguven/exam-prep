@@ -246,3 +246,31 @@
   docs:
     - label: What is Amazon Elastic Container Service?
       url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html
+
+- id: res-serverless-q11
+  competency: res-serverless
+  difficulty: 2
+  stem: |
+    A support centre stores recordings of customer calls as audio files in Amazon S3. Managers want to know for each call whether the customer was satisfied. The team has no machine learning experience and wants the LEAST development effort.
+
+    Which combination of services should a solutions architect use?
+  options:
+    - text: "Amazon Polly to convert each recording to text."
+      why: "Polly works in the other direction: it turns text into speech."
+    - text: "Amazon Transcribe to convert each recording to text."
+      correct: true
+      why: "Transcribe is the speech-to-text service, so the audio becomes text that can be analysed."
+    - text: "Amazon SageMaker AI to train a sentiment model on the recordings."
+      why: "Building and training a model needs machine learning skills and far more effort than the managed AI services."
+    - text: "Amazon Comprehend to detect the sentiment of the text."
+      correct: true
+      why: "Comprehend analyses text and returns its sentiment, with no model to train."
+    - text: "Amazon Rekognition to detect the sentiment of each recording."
+      why: "Rekognition analyses images and video, not audio recordings or text."
+  explain: |
+    Match the input to the service: speech to text is Amazon Transcribe, and the meaning of text is Amazon Comprehend. A custom model in SageMaker AI is the high-effort answer.
+  docs:
+    - label: "What is Amazon Transcribe?"
+      url: https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html
+    - label: "What is Amazon Comprehend?"
+      url: https://docs.aws.amazon.com/comprehend/latest/dg/what-is.html

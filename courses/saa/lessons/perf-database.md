@@ -4,7 +4,7 @@ title: "Databases: RDS, Aurora, DynamoDB, caching and read replicas"
 domain: performing
 competency: perf-database
 order: 3
-minutes: 14
+minutes: 15
 ---
 
 ## The idea
@@ -57,6 +57,7 @@ The application must send read queries to the replica endpoint. Replicas do not 
 
 - **Partition key.** DynamoDB spreads items by the hash of the partition key. Choose an attribute with many distinct values and even access, such as a user ID. A low-cardinality key such as a status or a date creates a hot partition and throttling. An optional sort key orders items inside a partition and enables range queries. The maximum item size is 400 KB.
 - **Capacity modes.** On-demand: pay per request, no planning, for new, spiky or unpredictable workloads. Provisioned: you set read and write capacity units, usually with auto scaling, for steady and predictable traffic at lower cost.
+- **Capacity units.** One read capacity unit (RCU) is one strongly consistent read per second, or two eventually consistent reads, of an item up to 4 KB. One write capacity unit (WCU) is one write per second of an item up to 1 KB. Larger items use more units, rounded up: a strongly consistent read of a 9 KB item takes 3 RCUs, and a write of a 2.5 KB item takes 3 WCUs. So eventually consistent reads cost half, and small items cost less.
 
 | | Global secondary index (GSI) | Local secondary index (LSI) |
 |---|---|---|
@@ -114,6 +115,7 @@ DMS keeps the source in use and can copy ongoing changes until you switch over, 
 | "unpredictable traffic, no capacity planning" on DynamoDB | On-demand mode |
 | "Lambda functions exhaust database connections" | RDS Proxy |
 | "query the table by a different attribute" | Global secondary index |
+| "how much capacity for N reads per second of items of X KB" | RCU and WCU arithmetic: 4 KB per read unit, 1 KB per write unit, half for eventually consistent reads |
 | "leaderboard", "sorted", "cache must survive node failure" | ElastiCache for Valkey or Redis OSS |
 | "migrate with minimal downtime, source stays online" | AWS DMS with ongoing replication |
 

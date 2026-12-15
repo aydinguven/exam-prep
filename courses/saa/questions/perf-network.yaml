@@ -230,3 +230,52 @@
   docs:
     - label: Egress-only internet gateway
       url: https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html
+
+- id: perf-network-q11
+  competency: perf-network
+  difficulty: 3
+  stem: |
+    A company connects its data centre to a VPC with AWS Direct Connect. Servers in the data centre must resolve the records of an Amazon Route 53 private hosted zone. Amazon EC2 instances in the VPC must resolve names in the domain `corp.example.com`, which is hosted on the company's own DNS servers in the data centre.
+
+    Which combination of steps meets these requirements?
+  options:
+    - text: "Create a Route 53 Resolver inbound endpoint, and forward queries for the private zone from the on-premises DNS servers to it."
+      correct: true
+      why: "An inbound endpoint receives DNS queries from the on-premises network, so servers there can resolve private hosted zone records."
+    - text: "Create a public hosted zone with the same records, so that the data centre resolves them over the internet."
+      why: "This publishes the internal names on the internet. The requirement is private resolution over the existing link."
+    - text: "Associate the private hosted zone with the on-premises network over the Direct Connect connection."
+      why: "A private hosted zone is associated with VPCs. It cannot be associated with an on-premises network."
+    - text: "Create a Route 53 Resolver outbound endpoint with a forwarding rule for `corp.example.com` that points to the on-premises DNS servers."
+      correct: true
+      why: "An outbound endpoint with a forwarding rule sends queries for the chosen domain from the VPC to the on-premises DNS servers."
+    - text: "Create a second Route 53 Resolver inbound endpoint, and point the EC2 instances to it for `corp.example.com`."
+      why: "Inbound endpoints take queries that come into the VPC. Queries that leave the VPC for on-premises DNS servers need an outbound endpoint."
+  explain: |
+    Read the direction from the VPC's side. Queries that come in from on premises use an inbound endpoint. Queries that go out to on-premises DNS servers use an outbound endpoint with a forwarding rule.
+  docs:
+    - label: "What is Route 53 VPC Resolver?"
+      url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html
+
+- id: perf-network-q12
+  competency: perf-network
+  difficulty: 2
+  stem: |
+    A company connects its data centre to a transit gateway with one AWS Site-to-Site VPN connection that uses BGP. Traffic has grown, and the VPN is now the bottleneck at about 1.25 Gbps. An AWS Direct Connect connection cannot be delivered for several months.
+
+    What should a solutions architect do to increase the bandwidth now?
+  options:
+    - text: "Enable S3 Transfer Acceleration on the buckets that the data centre uses."
+      why: "Transfer Acceleration speeds up transfers to and from one S3 bucket over the internet. It does not change the bandwidth of the VPN."
+    - text: "Replace the transit gateway with VPC peering connections between the VPCs."
+      why: "VPC peering connects VPCs with each other. It has no attachment for an on-premises network."
+    - text: "Add VPN connections to the transit gateway and enable equal-cost multi-path (ECMP) routing."
+      correct: true
+      why: "With ECMP and dynamic routing, the transit gateway spreads traffic over several tunnels, which adds their bandwidth together."
+    - text: "Move the instances that use the VPN to an instance type with more network performance."
+      why: "The limit is the VPN tunnel, not the instances behind it."
+  explain: |
+    A standard VPN tunnel carries up to 1.25 Gbps. On a transit gateway, ECMP with BGP uses several tunnels at the same time for more bandwidth.
+  docs:
+    - label: "Site-to-Site VPN quotas"
+      url: https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html

@@ -48,3 +48,9 @@
   front: Instances may send outbound HTTPS only to an approved list of domain names. Which service filters this for the whole VPC?
   back: |
     **AWS Network Firewall** (stateful rules with domain lists). Security groups and network ACLs match only addresses and ports.
+
+- id: sec-vpc-c10
+  competency: sec-vpc
+  front: "Remote employees must reach private resources in a VPC from their laptops. Site-to-Site VPN or Client VPN?"
+  back: |
+    **AWS Client VPN**: each user runs an OpenVPN-based client and signs in with Active Directory, SAML single sign-on or certificates. Site-to-Site VPN connects a whole network through a router.

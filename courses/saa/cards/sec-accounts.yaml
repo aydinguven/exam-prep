@@ -51,3 +51,9 @@
   front: Cross-account access through a role versus through a resource-based policy. What is the difference for the caller's permissions?
   back: |
     Assuming a **role** replaces the caller's permissions with the role's for that session. With a **resource-based policy** the caller keeps its own permissions and gains access to the resource.
+
+- id: sec-accounts-c10
+  competency: sec-accounts
+  front: "Teams in many accounts must deploy only pre-approved, standardized resources, self-service. Which service?"
+  back: |
+    **AWS Service Catalog**: a central team publishes approved CloudFormation-based products in portfolios. A launch constraint role creates the resources, so the users' own permissions stay minimal.

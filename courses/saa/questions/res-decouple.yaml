@@ -248,3 +248,49 @@
       url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html
     - label: Cache settings for REST APIs
       url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html
+
+- id: res-decouple-q11
+  competency: res-decouple
+  difficulty: 2
+  stem: |
+    Users upload photos to an Amazon S3 bucket. An AWS Lambda function must resize each new photo within seconds of the upload. The solution must not poll the bucket and must not run servers.
+
+    Which solution meets these requirements?
+  options:
+    - text: "Run the Lambda function every minute with Amazon EventBridge Scheduler to list the bucket and resize the new photos."
+      why: "This is polling. It delays the work by up to a minute and lists the bucket even when nothing is new."
+    - text: "Configure an S3 Event Notification for object-created events that invokes the Lambda function."
+      correct: true
+      why: "S3 sends the event when the object is created and invokes the function, with nothing to poll and nothing to run."
+    - text: "Send the object-created events from the bucket to an Amazon SQS FIFO queue that triggers the function."
+      why: "S3 Event Notifications cannot use a FIFO queue as a destination."
+    - text: "Run a worker on Amazon EC2 instances that checks the bucket for new objects and calls the function."
+      why: "It polls the bucket and adds servers to run and patch."
+  explain: |
+    S3 Event Notifications push object events to a Lambda function, an SQS queue, an SNS topic or EventBridge. FIFO queues and FIFO topics are not supported as destinations.
+  docs:
+    - label: "Event notification types and destinations"
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-event-types-and-destinations.html
+
+- id: res-decouple-q12
+  competency: res-decouple
+  difficulty: 2
+  stem: |
+    A sales team works in Salesforce. Analysts need the opportunity records in an Amazon S3 data lake, refreshed every hour. The company does not want to write or maintain integration code.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: "Run an AWS Lambda function every hour that calls the Salesforce API and writes the records to the S3 bucket."
+      why: "It works, but it is custom integration code that the company must write and maintain."
+    - text: "Use AWS DataSync with an agent to copy the Salesforce records to the S3 bucket every hour."
+      why: "DataSync copies files and objects between storage systems. It does not read records from a SaaS application."
+    - text: "Create an AWS Transfer Family SFTP endpoint and ask the sales team to upload an export every hour."
+      why: "Transfer Family receives files over SFTP. Someone would have to export and upload the records by hand."
+    - text: "Create an Amazon AppFlow flow from Salesforce to the S3 bucket that runs on a schedule."
+      correct: true
+      why: "AppFlow is the managed service for exchanging data between SaaS applications and AWS services, and a flow can run on a schedule."
+  explain: |
+    Data between a SaaS application and AWS, on a schedule or on an event, with no code to write: Amazon AppFlow.
+  docs:
+    - label: "What is Amazon AppFlow?"
+      url: https://docs.aws.amazon.com/appflow/latest/userguide/what-is-appflow.html

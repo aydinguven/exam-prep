@@ -48,3 +48,9 @@
   front: A failover test in the standby Region fails with "limit exceeded". What was forgotten?
   back: |
     **Service quotas** are per account and per Region. Request the same increases in the standby Region as in the primary.
+
+- id: res-ha-c10
+  competency: res-ha
+  front: "An alarm must fire when the word ERROR appears in an application log in CloudWatch Logs. How?"
+  back: |
+    Create a **metric filter** on the log group that counts the pattern, then a **CloudWatch alarm** on that metric.

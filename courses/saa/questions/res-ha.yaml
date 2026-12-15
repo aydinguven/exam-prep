@@ -230,3 +230,72 @@
   docs:
     - label: How Amazon EFS works
       url: https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html
+
+- id: res-ha-q11
+  competency: res-ha
+  difficulty: 2
+  stem: |
+    An application on Amazon EC2 instances sends its log files to a log group in Amazon CloudWatch Logs. The operations team must get an email when the application writes more than 10 lines that contain the word `ERROR` within five minutes. The application must not be changed.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: "Enable detailed monitoring on the instances and create a CloudWatch alarm on the `StatusCheckFailed` metric."
+      why: "Detailed monitoring only shortens the period of the EC2 metrics. No EC2 metric counts lines in an application log."
+    - text: "Create an AWS CloudTrail trail and an Amazon EventBridge rule that matches events that contain the word `ERROR`."
+      why: "CloudTrail records AWS API calls. Lines that an application writes to its own log are not CloudTrail events."
+    - text: "Create a metric filter for the pattern on the log group, and a CloudWatch alarm on that metric that notifies an Amazon SNS topic."
+      correct: true
+      why: "The metric filter counts the matching log events as a metric, and the alarm sends the notification when the count passes the threshold."
+    - text: "Run an AWS Lambda function every five minutes that queries the log group with CloudWatch Logs Insights and publishes to an Amazon SNS topic."
+      why: "It can work, but it is custom code to write and operate for something that a metric filter and an alarm do on their own."
+  explain: |
+    A pattern in CloudWatch Logs becomes an alarm in two steps: a metric filter turns matching log events into a metric, and a CloudWatch alarm watches that metric.
+  docs:
+    - label: "What is Amazon CloudWatch Logs?"
+      url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/WhatIsCloudWatchLogs.html
+
+- id: res-ha-q12
+  competency: res-ha
+  difficulty: 2
+  stem: |
+    A company deploys its production network and database with one AWS CloudFormation stack. During an incident, an engineer changed a security group rule and a database setting directly in the console. Before the next stack update, the platform team must find every resource in the stack whose configuration no longer matches the template.
+
+    Which solution meets this requirement?
+  options:
+    - text: "Run CloudFormation drift detection on the stack."
+      correct: true
+      why: "Drift detection compares the actual configuration of the stack resources with the template and reports the ones that were changed outside CloudFormation."
+    - text: "Search the AWS CloudTrail event history for the engineer."
+      why: "Event history lists recent API calls. The team would have to find every change by hand, and nothing compares the resources with the template."
+    - text: "Deploy the template again with CloudFormation StackSets."
+      why: "StackSets deploy stacks to many accounts and Regions. They do not report which resources differ from the template."
+    - text: "Add `DeletionPolicy: Retain` to the resources in the stack."
+      why: "A deletion policy decides what happens to a resource when its stack is deleted. It reports nothing about manual changes."
+  explain: |
+    Resources that were changed by hand and no longer match the template are found with CloudFormation drift detection.
+  docs:
+    - label: "Detect unmanaged configuration changes to stacks and resources with drift detection"
+      url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html
+
+- id: res-ha-q13
+  competency: res-ha
+  difficulty: 2
+  stem: |
+    A company runs hundreds of Amazon EC2 instances and Amazon RDS databases. AWS sometimes schedules maintenance that affects single resources, and the company has missed these notices in the past. Every AWS event that affects the company's own resources must open a ticket in the company's ticketing system automatically.
+
+    Which solution meets this requirement?
+  options:
+    - text: "Ask the operations team to read the public AWS service health page for the Regions in use every morning."
+      why: "The public page shows service-wide events for all customers. It does not say which of the company's resources are affected, and reading it is manual."
+    - text: "Create an Amazon EventBridge rule that matches AWS Health events and sends them to a target that opens the ticket."
+      correct: true
+      why: "AWS Health sends account-specific events, such as scheduled maintenance of your resources, to EventBridge, where a rule can start automation."
+    - text: "Create Amazon CloudWatch alarms on the `StatusCheckFailed` metric of every instance, with an Amazon SNS topic as the action."
+      why: "A status check alarm reports a failure when it happens. It does not announce maintenance that AWS has scheduled."
+    - text: "Review the fault tolerance checks of AWS Trusted Advisor every week and open tickets for the findings."
+      why: "Trusted Advisor checks how resources are configured. It does not report AWS events, and a weekly review is manual."
+  explain: |
+    Events that affect your own resources are account-specific AWS Health events. Send them through EventBridge to notify people or start automation.
+  docs:
+    - label: "What is AWS Health?"
+      url: https://docs.aws.amazon.com/health/latest/ug/what-is-aws-health.html

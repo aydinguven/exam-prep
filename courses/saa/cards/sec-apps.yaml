@@ -49,3 +49,9 @@
   back: |
     **CloudTrail**: it records the API call, the caller, the time and the source IP address.
     **AWS Config** records what the configuration was before and after, and checks it against rules.
+
+- id: sec-apps-c10
+  competency: sec-apps
+  front: "The security team must see who downloaded or deleted objects in one S3 bucket. What has to be turned on?"
+  back: |
+    **CloudTrail data events** for that bucket. A trail logs management events by default. Object-level calls are data events, which are off by default and cost extra.

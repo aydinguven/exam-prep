@@ -43,3 +43,9 @@
   front: Which API Gateway API type supports response caching and usage plans with API keys?
   back: |
     **REST APIs**. HTTP APIs are cheaper and faster but have no caching, no usage plans and no AWS WAF. WebSocket APIs are for two-way persistent connections.
+
+- id: res-decouple-c10
+  competency: res-decouple
+  front: "Which destinations can an S3 bucket send event notifications to?"
+  back: |
+    An **SNS topic**, an **SQS queue**, a **Lambda function** or **EventBridge**. FIFO queues and FIFO topics are not supported.

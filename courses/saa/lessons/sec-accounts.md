@@ -41,6 +41,8 @@ Two details decide questions. An explicit deny in an SCP at any level above an a
 
 Choose Control Tower for "a new multi-account environment with best practices and the least effort". Choose an SCP for one specific restriction in existing accounts.
 
+**AWS Service Catalog** is for standard builds, not restrictions. A central team publishes approved products (AWS CloudFormation templates, for example a standard VPC or database) in portfolios and shares the portfolios with other accounts or the whole organization. Users there launch the products self-service. A launch constraint names an IAM role that Service Catalog uses to create the resources, so the users' own permissions can stay minimal.
+
 ## Signing people in: Identity Center, federation and directories
 
 | Requirement | Answer |
@@ -102,6 +104,7 @@ A trust policy for a third party:
 |---|---|
 | "prevent all accounts in an OU from", "even administrators must not" | SCP with a deny |
 | "set up a governed multi-account environment quickly", "landing zone", "guardrails" | AWS Control Tower |
+| "teams launch only pre-approved, standardized resources, self-service" | AWS Service Catalog |
 | "single sign-on to all accounts", "permission sets" | IAM Identity Center |
 | "trust relationship with on-premises Active Directory" | AWS Managed Microsoft AD |
 | "forward authentication to on-premises AD without storing directory data in the cloud" | AD Connector |

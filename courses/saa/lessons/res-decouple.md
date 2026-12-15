@@ -20,6 +20,7 @@ Most questions ask you to pick the service in the middle:
 | Events routed by their content, from AWS services, SaaS partners or your applications | Amazon EventBridge |
 | Several steps in a defined order, with retries, branches and waits | AWS Step Functions |
 | A managed front door for HTTP or WebSocket clients | Amazon API Gateway |
+| Data copied between a SaaS application (Salesforce, Slack) and AWS, on a schedule or on an event, with no code | Amazon AppFlow |
 
 Loose coupling needs **stateless** components: a server that keeps no session or file of its own can be replaced or multiplied freely. State goes to a database, a cache or Amazon S3. In a multi-tier design, a load balancer sits between clients and the web tier, and a queue between the web tier and the workers.
 
@@ -55,6 +56,8 @@ SNS **pushes** each published message to every subscriber of the topic: SQS queu
 - **FIFO topics** keep order and deduplicate. Their subscribers are SQS queues; they cannot deliver to email, SMS or HTTP(S) endpoints.
 
 EventBridge receives events on an **event bus** (default for AWS services, custom for your applications, partner for SaaS sources). A **rule** matches events with an event pattern and sends them to up to five targets. EventBridge Scheduler invokes targets on a cron or rate schedule, or once.
+
+**Amazon S3 Event Notifications** start a flow when an object is created or deleted. The bucket sends the event to an SNS topic, an SQS queue, a Lambda function or EventBridge. FIFO queues and FIFO topics are not supported as destinations. Send the events to EventBridge when you need richer filtering or other targets.
 
 | Choose | When |
 |---|---|
@@ -116,6 +119,8 @@ EventBridge receives events on an **event bus** (default for AWS services, custo
 | "coordinate several Lambda functions", "manual approval" | Step Functions |
 | "existing application uses JMS, AMQP or MQTT", "no code changes" | Amazon MQ |
 | "limit each customer to a number of requests" | API Gateway usage plans and API keys |
+| "process each file as soon as it is uploaded" | S3 Event Notification to Lambda or SQS |
+| "copy data from Salesforce to S3 with no code" | Amazon AppFlow |
 
 ## Read more
 

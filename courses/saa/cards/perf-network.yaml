@@ -45,3 +45,9 @@
   front: CloudFront Functions or Lambda@Edge? A function must inspect the request body on origin requests.
   back: |
     **Lambda@Edge.** CloudFront Functions run only on viewer events and have no access to the request body.
+
+- id: perf-network-c10
+  competency: perf-network
+  front: "EC2 instances must resolve the company's on-premises domain names over Direct Connect. Which Route 53 Resolver endpoint?"
+  back: |
+    An **outbound endpoint** with a forwarding rule for the domain. An **inbound endpoint** is the other direction: on-premises DNS servers resolve names in AWS, such as private hosted zone records.

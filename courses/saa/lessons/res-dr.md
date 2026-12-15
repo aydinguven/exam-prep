@@ -58,7 +58,7 @@ A restore always creates a new resource (DB instance, table, volume). Count that
 
 RDS cross-Region choices, from cheapest and slowest to fastest: backup replication (you restore first), a read replica (you promote it), and Aurora Global Database (fastest, and managed for you).
 
-AWS Elastic Disaster Recovery fits servers (physical, VMware, other clouds, or EC2 in another Region) that need an RPO of seconds and an RTO of minutes. It needs no running duplicate. AWS Application Migration Service uses similar replication but is for moving servers to AWS once.
+AWS Elastic Disaster Recovery fits servers (physical, VMware, other clouds, or EC2 in another Region) that need an RPO of seconds and an RTO of minutes. It needs no running duplicate. AWS Application Migration Service (the documentation now calls it AWS Transform MGN) uses similar replication but is for moving servers to AWS once, as they are. Before such a move, AWS Application Discovery Service collects the inventory, utilisation and network connections of on-premises servers, with an agentless collector for VMware or an agent on each server. It is closed to new customers but still on the exam guide.
 
 ## Test the recovery
 
@@ -87,6 +87,8 @@ A plan that has never been run is a guess. Run drills on a schedule. Restore bac
 | "backups must not be deletable by anyone" | AWS Backup Vault Lock, compliance mode |
 | "restore the table to its state before the faulty deployment" | DynamoDB PITR |
 | "replicate on-premises servers, recover in minutes" | AWS Elastic Disaster Recovery |
+| "move servers to AWS as they are" (lift and shift) | AWS Application Migration Service |
+| "inventory on-premises servers and their dependencies before a migration" | AWS Application Discovery Service |
 | "relational database, cross-Region, RPO of seconds" | Aurora Global Database |
 | "replicated within 15 minutes" for S3 | CRR with S3 RTC |
 

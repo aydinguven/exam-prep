@@ -4,7 +4,7 @@ title: Protecting applications
 domain: secure
 competency: sec-apps
 order: 4
-minutes: 14
+minutes: 16
 ---
 
 ## The idea
@@ -70,7 +70,9 @@ Compute gets AWS permissions from IAM roles. Secrets are for everything a role c
 | AWS Config | Resource configurations | Configuration **history**, and compliance against rules ("is every volume encrypted?") |
 | AWS CloudTrail | API calls | **Who did what, when, from where**. Event history keeps 90 days of management events; a trail delivers to S3 for longer |
 
-None of the detection services blocks anything. To react automatically, send findings through Amazon EventBridge to a Lambda function or another target.
+None of the detection services blocks anything. To react automatically, send findings through Amazon EventBridge to a Lambda function or another target. AWS Config can also fix what it finds: a rule can have a **remediation action**, an AWS Systems Manager Automation runbook that corrects the noncompliant resource, started by hand or automatically.
+
+**CloudTrail event types.** A trail logs **management events** by default: control plane calls such as creating a bucket or changing a security group. **Data events** are the high-volume calls on the data itself: Amazon S3 object-level calls (`GetObject`, `PutObject`, `DeleteObject`), Lambda function invocations and Amazon DynamoDB item-level calls. They are not logged by default and cost extra. "Who read or deleted this object" needs data events for that bucket. **CloudTrail Insights** reports unusual API call rates and error rates.
 
 ## Exam traps
 
@@ -83,6 +85,7 @@ None of the detection services blocks anything. To react automatically, send fin
 - **Macie for data in Amazon RDS or Amazon EBS.** Macie examines S3 only.
 - **AWS Config to find who deleted a resource.** Config shows that the configuration changed. Who made the call is in CloudTrail.
 - **Security Hub or Firewall Manager as the detector or the filter.** Both sit on top of other services.
+- **A default trail to see who read an S3 object.** Object-level calls are data events and must be turned on.
 
 ## How the exam asks it
 
@@ -102,6 +105,8 @@ None of the detection services blocks anything. To react automatically, send fin
 | "find personally identifiable information in S3" | Macie |
 | "single view of findings", "check against best practice standards" | Security Hub |
 | "investigate the root cause of a finding" | Detective |
+| "who downloaded or deleted objects in the bucket" | CloudTrail data events |
+| "noncompliant resources must be corrected automatically" | AWS Config rule with automatic remediation |
 
 ## Read more
 

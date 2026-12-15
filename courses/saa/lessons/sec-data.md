@@ -29,6 +29,8 @@ A control that answers one question does not answer the others. Replication does
 
 With OAC, users cannot bypass Amazon CloudFront with the S3 URL. To decide *which* viewers may fetch content from CloudFront, add CloudFront signed URLs or signed cookies.
 
+**Static website hosting** makes a bucket answer like a web server, with an index document and redirects. Its website endpoint has two limits that decide questions: it serves **HTTP only**, and the objects must be publicly readable. OAC does not work with the website endpoint. A static site that needs HTTPS or a private bucket is therefore served by CloudFront with OAC, from the bucket's regular endpoint and not the website endpoint.
+
 ## Stopping deletion and change
 
 | Feature | What it does | Who can undo it |
@@ -90,6 +92,7 @@ EBS snapshots are incremental. **Amazon Data Lifecycle Manager** automates creat
 - **Versioning alone for a compliance retention rule.** A user with `s3:DeleteObjectVersion` can still remove versions. Compliance needs Object Lock.
 - **Governance mode when "no user, including the root user" may delete.** Governance can be bypassed with a permission. That wording means compliance mode.
 - **A public bucket so that CloudFront can read it.** Keep Block Public Access on and use OAC.
+- **The S3 website endpoint for a site that needs HTTPS.** It is HTTP only and needs public objects. Put CloudFront in front.
 - **Restoring an RDS backup "into the existing instance".** Every restore creates a new DB instance with a new endpoint.
 - **AWS Artifact to audit your own resources.** Artifact holds AWS's reports. Your own compliance is AWS Config and AWS Audit Manager.
 
@@ -99,6 +102,7 @@ EBS snapshots are incremental. **Amazon Data Lifecycle Manager** automates creat
 |---|---|
 | "no bucket in the account may ever be public" | Block Public Access at account level |
 | "temporary download link", "upload without AWS credentials" | Presigned URL |
+| "static website with HTTPS", "bucket must stay private" | CloudFront with OAC, not the S3 website endpoint |
 | "WORM", "cannot be deleted by anyone" | Object Lock compliance mode |
 | "legal investigation, unknown duration" | Legal hold |
 | "central backup policy across services and accounts" | AWS Backup |

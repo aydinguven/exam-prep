@@ -69,6 +69,8 @@ Decoupling makes independent scaling possible. With a queue between a front end 
 | AWS Local Zones | AWS infrastructure in a metropolitan area, an extension of a Region | End users or a data center in one city need low latency |
 | AWS Wavelength | AWS infrastructure inside a telecom carrier's network | Mobile and 5G devices need very low latency |
 
+**VMware Cloud on AWS** goes the other way: it runs the VMware software-defined data center on Amazon EC2 bare metal hardware. Existing VMware virtual machines move to AWS as they are, and the team keeps its VMware tools. It is sold through Broadcom today, not by AWS, and is still on the exam guide.
+
 ## Exam traps
 
 - **A T instance for steady high CPU.** It runs out of credits (standard) or costs more than a C instance (unlimited).
@@ -91,6 +93,7 @@ Decoupling makes independent scaling possible. With a queue between a front end 
 | "workers fall behind when the queue grows" | Scale on backlog per instance |
 | "must run in the company data center with AWS APIs" | AWS Outposts |
 | "5G mobile application, ultra-low latency" | AWS Wavelength |
+| "move VMware virtual machines to AWS and keep the VMware tools" | VMware Cloud on AWS |
 
 ## Read more
 

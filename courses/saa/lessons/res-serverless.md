@@ -1,10 +1,10 @@
 ---
 id: res-serverless
-title: "Serverless and containers: Lambda, Fargate, ECS and EKS"
+title: "Serverless, containers and managed AI services"
 domain: resilient
 competency: res-serverless
 order: 3
-minutes: 22
+minutes: 24
 ---
 
 ## The idea
@@ -70,6 +70,32 @@ Both orchestrators run on both kinds of capacity. ECS Anywhere and EKS Anywhere 
 
 **You only need to know when to choose these two.** AWS Elastic Beanstalk takes code or a Docker image and builds the EC2 instances, load balancer and Auto Scaling group for you. You keep access to them. AWS App Runner turns source code or an image into a running web service, with nothing to configure. It is closed to new customers but may still appear as an option.
 
+## Managed AI and application services
+
+"Least operational overhead" also applies above the compute layer. When AWS has a service that already does the job, the exam prefers it to code that you train, host or operate yourself. For the AI services, match the input to the service:
+
+| Input and task | Service |
+|---|---|
+| Scanned documents and forms: extract text, form fields and tables | Amazon Textract |
+| Images and video: find objects, faces, text in a scene, unsafe content | Amazon Rekognition |
+| Text that is already text: sentiment, entities, key phrases, language, personal data | Amazon Comprehend |
+| Speech to text | Amazon Transcribe |
+| Text to speech | Amazon Polly |
+| Text from one language to another | Amazon Translate |
+| A chatbot or voice bot | Amazon Lex |
+| Build, train and host your own model | Amazon SageMaker AI |
+
+The first seven need no machine learning skills, and they chain: Transcribe turns a call recording into text, then Comprehend finds its sentiment. SageMaker AI is the answer only when the scenario needs a custom model.
+
+Other services to recognise:
+
+| Service | What it is |
+|---|---|
+| AWS Amplify | Builds and hosts web and mobile applications, with the backend (sign-in, API, storage) set up for the developers |
+| AWS Device Farm | Tests web and mobile apps on real phones, tablets and browsers |
+| AWS Serverless Application Repository | A catalogue to find, deploy and publish ready-made serverless applications |
+| Amazon EKS Distro | The Kubernetes distribution that Amazon EKS uses, for clusters that you run and support yourself |
+
 ## Migrating and microservice design
 
 To move an application into containers: write a Dockerfile, push the image to ECR, define the task, run it as a service. The code changes only where it assumes a permanent host:
@@ -87,6 +113,8 @@ To move an application into containers: write a Dockerfile, push the image to EC
 - **Application permissions in the task execution role or the instance role.** They belong in the task role.
 - **An EC2 Auto Scaling group to scale a Fargate service.** There are no instances. Scale the service's task count.
 - **Rewriting an application as functions when the requirement is minimal code change.** Package it as a container.
+- **SageMaker AI for a task that an AI service already does.** Training and hosting a model is the high-effort answer.
+- **Rekognition or Comprehend for scanned forms.** Rekognition finds words in pictures and Comprehend needs text. Form fields and tables from documents are Textract.
 
 ## How the exam asks it
 
@@ -100,6 +128,10 @@ To move an application into containers: write a Dockerfile, push the image to EC
 | "function in a VPC cannot reach an external API" | NAT gateway |
 | "each container needs different permissions" | ECS task roles |
 | "migrate with minimal code changes", "runs longer than Lambda allows" | Containers on ECS with Fargate |
+| "extract text and form data from scanned documents" | Amazon Textract |
+| "sentiment of customer reviews", "find personal data in text" | Amazon Comprehend |
+| "convert call recordings to text" | Amazon Transcribe |
+| "no machine learning experience", "least effort" | A managed AI service, not SageMaker AI |
 
 ## Read more
 

@@ -33,7 +33,7 @@ Sections, in this order:
 4. `## How the exam asks it`: a table of phrase in the scenario and what it points to.
 5. `## Read more`: three to six links to `https://docs.aws.amazon.com/` pages, as markdown links.
 
-900 to 1400 words. No console click paths and no long CLI listings; a short policy or configuration snippet is fine where the syntax itself is tested (an IAM policy, a bucket policy, a lifecycle rule).
+900 to 2000 words. Stay near 1400 where the topic allows, and go above it only to teach something the exam guide covers. The course is meant to be the only resource the learner needs: every service on the exam guide's in-scope list is at least named, with what it is and when it is the answer, in the lesson of the competency it fits best. Services that only need to be recognised go into one small table, not into prose. A service that is retired or closed to new customers but still on the guide gets one clause that says so. No console click paths and no long CLI listings; a short policy or configuration snippet is fine where the syntax itself is tested (an IAM policy, a bucket policy, a lifecycle rule).
 
 ## Speed cards
 
@@ -87,7 +87,7 @@ Sections, in this order:
 - One question tests one decision. Do not ask the same decision twice in a file with other names.
 - YAML: write `stem` and `explain` as block scalars (`|`). Put any `text` or `why` that contains `: `, ` #`, or starts with a quote, `[`, `{`, `*`, `&`, `!`, `%`, `@` or a backtick in double quotes.
 
-10 practice questions per competency.
+At least 10 practice questions per competency. Add one for each further decision that the lesson teaches, numbered on from `q11`. Before writing one, check that neither the file nor the mock exam already asks that decision.
 
 ## Mock exam
 

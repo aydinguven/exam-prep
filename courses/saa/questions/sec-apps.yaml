@@ -249,3 +249,26 @@
   docs:
     - label: Working with CloudTrail event history
       url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html
+
+- id: sec-apps-q11
+  competency: sec-apps
+  difficulty: 2
+  stem: |
+    A company stores contracts in an Amazon S3 bucket. An AWS CloudTrail trail delivers the events of the account to a central log bucket. After a data leak, the security team searches the trail for `GetObject` calls on the contracts bucket and finds none, although the objects were downloaded many times.
+
+    What should a solutions architect do so that future downloads appear in the trail?
+  options:
+    - text: "Enable CloudTrail Insights on the trail."
+      why: "Insights reports unusual rates of API calls and errors. It does not add object-level events to the trail."
+    - text: "Enable log file integrity validation on the trail."
+      why: "Validation proves that delivered log files were not changed. It does not change which events are logged."
+    - text: "Create a second trail that logs management events."
+      why: "`GetObject` is not a management event, so another trail for management events records nothing new."
+    - text: "Enable data events for the contracts bucket on the trail."
+      correct: true
+      why: "Object-level calls such as `GetObject` are data events. A trail does not log them until they are enabled."
+  explain: |
+    A trail logs management events by default. Object-level S3 calls, Lambda invocations and DynamoDB item-level calls are data events: off by default, and charged when enabled.
+  docs:
+    - label: "Logging data events"
+      url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html

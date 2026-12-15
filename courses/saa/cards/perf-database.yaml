@@ -44,3 +44,9 @@
   front: When do you choose DynamoDB on-demand capacity instead of provisioned?
   back: |
     For **new, spiky or unpredictable** traffic, when you do not want to plan capacity. Provisioned capacity with auto scaling costs less for steady, predictable traffic.
+
+- id: perf-database-c10
+  competency: perf-database
+  front: "How many capacity units does DynamoDB use for a strongly consistent read of a 9 KB item, and for a write of a 2.5 KB item?"
+  back: |
+    **3 RCUs** (4 KB per unit, rounded up) and **3 WCUs** (1 KB per unit, rounded up). An eventually consistent read costs half.

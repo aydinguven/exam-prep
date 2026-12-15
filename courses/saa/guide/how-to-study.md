@@ -32,6 +32,12 @@ The exam guide expects about a year of experience designing on AWS. If a service
 
 This course also has optional lab tasks: the app sets up a starting point in your own AWS account and checks what you build. Read **AWS lab setup** in the sidebar before you start one, because AWS bills your account for what the tasks build.
 
+## The framework behind the questions
+
+The exam guide says the exam checks whether you can design solutions based on the **AWS Well-Architected Framework**. The framework has six pillars: operational excellence, security, reliability, performance efficiency, cost optimization and sustainability. The four exam domains follow four of them: secure (security), resilient (reliability), high-performing (performance efficiency) and cost-optimized (cost optimization). When two options both work, the better one fits the pillar that the question names. "MOST cost-effective" is cost optimization, and "LEAST operational overhead" is operational excellence.
+
+The **AWS Well-Architected Tool** in the console reviews a workload against the framework, at no charge. You answer questions for each pillar and get a list of risks and improvements. Lenses add questions for one kind of workload. If a scenario asks how to review an existing workload against AWS best practices, this tool is the answer. AWS Trusted Advisor is different: it runs automatic checks on the resources in an account.
+
 ## What the course covers and what it does not
 
-The competencies follow the exam guide's four domains and 14 task statements, split into 20 topics. The guide also lists the services in scope: the [exam guide](https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html) is short and worth reading once at the start and once before the exam. Services change and get renamed. When a lesson and the current AWS documentation disagree, the documentation is right.
+The competencies follow the exam guide's four domains and 14 task statements, split into 20 topics. The guide also lists the services in scope, and the lessons name each of them with what it is for. The [exam guide](https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html) is short and worth reading once at the start and once before the exam. Services change and get renamed. When a lesson and the current AWS documentation disagree, the documentation is right.

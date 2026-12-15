@@ -49,3 +49,9 @@
   front: An auditor asks for the AWS SOC 2 report. Where do you get it?
   back: |
     **AWS Artifact**: on-demand access to AWS compliance reports and to agreements such as the BAA.
+
+- id: sec-data-c10
+  competency: sec-data
+  front: "A static website in S3 must use HTTPS, and the bucket must stay private. Why is the S3 website endpoint the wrong choice?"
+  back: |
+    The website endpoint is **HTTP only** and needs publicly readable objects. Use **CloudFront with origin access control** on the bucket's regular endpoint.

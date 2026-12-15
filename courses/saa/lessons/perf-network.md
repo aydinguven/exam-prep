@@ -4,7 +4,7 @@ title: High-performing and scalable networks
 domain: performing
 competency: perf-network
 order: 4
-minutes: 14
+minutes: 17
 ---
 
 ## The idea
@@ -62,6 +62,8 @@ A **Direct Connect gateway** is a global object: through it one connection reach
 
 One Direct Connect connection is a single point of failure. The strongest design is a second connection at a second location. The cheapest is a Site-to-Site VPN as backup, with lower bandwidth during failover.
 
+**More bandwidth.** On a transit gateway, equal-cost multi-path (ECMP) routing spreads traffic over several VPN tunnels and adds their bandwidth together. It needs dynamic (BGP) routing. For Direct Connect, a link aggregation group (LAG) joins several dedicated connections of the same speed at one location into one logical connection.
+
 ## Connecting VPCs: peering, Transit Gateway, PrivateLink
 
 | | VPC peering | AWS Transit Gateway | AWS PrivateLink |
@@ -72,6 +74,19 @@ One Direct Connect connection is a single point of failure. The strongest design
 | Overlapping CIDR blocks | Not allowed | Cannot be routed | Fine |
 | On-premises attachment | None, and a peer's VPN or Direct Connect cannot be used through the peering | VPN and Direct Connect gateway attach to the hub | None |
 | Choose it for | A few VPCs, also across accounts and Regions | Many VPCs and hybrid networks. Regional, with inter-Region peering between transit gateways | Exposing one application to other VPCs or customers without opening the network |
+
+## Private and hybrid DNS
+
+Amazon Route 53 keeps DNS records in hosted zones. A **public hosted zone** answers queries from the internet. A **private hosted zone** answers only inside the VPCs you associate with it, which can be VPCs in other accounts, so a name such as `db.corp.internal` resolves to a private address. The VPC needs `enableDnsSupport` and `enableDnsHostnames` set to true. One domain name can have a public and a private zone with different answers (split-view DNS).
+
+Every VPC has a built-in DNS resolver, Route 53 Resolver (current documentation says Route 53 VPC Resolver). In a hybrid network, names must resolve in both directions:
+
+| Direction | Resolver endpoint | Example |
+|---|---|---|
+| On premises asks for names in AWS | **Inbound endpoint**: on-premises DNS servers forward queries to it | A server in the data centre resolves a record in a private hosted zone |
+| AWS asks for names on premises | **Outbound endpoint**, with forwarding rules for chosen domains | An EC2 instance resolves `corp.example.com` through the company's DNS servers |
+
+Both directions travel over the VPN or Direct Connect link. Forwarding rules can be shared with other accounts through AWS RAM.
 
 ## Addresses and load balancers
 
@@ -96,6 +111,7 @@ Fixed IP addresses with layer 7 routing: an NLB with the ALB as its target, or G
 - **Peering or Transit Gateway when address ranges overlap.** Use PrivateLink.
 - **NAT gateway for outbound-only IPv6.** Use an egress-only internet gateway.
 - **ALB when the client needs a fixed IP address.** An ALB has none.
+- **An inbound endpoint so that EC2 instances can resolve on-premises names.** Read the direction from the VPC's side. Queries that leave the VPC use the outbound endpoint.
 
 ## How the exam asks it
 
@@ -110,6 +126,9 @@ Fixed IP addresses with layer 7 routing: an NLB with the ALB as its target, or G
 | "expose a single service", "overlapping CIDR", "SaaS provider" | PrivateLink |
 | "IPv6 instances must reach the internet but not be reachable" | Egress-only internet gateway |
 | "millions of connections", "TCP or UDP", "static IP per AZ" | Network Load Balancer |
+| "on-premises servers must resolve private hosted zone names" | Route 53 Resolver inbound endpoint |
+| "instances must resolve on-premises domain names" | Route 53 Resolver outbound endpoint with a forwarding rule |
+| "more VPN bandwidth than one tunnel gives" | Several tunnels with ECMP on a transit gateway |
 
 ## Read more
 

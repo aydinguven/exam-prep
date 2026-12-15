@@ -47,8 +47,8 @@
       "competencies": [
         { "id": "res-decouple", "title": "Loose coupling: queues, topics, events, workflows and APIs" },
         { "id": "res-scaling", "title": "Load balancing and Auto Scaling" },
-        { "id": "res-serverless", "title": "Serverless and containers: Lambda, Fargate, ECS and EKS" },
-        { "id": "res-ha", "title": "High availability across Availability Zones and Regions; Route 53" },
+        { "id": "res-serverless", "title": "Serverless and containers: Lambda, Fargate, ECS and EKS; managed AI services" },
+        { "id": "res-ha", "title": "High availability across Availability Zones and Regions; Route 53; monitoring" },
         { "id": "res-dr", "title": "Disaster recovery: RPO, RTO, backups and the four strategies" }
       ]
     },
@@ -61,7 +61,7 @@
         { "id": "perf-storage", "title": "Storage: S3, EBS, EFS, FSx and hybrid storage" },
         { "id": "perf-compute", "title": "Compute: EC2 instance types, placement, scaling metrics and Lambda sizing" },
         { "id": "perf-database", "title": "Databases: RDS, Aurora, DynamoDB, caching and read replicas" },
-        { "id": "perf-network", "title": "Networks: CloudFront, Global Accelerator, hybrid links and VPC connectivity" },
+        { "id": "perf-network", "title": "Networks: CloudFront, Global Accelerator, hybrid links, VPC connectivity and private DNS" },
         { "id": "perf-data", "title": "Data ingestion and analytics: Kinesis, Glue, Athena, EMR and data transfer" }
       ]
     },

@@ -230,3 +230,26 @@
   docs:
     - label: DynamoDB global tables
       url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html
+
+- id: res-dr-q11
+  competency: res-dr
+  difficulty: 2
+  stem: |
+    A company plans to move 400 on-premises servers to AWS. Nobody has a current list of the servers, their CPU and memory use, or which servers talk to each other. The architect needs this information to group the servers into migration waves.
+
+    Which AWS service provides this information?
+  options:
+    - text: "AWS Application Migration Service"
+      why: "It replicates servers to AWS and launches them there. It moves servers; it does not map an unknown environment first."
+    - text: "AWS Elastic Disaster Recovery"
+      why: "It replicates servers so that they can be recovered after a disaster. It does not produce an inventory or connection data."
+    - text: "AWS Application Discovery Service"
+      correct: true
+      why: "It collects the inventory, utilisation and network connections of on-premises servers, which is the input for planning a migration."
+    - text: "AWS DataSync"
+      why: "DataSync copies files and objects to AWS storage. It collects nothing about servers and their connections."
+  explain: |
+    Discover first, then move. AWS Application Discovery Service gathers inventory, utilisation and connections, and AWS Application Migration Service moves the servers.
+  docs:
+    - label: "What is AWS Application Discovery Service?"
+      url: https://docs.aws.amazon.com/application-discovery/latest/userguide/what-is-appdiscovery.html

@@ -62,6 +62,8 @@ A policy statement the exam expects you to read:
 
 This denies termination to any caller who did not sign in with MFA. Other condition keys that appear in scenarios: `aws:SourceIp`, `aws:SecureTransport` (require HTTPS), `aws:PrincipalOrgID` (caller belongs to your organization), `aws:RequestedRegion`.
 
+**Attribute-based access control (ABAC)** grants access by comparing tags instead of naming resources. One policy allows an action when the tag on the resource equals the tag on the caller, for example `aws:ResourceTag/project` and `aws:PrincipalTag/project`. A new project then needs new tags, not a new policy. With role-based access control, each job function has its own policy that lists resources, and every new resource means a policy change.
+
 ## How a request is evaluated
 
 1. Everything starts as denied (**implicit deny**).
@@ -108,6 +110,7 @@ The **shared responsibility model** decides who must do what. AWS is responsible
 | "application on EC2 needs access to", "no long-term credentials" | IAM role through an instance profile |
 | "developers must create roles but must not exceed" | Permissions boundary |
 | "must sign in with MFA before deleting" | Condition `aws:MultiFactorAuthPresent` |
+| "one policy for all current and future projects", "access based on tags" | ABAC: compare `aws:PrincipalTag` with `aws:ResourceTag` |
 | "find resources shared outside the account", "unintended public or cross-account access" | IAM Access Analyzer external access findings |
 | "remove permissions that are not used" | Access Analyzer unused access, last accessed information, policy generation |
 | "which users have no MFA or old access keys" | IAM credential report |

@@ -244,3 +244,49 @@
   docs:
     - label: Logging IP traffic using VPC Flow Logs
       url: https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html
+
+- id: sec-vpc-q11
+  competency: sec-vpc
+  difficulty: 2
+  stem: |
+    A company has 300 employees who work from home. From their laptops, they need access to internal applications in private subnets of a VPC. The connection must be encrypted, and the employees must sign in with their corporate identities through the company's SAML identity provider.
+
+    Which solution meets these requirements?
+  options:
+    - text: "An AWS Site-to-Site VPN connection between the VPC and the home router of each employee."
+      why: "Site-to-Site VPN joins a whole network through a customer gateway device. It is not built for hundreds of single laptops and has no user sign-in."
+    - text: "An AWS Client VPN endpoint for the VPC that uses SAML-based federated authentication."
+      correct: true
+      why: "Client VPN connects single devices to the VPC through a VPN client and supports single sign-on with a SAML identity provider."
+    - text: "An AWS Direct Connect connection with a private virtual interface to the VPC."
+      why: "Direct Connect is a dedicated line from a fixed location. It cannot reach employees at home and is not encrypted by default."
+    - text: "A bastion host in a public subnet that holds an SSH key pair for each employee."
+      why: "A bastion host gives administrators shell access with key pairs. It does not give staff access to applications with a corporate sign-in."
+  explain: |
+    Whole networks connect with AWS Site-to-Site VPN. Single users on laptops connect with AWS Client VPN and sign in with Active Directory, SAML or certificates.
+  docs:
+    - label: "Client authentication in AWS Client VPN"
+      url: https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/client-authentication.html
+
+- id: sec-vpc-q12
+  competency: sec-vpc
+  difficulty: 2
+  stem: |
+    A company runs 500 Amazon EC2 instances in private subnets. The instances run the SSM Agent and have an instance profile for AWS Systems Manager. A critical operating system patch must be installed on all of them tonight. The security policy forbids open SSH ports and bastion hosts.
+
+    Which solution meets these requirements with the LEAST operational overhead?
+  options:
+    - text: "Start a Session Manager session on each instance and install the patch by hand."
+      why: "It respects the policy, but 500 interactive sessions in one night is manual work."
+    - text: "Build a new AMI that contains the patch and ask each team to replace its instances."
+      why: "Instances stay unpatched until every team has acted. The patch is required tonight."
+    - text: "Use Systems Manager Patch Manager to install the patch on all the instances."
+      correct: true
+      why: "Patch Manager patches managed instances at scale through the SSM Agent, with no inbound ports."
+    - text: "Allow SSH from the administrators' network for one night and run a script over SSH."
+      why: "This opens SSH, which the security policy forbids."
+  explain: |
+    Systems Manager works through the agent, not through open ports: Session Manager for one interactive session, Run Command for a script on many instances, Patch Manager for patching at scale.
+  docs:
+    - label: "What is AWS Systems Manager?"
+      url: https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html

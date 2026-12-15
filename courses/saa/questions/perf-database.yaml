@@ -252,3 +252,26 @@
   docs:
     - label: Using Amazon Aurora Global Database
       url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html
+
+- id: perf-database-q11
+  competency: perf-database
+  difficulty: 2
+  stem: |
+    An Amazon DynamoDB table in provisioned mode stores items of 6 KB. An application must perform 100 strongly consistent reads of single items every second.
+
+    How many read capacity units (RCUs) does the table need for this workload?
+  options:
+    - text: "100 RCUs"
+      why: "One RCU per read is enough only for items up to 4 KB, or for eventually consistent reads of these items."
+    - text: "150 RCUs"
+      why: "Item size is rounded up to the next 4 KB for each read. A 6 KB item counts as 8 KB, not as 1.5 units."
+    - text: "600 RCUs"
+      why: "This counts 1 KB per unit, which is the rule for writes. A read unit covers up to 4 KB."
+    - text: "200 RCUs"
+      correct: true
+      why: "A 6 KB item is rounded up to 8 KB, which is 2 RCUs for one strongly consistent read, and 100 reads per second need 200."
+  explain: |
+    One RCU is one strongly consistent read per second of an item up to 4 KB, and item size is rounded up to the next 4 KB. Here 6 KB counts as 8 KB: 2 RCUs per read, 200 RCUs for 100 reads per second. Eventually consistent reads would need half. For writes, one WCU covers 1 KB.
+  docs:
+    - label: "DynamoDB read and write operations"
+      url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html

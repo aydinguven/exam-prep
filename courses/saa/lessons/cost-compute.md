@@ -4,7 +4,7 @@ title: Compute cost and cost tools
 domain: cost
 competency: cost-compute
 order: 2
-minutes: 14
+minutes: 15
 ---
 
 ## The idea
@@ -65,7 +65,7 @@ An Auto Scaling group with a **mixed instances policy** combines options in one 
 | Option | What it does |
 |---|---|
 | AWS Compute Optimizer | Analyses utilisation metrics and recommends instance types and sizes for EC2, Auto Scaling groups, EBS volumes, Lambda functions and Fargate services |
-| AWS Trusted Advisor | Cost checks across the account: low-utilisation instances, idle load balancers, unassociated Elastic IP addresses, underutilised EBS volumes |
+| AWS Trusted Advisor | Automatic checks of the account in six categories: cost optimization, performance, security, fault tolerance, service limits and operational excellence. Cost checks include low-utilisation instances, idle load balancers, unassociated Elastic IP addresses and underutilised EBS volumes. The service limits checks flag usage above 80 percent of a quota. The full set of checks needs a higher AWS Support plan (Business Support+ or above; older material says Business or Enterprise) |
 | AWS Graviton | Arm-based instances with better price performance; the software must run on arm64 |
 | Scheduling | Stop development and test instances at night and at weekends, or scale an Auto Scaling group to zero on a schedule. A stopped instance pays only for its EBS volumes |
 | Hibernation | Saves RAM to the encrypted EBS root volume. No instance charge while stopped, and processes resume without a long warm-up |
@@ -88,6 +88,7 @@ For load balancers, pick by layer, then use as few as possible. An Application L
 | AWS Budgets | Tell me, or act, when actual or forecasted cost or usage crosses a threshold I set |
 | AWS Cost Anomaly Detection | Tell me about unusual spend that I did not define a threshold for (machine learning) |
 | AWS Cost and Usage Report | The most detailed line items, delivered to Amazon S3 for analysis with Amazon Athena |
+| AWS License Manager | Am I within my software licences? Tracks licences by vCPU, core, socket or machine across accounts and on-premises servers, with hard or soft limits. Often used together with Dedicated Hosts |
 | Cost allocation tags | Split cost by project or team. Tags must be activated in the Billing console before they show up |
 | Consolidated billing (AWS Organizations) | One bill for all accounts, combined usage for volume discounts, shared Reserved Instance and Savings Plans discounts |
 
@@ -110,6 +111,7 @@ For load balancers, pick by layer, then use as few as possible. An Application L
 | "may change instance family or move to containers" | Compute Savings Plan |
 | "can be interrupted", "fault tolerant", "batch" | Spot Instances |
 | "existing per-core licences" | Dedicated Hosts |
+| "track licence use across accounts and enforce the licence count" | AWS License Manager |
 | "must be able to launch in this Availability Zone during the event" | On-Demand Capacity Reservation |
 | "used only during business hours" | Schedule stop and start |
 | "over-provisioned", "recommend instance types" | Compute Optimizer |

@@ -260,3 +260,26 @@
   docs:
     - label: Cross-account access using IAM roles
       url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_aws-accounts.html
+
+- id: sec-accounts-q11
+  competency: sec-accounts
+  difficulty: 2
+  stem: |
+    A company has 50 AWS accounts in AWS Organizations. Development teams often need a new database and build it in different, sometimes insecure, ways. The platform team wants the developers to create only one approved, preconfigured database setup. The developers must be able to do this themselves, without broad permissions on the database service.
+
+    Which solution meets these requirements?
+  options:
+    - text: "Publish the approved setup as a product in an AWS Service Catalog portfolio that is shared with the accounts and has a launch constraint role."
+      correct: true
+      why: "Developers launch the approved product themselves, and the launch role creates the resources, so their own permissions stay minimal."
+    - text: "Attach a service control policy to the developers' accounts that denies all actions of the database service."
+      why: "An SCP only restricts. The developers could not get a database at all, and nothing offers them the approved setup."
+    - text: "Store the approved AWS CloudFormation template in Amazon S3 and allow the developers to create every resource that it contains."
+      why: "The developers then hold broad permissions and can also deploy a changed template or build a database another way."
+    - text: "Use Account Factory in AWS Control Tower to create a new, compliant account for each database that a team needs."
+      why: "Account Factory provisions accounts with a baseline. It does not offer a database product inside the existing accounts."
+  explain: |
+    Self-service launch of approved, standardized resources, with minimal permissions for the users, is AWS Service Catalog.
+  docs:
+    - label: "What is AWS Service Catalog?"
+      url: https://docs.aws.amazon.com/servicecatalog/latest/adminguide/introduction.html

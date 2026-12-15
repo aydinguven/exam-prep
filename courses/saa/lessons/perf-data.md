@@ -4,7 +4,7 @@ title: "Data ingestion and analytics: Kinesis, Glue, Athena, EMR and data transf
 domain: performing
 competency: perf-data
 order: 5
-minutes: 14
+minutes: 16
 ---
 
 ## The idea
@@ -26,6 +26,7 @@ A scenario names the stage and adds a constraint: how fresh the data must be, ho
 | Amazon Data Firehose (formerly Kinesis Data Firehose) | Fully managed delivery to a destination | Load streaming data into S3, Amazon Redshift, Amazon OpenSearch Service, Splunk, Apache Iceberg tables or an HTTP endpoint with no code | Real time or replayable: it buffers by size or time, so delivery is near real time |
 | Amazon Managed Service for Apache Flink (formerly Kinesis Data Analytics) | Managed Apache Flink applications in Java, Scala, Python or SQL | Computations on the stream itself: time windows, aggregations | A store or a delivery tool |
 | Amazon Managed Streaming for Apache Kafka (Amazon MSK) | Managed Apache Kafka | The company already uses Kafka and wants no application changes | The least-effort choice when nothing depends on Kafka |
+| Amazon Kinesis Video Streams | Ingestion of live video from cameras and other devices | Video must be stored, played back or analysed, for example with Amazon Rekognition | For other kinds of streaming data |
 
 Kinesis Data Streams details:
 
@@ -44,6 +45,8 @@ Firehose can convert JSON records to Apache Parquet or ORC before writing to S3 
 - **ETL jobs** run on a serverless Apache Spark engine. The classic exam task is converting CSV or JSON to Parquet and partitioning it. Job bookmarks let a scheduled job process only new data.
 
 **Amazon EMR** runs Apache Spark, Hadoop, Hive and similar frameworks on clusters that you size (also on Amazon EKS or as EMR Serverless). Choose it to migrate existing Hadoop or Spark jobs or to control the framework and cluster. For a plain transform with "least operational overhead", Glue is the better choice.
+
+AWS Data Pipeline is the older service for scheduled data movement and transformation. It is in maintenance mode and closed to new customers. AWS Glue and AWS Step Functions do that work now, but the name is still on the exam guide.
 
 Why Parquet: it is columnar and compressed. A query reads only the columns it needs, so it scans less data and runs faster.
 
@@ -76,6 +79,8 @@ A data lake keeps raw and processed data in S3, described by the Glue Data Catal
 | AWS Storage Gateway | Ongoing hybrid access from on-premises applications through NFS, SMB, iSCSI or virtual tape. Not a migration tool. |
 | AWS Direct Connect | A dedicated private link with consistent throughput for recurring transfers. Provisioning takes time, so it does not solve an urgent one-time copy. |
 | AWS Snow Family | Offline transfer on a shipped device when the network is too slow or absent. |
+| Amazon AppFlow | Data from SaaS applications such as Salesforce into S3 or Redshift, on a schedule or on an event, with no code. |
+| AWS Data Exchange | Subscribing to data sets that other companies publish, delivered into your account. |
 
 Snow Family today: Snowcone and Snowmobile are retired. Snowball Edge remains (Storage Optimized with 210 TB, and Compute Optimized), but new customers can no longer order it. AWS points them to DataSync for online transfer and to AWS Data Transfer Terminal for physical transfer. The exam guide still lists the Snow Family.
 
@@ -105,6 +110,8 @@ Batch or streaming: files that arrive nightly are a batch job (Glue on a schedul
 | "partners upload files over SFTP" | AWS Transfer Family |
 | "migrate an NFS share, verify integrity, over the network" | AWS DataSync |
 | "petabytes, limited bandwidth, weeks not months" | Snow Family device |
+| "ingest video from thousands of cameras" | Amazon Kinesis Video Streams |
+| "subscribe to third-party data sets" | AWS Data Exchange |
 
 ## Read more
 

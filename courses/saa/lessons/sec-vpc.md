@@ -4,7 +4,7 @@ title: VPC security design
 domain: secure
 competency: sec-vpc
 order: 3
-minutes: 14
+minutes: 16
 ---
 
 ## The idea
@@ -58,6 +58,15 @@ Decisions that follow from the table:
 
 "No inbound ports", "no SSH keys" and "audited access" all point to AWS Systems Manager Session Manager.
 
+Systems Manager does more than sessions. Run Command and Patch Manager need the same three things on the instance (SSM Agent, instance profile, a path to the endpoints). Systems Manager also manages on-premises servers and virtual machines.
+
+| Tool | What it does |
+|---|---|
+| Run Command | Runs a command or script on many instances at once, with nobody logging in |
+| Patch Manager | Scans and patches operating systems at scale |
+| Automation | Runs runbooks of administrative steps, for example to fix a resource that an AWS Config rule reports |
+| Parameter Store | Stores configuration values and secrets (next lesson) |
+
 ## Reaching AWS services privately
 
 By default, an instance reaches Amazon S3 or Amazon DynamoDB through their public endpoints, which requires a NAT gateway or a public IP address. VPC endpoints remove that need.
@@ -93,6 +102,8 @@ Security groups and network ACLs filter on addresses and ports only. "Allow outb
 
 "Private" and "encrypted" are different requirements. Direct Connect alone meets only the first.
 
+Site-to-Site VPN joins a whole network to the VPC through a router. **AWS Client VPN** joins single users: remote employees run an OpenVPN-based client on their laptops and reach the VPC, and through it the on-premises network. Users sign in with Active Directory, SAML single sign-on or certificates.
+
 ## Exam traps
 
 - **"Add a deny rule to the security group."** Security groups have no deny rules. Use a network ACL.
@@ -112,6 +123,8 @@ Security groups and network ACLs filter on addresses and ports only. "Allow outb
 | "no inbound ports, no SSH keys, audited" | Session Manager |
 | "filter outbound traffic by domain name" | AWS Network Firewall |
 | "encrypted, and must not use the internet" | VPN over Direct Connect, or MACsec |
+| "remote employees connect from their laptops" | AWS Client VPN |
+| "run a script on" or "patch" a fleet of instances, no SSH | Systems Manager Run Command, Patch Manager |
 
 ## Read more
 
