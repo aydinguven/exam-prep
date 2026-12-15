@@ -21,7 +21,7 @@ What a cleanup cannot do: it cannot undo charges that a resource already caused 
 
 - **An AWS account you may use for practice.** Best is a separate account for learning only, for example a member account in your own AWS Organizations organization. **Never use an account of your employer or a production account.** The tasks create and delete IAM roles, security groups and other resources. They only touch resources whose names start with `examprep-`. Still, a mistake in a practice account costs nothing important.
 - **Permissions to create what the tasks build**, including IAM roles. An administrator in a practice account has them. Do not use the root user: sign in as an IAM Identity Center user or an IAM user.
-- **AWS CLI version 2** on this PC, with a profile that signs in to that account. The app runs the `aws` command with the profile you choose. It never sees or stores your keys.
+- **AWS CLI version 2** on this PC, version 2.32.0 or newer. You sign in from step 2 at the top of this page: press **Sign in to AWS**, and your browser opens the AWS sign-in page. The sign-in lasts up to 12 hours, and the same button renews it. A profile you already have in the AWS CLI works too. The app runs the `aws` command with the profile you choose. It never sees or stores your password or your keys.
 - **The app running with its lab server**: `npm start` from the source, `npm run serve` after a build, or the Windows package (see the README). A copy of the app served as plain web pages cannot run lab tasks.
 
 ## How a task runs
@@ -35,4 +35,4 @@ Before every action the app asks AWS who the profile is, and **refuses to run if
 
 ## Set it up
 
-Work through the three steps at the top of this page: accept the costs, choose the CLI profile and confirm the account, and create the budget alert. Then open **Tasks**.
+Work through the three steps at the top of this page: accept the costs, sign in to AWS and confirm the account, and create the budget alert. Then open **Tasks**.

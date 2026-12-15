@@ -7,16 +7,20 @@ import { LabLog, type LabLogStatus } from '../components/LabRunner';
 import { useLabBridge } from '../lib/labClient';
 import { update, useProgress } from '../lib/store';
 import {
+  DEFAULT_LOGIN_PROFILE,
   PROFILE_RE,
   REGION_RE,
   awsReady,
   clearAllLive,
   fetchAwsIdentity,
   labRegions,
+  loginNeedsReplace,
   parseScan,
   runAwsBudget,
   runAwsCleanup,
+  runAwsLogin,
   runAwsScan,
+  signInUrl,
   sinceText,
   stripScanLine,
   type AwsIdentity,
@@ -25,7 +29,7 @@ import {
 
 const COMMON_REGIONS = ['us-east-1', 'us-east-2', 'us-west-2', 'eu-west-1', 'eu-central-1', 'eu-north-1', 'ap-southeast-1', 'ap-northeast-1'];
 
-type Job = 'identity' | 'budget' | 'scan' | 'cleanup';
+type Job = 'identity' | 'login' | 'budget' | 'scan' | 'cleanup';
 
 export function AwsLabSetup() {
   const p = useProgress();
@@ -77,6 +81,10 @@ export function AwsLabSetup() {
       if ((err as Error)?.name !== 'AbortError') {
         setOutput((o) => `${o}\n${(err as Error)?.message ?? err}`);
         setStatus('error');
+      } else {
+        // Stop was pressed: the server ends the command when the request closes.
+        setOutput((o) => `${o}\nStopped.\n`);
+        setStatus('idle');
       }
       return null;
     } finally {
@@ -85,12 +93,21 @@ export function AwsLabSetup() {
     }
   };
 
-  const checkIdentity = async () => {
+  const checkIdentity = async (profile = aws.profile.trim()) => {
     setJob('identity');
     setIdent(null);
-    const res = await fetchAwsIdentity(aws.profile.trim(), aws.region.trim());
+    const res = await fetchAwsIdentity(profile, aws.region.trim());
     setIdent(res);
     setJob(null);
+  };
+
+  // The sign-in is stored under a profile name, so an empty field gets one.
+  const signIn = async (replace = false) => {
+    const profile = aws.profile.trim() || DEFAULT_LOGIN_PROFILE;
+    if (profile !== aws.profile) setAws({ profile });
+    setIdent(null);
+    const res = await stream('login', (onChunk, signal) => runAwsLogin(profile, aws.region.trim(), replace, onChunk, signal));
+    if (res?.ok) await checkIdentity(profile);
   };
 
   const confirmAccount = () => {
@@ -119,7 +136,7 @@ export function AwsLabSetup() {
       <LabLog
         output={stripScanLine(output)}
         status={status}
-        open={status !== 'ok' || owner !== 'budget'}
+        open={status !== 'ok' || (owner !== 'budget' && owner !== 'login')}
         onClear={() => {
           setOutput('');
           setStatus('idle');
@@ -157,7 +174,8 @@ export function AwsLabSetup() {
               (step 3) tells you when costs pass a limit; it does not stop them.
             </li>
             <li>
-              The app stores no AWS keys. It runs your AWS CLI with the profile you name, on this PC only.
+              The app stores no AWS keys and never sees your password. You sign in on the AWS page in your browser, and the app
+              runs your AWS CLI with the profile you name, on this PC only.
             </li>
           </ul>
           {aws.costsAccepted ? (
@@ -184,18 +202,28 @@ export function AwsLabSetup() {
       body: (
         <>
           <p>
-            The app runs the <strong>AWS CLI version 2</strong> on this PC. Install it and sign in once in a terminal:
+            The app runs the <strong>AWS CLI version 2</strong> on this PC. Install it once, then sign in here:
           </p>
           <ul className="small">
             <li>
               Windows: <code>winget install Amazon.AWSCLI</code>. macOS: the installer from the AWS CLI user guide, or{' '}
-              <code>brew install awscli</code>. Linux: the zip from the AWS CLI user guide.
+              <code>brew install awscli</code>. Linux: the zip from the AWS CLI user guide. Signing in from the app needs version
+              2.32.0 or newer.
             </li>
             <li>
-              Sign-in, best with IAM Identity Center: <code>aws configure sso</code>, later <code>aws sso login --profile NAME</code>.
-              With access keys of an IAM user: <code>aws configure --profile NAME</code>.
+              Choose a Region and press <strong>Sign in to AWS</strong>. Your browser opens the AWS sign-in page, and you sign in
+              there as you do for the AWS console. The sign-in is stored under the profile name in the field (
+              <code>{DEFAULT_LOGIN_PROFILE}</code> if you leave it empty) and lasts up to 12 hours. When it has expired, press the button
+              again.
             </li>
-            <li>The identity needs to create and delete resources: an administrator of the lab account is simplest.</li>
+            <li>
+              A profile you already have works too. One that uses IAM Identity Center is signed in through its access portal, and
+              one with access keys needs no sign-in.
+            </li>
+            <li>
+              The identity needs to create and delete resources: an administrator of the lab account is simplest. A user who is
+              not an administrator also needs the AWS managed policy <code>SignInLocalDevelopmentAccess</code> to sign in this way.
+            </li>
           </ul>
           <div className="wizard-fields">
             <label>
@@ -233,11 +261,39 @@ export function AwsLabSetup() {
           {!profileOk && <p className="field-error">A profile name has letters, digits and _ . + = , @ - only.</p>}
           {!regionOk && <p className="field-error">A Region looks like us-east-1 or eu-central-1.</p>}
           <div className="actions">
-            <button type="button" className="primary" disabled={job !== null || !profileOk || !regionOk} onClick={checkIdentity}>
+            <button type="button" className="primary" disabled={job !== null || !profileOk || !regionOk} onClick={() => signIn()}>
+              {job === 'login' ? 'Waiting for the sign-in in your browser...' : 'Sign in to AWS'}
+            </button>
+            {job === 'login' && (
+              <button type="button" onClick={() => abortRef.current?.abort()}>
+                Stop
+              </button>
+            )}
+            <button type="button" disabled={job !== null || !profileOk || !regionOk} onClick={() => checkIdentity()}>
               {job === 'identity' ? 'Asking AWS...' : 'Check who this profile is'}
             </button>
-            <span className="muted small">Runs aws sts get-caller-identity. Changes nothing.</span>
+            <span className="muted small">The check runs aws sts get-caller-identity. It changes nothing.</span>
           </div>
+          {logOwner === 'login' && job === 'login' && signInUrl(output) && (
+            <p className="small">
+              No sign-in page in your browser?{' '}
+              <a href={signInUrl(output)!} target="_blank" rel="noreferrer">
+                Open the AWS sign-in page
+              </a>
+              .
+            </p>
+          )}
+          {logOwner === 'login' && job === null && loginNeedsReplace(output) && (
+            <div className="actions">
+              <button type="button" disabled={!profileOk || !regionOk} onClick={() => signIn(true)}>
+                Replace the sign-in
+              </button>
+              <span className="muted small">
+                Signs in again and stores the new sign-in under profile {aws.profile.trim()}. Changes nothing in AWS.
+              </span>
+            </div>
+          )}
+          {log('login')}
           {ident && !ident.ok && <pre className="wizard-note wizard-pre">{ident.error}</pre>}
           {ident?.ok && (
             <div className="wizard-note">

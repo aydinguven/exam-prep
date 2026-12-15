@@ -10,6 +10,7 @@ import { loadAwsCourses } from '../scripts/courses.mjs';
 import { checkTitlesOf, createLab, listAwsTaskIds, loadAwsTask, runAwsTaskAction, validateAwsSettings, validateRegions } from '../scripts/aws-lab.mjs';
 import { policyDecision, wildcard, zipBuffer } from '../scripts/aws-lab-helpers.mjs';
 import { SWEEPERS, scanAws, scanLine, SCAN_TAG, validEmail } from '../scripts/aws-lab-cleanup.mjs';
+import { cliVersion, runAwsLogin } from '../scripts/aws-login.mjs';
 
 const ACCOUNT = '123456789012';
 const settings = { profile: 'study', region: 'eu-west-1', account: ACCOUNT };
@@ -238,5 +239,113 @@ describe('AWS lab cleanup', () => {
     assert.equal(validEmail('me@example.com'), true);
     assert.equal(validEmail('me@example'), false);
     assert.equal(validEmail('a b@example.com'), false);
+  });
+});
+
+describe('AWS sign-in from the app', () => {
+  /** A fake `aws` for the sign-in: answers by the first words of the command, records every call. */
+  function fakeCli({ version = '2.33.8', sso = false, keys = '', session = false, loginCode = 0, loginText = 'Updated profile study.\n', identity = true } = {}) {
+    const calls = [];
+    const answers = [];
+    const exec = async (args, { onChunk, answer } = {}) => {
+      calls.push(args.join(' '));
+      if (args[0] === 'login' && answer) answers.push(answer.text);
+      const key = args.slice(0, 2).join(' ');
+      if (args[0] === '--version') return { code: 0, stdout: `aws-cli/${version} Python/3.13.11 Windows/11 exe/AMD64\n`, stderr: '' };
+      if (key === 'configure get') {
+        if (sso && args[2] === 'sso_session') return { code: 0, stdout: 'my-sso\n', stderr: '' };
+        if (session && args[2] === 'login_session') return { code: 0, stdout: 'arn:aws:iam::1:user/old\n', stderr: '' };
+        return { code: 1, stdout: '', stderr: '' };
+      }
+      if (key === 'configure list')
+        return { code: 0, stdout: keys ? `access_key : ****************ABCD : ${keys} :\n` : 'access_key : <not set> : None : None\n', stderr: '' };
+      if (args[0] === 'login' || key === 'sso login') {
+        onChunk?.('stdout', loginText);
+        return { code: loginCode, stdout: loginText, stderr: loginCode ? 'EOF when reading a line' : '' };
+      }
+      if (key === 'sts get-caller-identity')
+        return identity
+          ? { code: 0, stdout: JSON.stringify({ Account: ACCOUNT, Arn: `arn:aws:iam::${ACCOUNT}:user/me` }), stderr: '' }
+          : { code: 255, stdout: '', stderr: 'Unable to locate credentials.' };
+      return { code: 2, stdout: '', stderr: `unexpected: ${args.join(' ')}` };
+    };
+    return { exec, calls, answers };
+  }
+  const login = (opts, input = { profile: 'study', region: 'eu-west-1' }) => {
+    const cli = fakeCli(opts);
+    let shown = '';
+    return runAwsLogin(input, (_s, t) => (shown += t), { exec: cli.exec }).then((res) => ({ res, calls: cli.calls, answers: cli.answers, shown }));
+  };
+
+  it('reads the version of the CLI', () => {
+    assert.deepEqual(cliVersion('aws-cli/2.33.8 Python/3.13.11 Windows/11 exe/AMD64'), [2, 33, 8]);
+    assert.equal(cliVersion('command not found'), null);
+  });
+
+  it('signs a plain profile in with aws login, into that profile and Region, and shows what the CLI prints', async () => {
+    const { res, calls, shown } = await login();
+    assert.equal(res.ok, true);
+    assert.ok(calls.includes('login --profile study --region eu-west-1'));
+    assert.ok(!calls.some((c) => c.startsWith('sso login')));
+    assert.match(shown, /Updated profile study/);
+    assert.match(shown, new RegExp(`account ${ACCOUNT}`));
+  });
+
+  it('signs an IAM Identity Center profile in with aws sso login and never runs aws login over it', async () => {
+    const { res, calls } = await login({ sso: true, version: '2.20.0' });
+    assert.equal(res.ok, true);
+    assert.ok(calls.includes('sso login --profile study'));
+    assert.ok(!calls.some((c) => c.startsWith('login ')));
+  });
+
+  it('refuses without a profile name, so that [default] is never rewritten', async () => {
+    const { res, calls } = await login({}, { profile: '', region: 'eu-west-1' });
+    assert.equal(res.ok, false);
+    assert.deepEqual(calls, []);
+  });
+
+  it('leaves a profile with credentials of another kind alone', async () => {
+    for (const keys of ['shared-credentials-file', 'assume-role', 'custom-process']) {
+      const { res, calls } = await login({ keys });
+      assert.equal(res.ok, false, keys);
+      assert.match(res.stderr, /credentials of its own/);
+      assert.ok(!calls.some((c) => c.startsWith('login ')), keys);
+    }
+  });
+
+  it('signs in again a profile that aws login made before, whatever its cached keys look like', async () => {
+    const { res, calls } = await login({ session: true, keys: 'login' });
+    assert.equal(res.ok, true);
+    assert.ok(calls.includes('login --profile study --region eu-west-1'));
+  });
+
+  it('says so when the CLI is too old for aws login', async () => {
+    const { res, calls } = await login({ version: '2.31.9' });
+    assert.equal(res.ok, false);
+    assert.match(res.stderr, /2\.32\.0 or newer/);
+    assert.ok(!calls.some((c) => c.startsWith('login ')));
+  });
+
+  it('counts the sign-in only when AWS then says who the profile is', async () => {
+    const { res } = await login({ identity: false });
+    assert.equal(res.ok, false);
+    assert.match(res.stderr, /Sign in to AWS/);
+  });
+
+  it('does not call it signed in when the CLI asked to overwrite another sign-in, even if the old one still works', async () => {
+    const question = 'Profile study is already configured to use session arn:a. Do you want to overwrite it to use arn:b instead? (y/n): ';
+    for (const identity of [false, true]) {
+      const { res, answers, shown } = await login({ session: true, loginCode: 255, loginText: question, identity });
+      assert.equal(res.ok, false, `identity ${identity}`);
+      assert.match(res.stderr, /Press "Replace the sign-in"/);
+      assert.doesNotMatch(shown, /Signed in:/);
+      assert.deepEqual(answers, [], 'the question is never answered unasked');
+    }
+  });
+
+  it('answers the overwrite question with yes only when the user chose to replace the sign-in', async () => {
+    const { res, answers } = await login({ session: true }, { profile: 'study', region: 'eu-west-1', replace: true });
+    assert.equal(res.ok, true);
+    assert.deepEqual(answers, ['y\n']);
   });
 });

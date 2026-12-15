@@ -38,6 +38,43 @@ export async function fetchAwsIdentity(profile: string, region: string): Promise
   }
 }
 
+/** The profile name the sign-in uses when the user typed none. */
+export const DEFAULT_LOGIN_PROFILE = 'examprep';
+
+/**
+ * Signs the profile in: the dev server starts the AWS CLI's sign-in, which opens the AWS sign-in
+ * page in the browser of this PC. replace: the profile is signed in as somebody else, and the
+ * user chose to replace that sign-in.
+ */
+export function runAwsLogin(
+  profile: string,
+  region: string,
+  replace: boolean,
+  onChunk: (t: string) => void,
+  signal?: AbortSignal,
+): Promise<LabRunResult> {
+  return streamPost(labUrl('/__lab/aws/login'), { aws: { profile, region }, replace }, onChunk, signal);
+}
+
+/**
+ * The sign-in page the AWS CLI printed, for a link in case the browser did not open by itself.
+ * Only an https address at AWS counts, so that nothing else in the output becomes a link.
+ */
+export function signInUrl(output: string): string | null {
+  for (const m of output.matchAll(/https:\/\/[^\s"'<>]+/g)) {
+    try {
+      const host = new URL(m[0]).hostname;
+      if (/(^|\.)(aws\.amazon\.com|amazonaws\.com|awsapps\.com|signin\.aws)$/.test(host)) return m[0];
+    } catch {
+      // Not an address after all.
+    }
+  }
+  return null;
+}
+
+/** The AWS CLI refused to replace the sign-in of a profile that is signed in as somebody else. */
+export const loginNeedsReplace = (output: string) => /Press "Replace the sign-in"/.test(output);
+
 /** The Regions the complete cleanup looks in: the lab Region and every one used before. */
 export const labRegions = (s: AwsLabSettings) => [...new Set([s.region, ...s.regions])].filter((r) => REGION_RE.test(r));
 

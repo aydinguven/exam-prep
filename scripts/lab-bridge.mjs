@@ -12,6 +12,7 @@ import {
   whoAmI,
 } from './aws-lab.mjs';
 import { cleanupAws, formatScan, putBudget, scanAws, scanLine, validEmail } from './aws-lab-cleanup.mjs';
+import { runAwsLogin } from './aws-login.mjs';
 import {
   closeAllTerminals,
   openTerminal,
@@ -344,12 +345,14 @@ export function awsRoutes(server, root, json) {
     }
     return { course, body, settings: checked.settings };
   };
+  // What the user does before an account is confirmed: sign in, and ask who the profile is.
+  const BEFORE_ACCOUNT = new Set(['/__lab/aws/identity', '/__lab/aws/login']);
   const route = (path, handler) =>
     server.middlewares.use(path, async (req, res, next) => {
       if (req.method !== 'POST') return next();
       let parsed;
       try {
-        parsed = await parse(req, { requireAccount: path !== '/__lab/aws/identity' });
+        parsed = await parse(req, { requireAccount: !BEFORE_ACCOUNT.has(path) });
       } catch (err) {
         return json(res, 400, { ok: false, error: err.message, fields: err.fields });
       }
@@ -369,6 +372,13 @@ export function awsRoutes(server, root, json) {
       json(res, 200, { ok: false, cli, error: err.message });
     }
   });
+
+  // Signs the profile in: the AWS CLI opens the AWS sign-in page in the browser of this PC.
+  route('/__lab/aws/login', (_req, res, { body, settings }) =>
+    streamAnswer(res, (onChunk, signal) =>
+      runAwsLogin({ profile: settings.profile, region: settings.region, replace: Boolean(body?.replace) }, onChunk, { signal }),
+    ),
+  );
 
   route('/__lab/aws/run', (_req, res, { course, body, settings }) =>
     streamAnswer(res, (onChunk, signal) =>

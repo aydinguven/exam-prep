@@ -80,11 +80,14 @@ export function validateRegions(list, fallback) {
 const quoteArg = (a) => (/^[A-Za-z0-9_./:=@,+-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`);
 
 /**
- * Runs the AWS CLI: (args, { timeoutMs }) -> { code, stdout, stderr }. Tests pass their own.
+ * Runs the AWS CLI: (args, { timeoutMs, onChunk, answer }) -> { code, stdout, stderr }. Tests pass their own.
+ * onChunk(stream, text) gets the output while the command runs (the sign-in needs that).
+ * answer: { when: RegExp, text } types text once, when the output so far matches: for the one
+ * question of the sign-in that the user answered in the app before the command started.
  * AWS_ENDPOINT_URL in the environment of `npm start` points every call at an emulator instead.
  */
 export function makeAwsExec({ env = process.env, signal } = {}) {
-  return (args, { timeoutMs = 120_000 } = {}) =>
+  return (args, { timeoutMs = 120_000, onChunk, answer } = {}) =>
     new Promise((resolvePromise) => {
       let stdout = '';
       let stderr = '';
@@ -92,7 +95,7 @@ export function makeAwsExec({ env = process.env, signal } = {}) {
       const child = spawn('aws', args, {
         shell: false,
         windowsHide: true,
-        stdio: ['ignore', 'pipe', 'pipe'],
+        stdio: [answer ? 'pipe' : 'ignore', 'pipe', 'pipe'],
         env: { ...env, AWS_PAGER: '', AWS_CLI_AUTO_PROMPT: 'off' },
       });
       const finish = (code) => {
@@ -113,8 +116,23 @@ export function makeAwsExec({ env = process.env, signal } = {}) {
         finish(130);
       };
       signal?.addEventListener('abort', onAbort, { once: true });
-      child.stdout.on('data', (d) => (stdout += d.toString()));
-      child.stderr.on('data', (d) => (stderr += d.toString()));
+      let answered = false;
+      const maybeAnswer = () => {
+        if (!answer || answered || !answer.when.test(`${stdout}\n${stderr}`)) return;
+        answered = true;
+        child.stdin?.end(answer.text);
+      };
+      child.stdin?.on('error', () => {});
+      child.stdout.on('data', (d) => {
+        stdout += d.toString();
+        onChunk?.('stdout', d.toString());
+        maybeAnswer();
+      });
+      child.stderr.on('data', (d) => {
+        stderr += d.toString();
+        onChunk?.('stderr', d.toString());
+        maybeAnswer();
+      });
       child.on('error', (err) => {
         stderr +=
           err.code === 'ENOENT'
@@ -129,12 +147,12 @@ export function makeAwsExec({ env = process.env, signal } = {}) {
 /** What the AWS CLI printed when it failed, made readable, with advice for the usual causes. */
 export function explainCliError(stderr) {
   const text = String(stderr).trim();
-  if (/Token has expired|refresh failed|SSO session/i.test(text))
-    return `${text}\nThe sign-in of this profile has expired. Run: aws sso login --profile <profile>`;
+  if (/Token has expired|refresh failed|SSO session|aws login|aws sso login|session has expired/i.test(text))
+    return `${text}\nThe sign-in of this profile has expired. Press "Sign in to AWS" in Lab setup.`;
   if (/could not be found|config profile .* could not be found/i.test(text) && /profile/i.test(text))
-    return `${text}\nThat profile is not in your AWS CLI configuration. Run: aws configure list-profiles`;
+    return `${text}\nThat profile is not in your AWS CLI configuration. Press "Sign in to AWS" in Lab setup to create it, or correct the name.`;
   if (/Unable to locate credentials|NoCredentialProviders/i.test(text))
-    return `${text}\nThe AWS CLI has no credentials. Run: aws configure sso (or aws configure).`;
+    return `${text}\nThis profile has no credentials. Press "Sign in to AWS" in Lab setup.`;
   if (/AccessDenied|UnauthorizedOperation|not authorized/i.test(text))
     return `${text}\nThe identity of this profile lacks a permission the lab needs. Use an administrator in a lab account.`;
   return text;
