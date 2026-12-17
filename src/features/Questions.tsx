@@ -97,7 +97,7 @@ export function QuestionCard({
                       <strong className={o.correct ? 'good' : on ? 'bad' : 'muted'}>
                         {o.correct ? (on ? 'Correct.' : 'Correct, and you did not choose it.') : on ? 'Wrong.' : 'Not this one.'}
                       </strong>{' '}
-                      {o.why}
+                      <Markdown>{o.why}</Markdown>
                     </div>
                   )}
                 </div>
