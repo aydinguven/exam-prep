@@ -1,0 +1,45 @@
+- id: data-tx-c01
+  competency: data-tx
+  front: Which exceptions roll a `@Transactional` method back by default?
+  back: |
+    **Unchecked ones**: `RuntimeException` and `Error`. A checked exception commits, unless `rollbackFor` names it.
+- id: data-tx-c02
+  competency: data-tx
+  front: Without Spring Boot, which two things make `@Transactional` work?
+  back: |
+    **`@EnableTransactionManagement`** on a `@Configuration` class and a **`PlatformTransactionManager` bean**. The manager is found by type, so its name does not matter. Spring Boot provides both.
+- id: data-tx-c03
+  competency: data-tx
+  front: What are the defaults of a plain `@Transactional`?
+  back: |
+    Propagation **`REQUIRED`**, isolation **`DEFAULT`** (that of the database), **read-write**, the timeout of the transaction system, rollback on `RuntimeException` and `Error`.
+- id: data-tx-c04
+  competency: data-tx
+  front: "`REQUIRED` or `REQUIRES_NEW`. What is the difference when a transaction already exists?"
+  back: |
+    **`REQUIRED`** joins it: one physical transaction, one outcome. **`REQUIRES_NEW`** suspends it and runs an independent transaction that commits or rolls back on its own.
+- id: data-tx-c05
+  competency: data-tx
+  front: An inner `REQUIRED` method throws a `RuntimeException`. The outer method catches it and returns normally. What happens?
+  back: |
+    The shared transaction is already marked **rollback-only**. The commit attempt rolls back and throws **`UnexpectedRollbackException`**.
+- id: data-tx-c06
+  competency: data-tx
+  front: A method calls `this.save()`, and `save()` is `@Transactional`. Does `save()` get a transaction from its annotation?
+  back: |
+    **No.** Self-invocation does not pass the proxy, so no transaction advice runs. Only calls that come in from outside the bean are intercepted.
+- id: data-tx-c07
+  competency: data-tx
+  front: Which two propagation values can throw an exception, and when?
+  back: |
+    **`MANDATORY`** throws when **no** transaction exists. **`NEVER`** throws when one **does** exist.
+- id: data-tx-c08
+  competency: data-tx
+  front: What happens to the transaction of a `@Transactional` test method, and how do you change it?
+  back: |
+    It is **rolled back after the test** by default. **`@Commit`** (or `@Rollback(false)`) on the method or the class makes it commit.
+- id: data-tx-c09
+  competency: data-tx
+  front: What does propagation `NESTED` do when a transaction exists?
+  back: |
+    It sets a **savepoint** in the same physical transaction. The nested part can roll back to it while the outer transaction continues. Without a transaction it behaves like `REQUIRED`.

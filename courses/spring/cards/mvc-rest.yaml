@@ -1,0 +1,45 @@
+- id: mvc-rest-c01
+  competency: mvc-rest
+  front: A POST handler created a new resource. Which response is conventional, and how do you build it?
+  back: |
+    **201 Created** with a **`Location`** header that holds the URI of the new resource: `ResponseEntity.created(location).build()`.
+- id: mvc-rest-c02
+  competency: mvc-rest
+  front: A `@RestController` method returns `void` and has no other annotation. Which status does the client get?
+  back: |
+    **200 OK** with an empty body. For 204 add `@ResponseStatus(HttpStatus.NO_CONTENT)` or return `ResponseEntity.noContent().build()`.
+- id: mvc-rest-c03
+  competency: mvc-rest
+  front: "`consumes` or `produces`: which header does each check, and which status follows a mismatch?"
+  back: |
+    `consumes` checks the request's **`Content-Type`**: **415** Unsupported Media Type. `produces` checks **`Accept`**: **406** Not Acceptable.
+- id: mvc-rest-c04
+  competency: mvc-rest
+  front: What does `@RequestBody` on a handler method argument do?
+  back: |
+    The request body is read into the argument by an **`HttpMessageConverter`**, chosen from the request's `Content-Type`. A body is required by default. With `@Valid`, an invalid object gives 400.
+- id: mvc-rest-c05
+  competency: mvc-rest
+  front: When do you return `ResponseEntity` and when is `@ResponseStatus` on the method enough?
+  back: |
+    `@ResponseStatus` when the success status is **always the same**. `ResponseEntity` when status, **headers** (such as `Location`) or body are decided at run time.
+- id: mvc-rest-c06
+  competency: mvc-rest
+  front: An `@ExceptionHandler` method sits in one controller. Which controllers does it cover, and how do you cover all?
+  back: |
+    Only **its own controller**. Put it in a `@ControllerAdvice` (or `@RestControllerAdvice`) class to cover all controllers. Handlers in the controller itself are tried first.
+- id: mvc-rest-c07
+  competency: mvc-rest
+  front: "`getForObject` or `getForEntity`: what is the difference?"
+  back: |
+    `getForObject` returns **only the body**, converted to the given type. `getForEntity` returns a **`ResponseEntity`** with status, headers and body.
+- id: mvc-rest-c08
+  competency: mvc-rest
+  front: What do `postForLocation`, `put` and `delete` of `RestTemplate` return?
+  back: |
+    `postForLocation` returns the **`URI` of the `Location` header**. `put` and `delete` return **`void`**.
+- id: mvc-rest-c09
+  competency: mvc-rest
+  front: A `RestTemplate` call gets a 404 or a 500 response. What happens by default?
+  back: |
+    An unchecked exception: **`HttpClientErrorException`** for 4xx, **`HttpServerErrorException`** for 5xx. Both extend `RestClientException`.

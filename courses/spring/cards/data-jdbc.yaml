@@ -1,0 +1,45 @@
+- id: data-jdbc-c01
+  competency: data-jdbc
+  front: What is the one thing a `JdbcTemplate` must be given to work?
+  back: |
+    A **`DataSource`**, for example `new JdbcTemplate(dataSource)`. Spring Boot auto-configures a `JdbcTemplate` when there is a single `DataSource` bean.
+- id: data-jdbc-c02
+  competency: data-jdbc
+  front: With `JdbcTemplate`, which parts of a database call are still yours?
+  back: |
+    The **SQL**, the **parameter values** and the **work for each row** (a callback). Spring opens and closes the connection, runs the statement, loops over the rows and translates exceptions.
+- id: data-jdbc-c03
+  competency: data-jdbc
+  front: Is a `JdbcTemplate` thread-safe?
+  back: |
+    **Yes, once configured.** Share one instance among all repositories. Its only state is the reference to the `DataSource`.
+- id: data-jdbc-c04
+  competency: data-jdbc
+  front: "`RowMapper`, `RowCallbackHandler` or `ResultSetExtractor`. Which one when?"
+  back: |
+    **`RowMapper`**: one object per row, collected into a `List`. **`RowCallbackHandler`**: called per row, returns nothing (stream, count). **`ResultSetExtractor`**: called once with the whole `ResultSet`, returns one object.
+- id: data-jdbc-c05
+  competency: data-jdbc
+  front: "`queryForObject` finds no row. What happens? And with two rows?"
+  back: |
+    No row: **`EmptyResultDataAccessException`**. More than one: **`IncorrectResultSizeDataAccessException`** (the superclass of the first). It never returns `null` for "no row".
+- id: data-jdbc-c06
+  competency: data-jdbc
+  front: What do `queryForList(sql)` and `queryForMap(sql)` return?
+  back: |
+    `queryForList`: a **`List<Map<String, Object>>`**, one map per row with the column name as key. `queryForMap`: one such **`Map`**, and the query must return exactly one row.
+- id: data-jdbc-c07
+  competency: data-jdbc
+  front: What does `jdbcTemplate.update(...)` return, and what is it used for?
+  back: |
+    An **`int`: the number of rows affected**. It runs `INSERT`, `UPDATE` and `DELETE` statements.
+- id: data-jdbc-c08
+  competency: data-jdbc
+  front: Is `DataAccessException` checked or unchecked, and what is it for?
+  back: |
+    **Unchecked** (a `RuntimeException`). It is the root of Spring's data access exception hierarchy, which is the same for JDBC, JPA and Hibernate. The original exception is kept as the cause.
+- id: data-jdbc-c09
+  competency: data-jdbc
+  front: A `RowMapper` lambda calls `rs.getString(...)`, which can throw `SQLException`. Must the lambda catch it?
+  back: |
+    **No.** `mapRow` declares `throws SQLException`. The calling `JdbcTemplate` catches it and translates it into a `DataAccessException`. Do not call `rs.next()` either: the template moves the cursor.

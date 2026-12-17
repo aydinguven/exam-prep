@@ -1,0 +1,45 @@
+- id: test-spring-c01
+  competency: test-spring
+  front: A JUnit 5 method annotated with `@BeforeAll` is not `static`. Why is that a problem?
+  back: |
+    JUnit creates a **new test instance for every test method**, so a method that runs once for the class must be `static`. The exception is a class annotated with `@TestInstance(Lifecycle.PER_CLASS)`.
+- id: test-spring-c02
+  competency: test-spring
+  front: Which two annotations does `@SpringJUnitConfig` combine?
+  back: |
+    `@ExtendWith(SpringExtension.class)` from JUnit 5 and `@ContextConfiguration` from Spring. Its `value` attribute names the configuration **classes**.
+- id: test-spring-c03
+  competency: test-spring
+  front: A test class has `@SpringJUnitConfig` without classes or locations. Where does the configuration come from?
+  back: |
+    From defaults: the **`static` nested `@Configuration` classes** of the test class, or an XML file named `<TestClass>-context.xml` in the package of the test class.
+- id: test-spring-c04
+  competency: test-spring
+  front: When do two test classes share one `ApplicationContext`?
+  back: |
+    When they have the **same context configuration** (classes or locations, active profiles, test property sources and so on) and run in the same JVM. The context is loaded once and cached.
+- id: test-spring-c05
+  competency: test-spring
+  front: What does `@DirtiesContext` do, and when by default?
+  back: |
+    It closes the context and removes it from the cache, so the next test loads a fresh one. Default on a method: **after that method**. Default on a class: **after the last test of the class**.
+- id: test-spring-c06
+  competency: test-spring
+  front: A test method is annotated with `@Transactional`. What happens to its transaction when the test ends?
+  back: |
+    It is **rolled back**, also when the test passes. `@Commit` or `@Rollback(false)` makes it commit.
+- id: test-spring-c07
+  competency: test-spring
+  front: When does a script named in `@Sql` run by default, and how do you run it afterwards?
+  back: |
+    **Before the test method** (`BEFORE_TEST_METHOD`). For cleanup, set `executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD`.
+- id: test-spring-c08
+  competency: test-spring
+  front: "`@TestPropertySource` has a file in `locations` and the same key in `properties`. Which value wins, and how do both rank against system properties?"
+  back: |
+    The **inlined** value in `properties` wins over the file. Both rank above Java system properties, the operating system environment and the application's `@PropertySource` files.
+- id: test-spring-c09
+  competency: test-spring
+  front: An integration test must use the beans marked `@Profile("test")`. Which annotation goes on the test class?
+  back: |
+    `@ActiveProfiles("test")`. `@Profile` only says when a bean is registered; it does not activate anything.

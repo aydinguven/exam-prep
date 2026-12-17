@@ -1,0 +1,231 @@
+- id: boot-features-q01
+  competency: boot-features
+  difficulty: 1
+  stem: |
+    The main class of a Spring Boot 2.5 application carries a single annotation, `@SpringBootApplication`.
+
+    Which set of annotations has the same effect?
+  options:
+    - text: "`@Configuration`, `@EnableAutoConfiguration` and `@EnableWebMvc`"
+      why: "`@EnableWebMvc` is not part of it. Adding it would even switch Spring Boot's MVC auto-configuration off."
+    - text: "`@SpringBootConfiguration`, `@EnableAutoConfiguration` and `@ComponentScan`"
+      correct: true
+      why: "These are the three annotations that `@SpringBootApplication` is composed of. `@SpringBootConfiguration` is itself a `@Configuration`."
+    - text: "`@Configuration`, `@ComponentScan` and `@PropertySource`"
+      why: "Auto-configuration is missing, and `@PropertySource` is not included. `application.properties` is loaded by `SpringApplication`, not by an annotation."
+    - text: "`@SpringBootConfiguration`, `@ComponentScan` and `@EnableConfigurationProperties`"
+      why: "`@EnableAutoConfiguration` is missing, and `@EnableConfigurationProperties` is not part of `@SpringBootApplication`."
+  explain: |
+    `@SpringBootApplication` = `@SpringBootConfiguration` + `@EnableAutoConfiguration` + `@ComponentScan`. It enables nothing else.
+  docs:
+    - label: Using the @SpringBootApplication annotation
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/using.html#using.using-the-springbootapplication-annotation
+- id: boot-features-q02
+  competency: boot-features
+  difficulty: 2
+  stem: |
+    `ShopApplication` is annotated with `@SpringBootApplication` and sits in the package `com.example.shop`.
+    `InvoiceService` is annotated with `@Service` and sits in the package `com.example.billing`. There is no
+    other configuration, and no bean depends on `InvoiceService`.
+
+    Which statement about `InvoiceService` is true after the application has started?
+  options:
+    - text: "It is not a bean, because the scan covers `com.example.shop` and its subpackages only."
+      correct: true
+      why: "The scan starts at the package of the class that carries `@SpringBootApplication`. `com.example.billing` is a sibling package, so the class is never read."
+    - text: "It is a bean, because the scan covers every package that shares a root with the main class."
+      why: "There is no such rule. The base package is the main class's own package, not a common prefix such as `com.example`."
+    - text: "It is a bean, because auto-configuration registers every stereotype class on the classpath."
+      why: "Auto-configuration applies the configuration classes listed in `META-INF/spring.factories`. It does not look for `@Service` classes."
+    - text: "It is a bean, but a lazy one that is only created when another bean asks for it."
+      why: "A class outside the scanned packages gets no bean definition at all, lazy or not."
+  explain: |
+    Component scanning with `@SpringBootApplication` starts at the package of the annotated class. Put the main class in a root package above all others, or set `scanBasePackages`.
+  docs:
+    - label: Locating the main application class
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/using.html#using.structuring-your-code.locating-the-main-class
+- id: boot-features-q03
+  competency: boot-features
+  difficulty: 2
+  stem: |
+    A Maven project inherits from `spring-boot-starter-parent` and declares `spring-boot-starter-web` without
+    a version. A security advisory requires a newer patch release of SLF4J than the one Spring Boot manages.
+
+    How should the team change the SLF4J version?
+  options:
+    - text: "Set the wanted version in `application.properties`, because Spring Boot resolves library versions at startup."
+      why: "Library versions are resolved by the build. `application.properties` configures the running application and has no effect on the classpath."
+    - text: "Add `spring-boot-starter-logging` with the wanted SLF4J version in its `<version>` element."
+      why: "That element would be the version of the starter itself, which is a Spring Boot version, not the version of SLF4J."
+    - text: "Override the property `slf4j.version` in the `<properties>` section of the project's POM."
+      correct: true
+      why: "`spring-boot-dependencies` defines each managed version as a property. A project that inherits from the starter parent overrides the version by overriding that property."
+    - text: "Import `spring-boot-dependencies` in `<dependencyManagement>` with the SLF4J version as its version."
+      why: "The version of the BOM is a Spring Boot version. It cannot be set to the version of one library that the BOM manages."
+  explain: |
+    With `spring-boot-starter-parent`, override a managed version by setting its version property. Without the parent, add a `<dependencyManagement>` entry before the BOM import.
+  docs:
+    - label: Inheriting the starter parent POM
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/maven-plugin/reference/htmlsingle/#using.parent-pom
+- id: boot-features-q04
+  competency: boot-features
+  difficulty: 2
+  stem: |
+    Which two statements about Spring Boot starters are true?
+  options:
+    - text: "A starter is a dependency descriptor that brings in a set of libraries that are used together."
+      correct: true
+      why: "That is the definition: one dependency such as `spring-boot-starter-data-jpa` pulls in everything needed for that kind of work."
+    - text: "Auto-configuration applies only to libraries that were added through a starter."
+      why: "Starters and auto-configuration are not tied to each other. Auto-configuration reacts to what is on the classpath, however it got there."
+    - text: "`spring-boot-starter-parent` is the starter that adds Spring MVC and Tomcat to a project."
+      why: "The starter parent provides no dependencies. It manages versions and build defaults. Spring MVC and Tomcat come from `spring-boot-starter-web`."
+    - text: "Official starters are named `spring-boot-starter-*`. Third-party starters put their own name first."
+      correct: true
+      why: "The prefix `spring-boot` is reserved for official artifacts. A third-party starter puts its own name first, as in `acme-spring-boot-starter`."
+    - text: "A starter must be listed in `META-INF/spring.factories` before the build can resolve it as a dependency."
+      why: "`spring.factories` lists auto-configuration classes for the running application. The build resolves a starter like any other dependency."
+  explain: |
+    A starter answers "which libraries": it is a set of dependencies. Versions come from dependency management, and configuration comes from auto-configuration.
+  docs:
+    - label: Starters
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/using.html#using.build-systems.starters
+- id: boot-features-q05
+  competency: boot-features
+  difficulty: 2
+  stem: |
+    A company requires every Maven project to inherit from its corporate parent POM, so a team cannot use
+    `spring-boot-starter-parent`. The team still wants to declare Spring Boot starters without version numbers.
+
+    What should the team add to the project's POM?
+  options:
+    - text: "A regular dependency on `spring-boot-starter-parent`, so that its settings are inherited transitively."
+      why: "A parent POM passes on its settings only through the `<parent>` element. Declared as a dependency it manages nothing."
+    - text: "The `spring-boot-maven-plugin`, which sets the versions of all Spring Boot dependencies during the build."
+      why: "The plugin packages and runs the application. It does not manage dependency versions."
+    - text: "A dependency on `spring-boot-starter`, the core starter, which fixes the versions of all other starters."
+      why: "The core starter brings in libraries. Version management comes from the BOM, not from a starter."
+    - text: "An import of `spring-boot-dependencies` in `<dependencyManagement>`, with type `pom` and scope `import`."
+      correct: true
+      why: "Importing the BOM gives the project Spring Boot's dependency management without inheriting from the starter parent."
+  explain: |
+    Dependency management comes from the `spring-boot-dependencies` BOM. Get it through the starter parent, or import it with scope `import` when another parent is required. The import does not bring the parent's plugin configuration.
+  docs:
+    - label: Using Spring Boot without the parent POM
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/maven-plugin/reference/htmlsingle/#using.import
+- id: boot-features-q06
+  competency: boot-features
+  difficulty: 2
+  stem: |
+    A project inherits from `spring-boot-starter-parent` and declares the `spring-boot-maven-plugin`. After
+    `mvn package`, the `target` directory contains `shop-1.0.jar` and `shop-1.0.jar.original`.
+
+    Which statement about these two files is true?
+  options:
+    - text: "`shop-1.0.jar` holds the classes of all dependencies, unpacked and merged with the project's classes."
+      why: "That describes a shaded JAR. Spring Boot keeps each dependency as an intact nested JAR."
+    - text: "`shop-1.0.jar` is the executable archive with the dependencies as nested JARs in `BOOT-INF/lib`."
+      correct: true
+      why: "The `repackage` goal rewrites the JAR that Maven built into an executable one and keeps the plain JAR with the suffix `.original`."
+    - text: "`shop-1.0.jar.original` is the executable archive, and `shop-1.0.jar` holds the project's classes only."
+      why: "It is the other way round. The `.original` file is the plain JAR from the `package` phase."
+    - text: "`shop-1.0.jar.original` is a copy of the executable archive that the plugin keeps from the previous build."
+      why: "It is the plain JAR of the current build, as it was before repackaging."
+  explain: |
+    `repackage` turns the plain JAR into an executable one: application classes in `BOOT-INF/classes`, dependencies nested in `BOOT-INF/lib`, a launcher as `Main-Class`. The plain JAR is kept as `*.jar.original`.
+  docs:
+    - label: Creating an executable jar
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/getting-started.html#getting-started.first-application.executable-jar
+- id: boot-features-q07
+  competency: boot-features
+  difficulty: 2
+  stem: |
+    Which statement about `CommandLineRunner` and `ApplicationRunner` is true?
+  options:
+    - text: "A `CommandLineRunner` bean is only called when the application was started with command-line arguments."
+      why: "Runners are always called. Without arguments, `run` receives an empty array."
+    - text: "An `ApplicationRunner` bean is called before the other beans are created, so that it can prepare the context."
+      why: "Runners are called after the context has been refreshed, when all singleton beans exist."
+    - text: "Both are called once after the context is refreshed, and they differ in the argument type of `run`."
+      correct: true
+      why: "`CommandLineRunner.run` takes `String... args`, `ApplicationRunner.run` takes `ApplicationArguments`. Both run just before `SpringApplication.run` returns."
+    - text: "An application context may contain only one runner bean, and a second one makes the startup fail."
+      why: "Any number of runners is allowed. `@Order` or `Ordered` sets the order in which they are called."
+  explain: |
+    Both runner interfaces work the same way: beans whose `run` method is called once at the end of startup. Only the argument differs: raw strings or parsed `ApplicationArguments`.
+  docs:
+    - label: Using the ApplicationRunner or CommandLineRunner
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.spring-application.command-line-runner
+- id: boot-features-q08
+  competency: boot-features
+  difficulty: 1
+  stem: |
+    A new application uses `spring-boot-starter-web` and contains no logging configuration and no `logging.*`
+    properties.
+
+    How does this application log?
+  options:
+    - text: "With Logback, at level `INFO` and above, to the console only"
+      correct: true
+      why: "The starters bring Logback, the default level is `INFO`, and no file is written unless `logging.file.name` or `logging.file.path` is set."
+    - text: "With Logback, at level `INFO` and above, to the console and to the file `spring.log`"
+      why: "`spring.log` is only written when `logging.file.path` names a directory. By default there is no log file."
+    - text: "With Log4j2, at level `INFO` and above, to the console only"
+      why: "Log4j2 is supported, but it must be chosen by swapping `spring-boot-starter-logging` for `spring-boot-starter-log4j2`."
+    - text: "With Logback, at level `DEBUG` and above, to the console only"
+      why: "The default level is `INFO`. Debug output needs `logging.level.*` properties or the `--debug` flag."
+  explain: |
+    Default logging in Spring Boot: Logback, `INFO`, console. Files and other levels are set with `logging.*` properties.
+  docs:
+    - label: Logging
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.logging
+- id: boot-features-q09
+  competency: boot-features
+  difficulty: 2
+  stem: |
+    A Spring MVC application uses `spring-boot-starter-web` and runs as an executable JAR. The team wants it
+    to run on embedded Jetty and no longer on embedded Tomcat.
+
+    Which two changes does the team make?
+  options:
+    - text: "Set `spring.main.web-application-type=jetty` in `application.properties`."
+      why: "That property chooses between a servlet, a reactive and a non-web application. It does not select a server product."
+    - text: "Exclude `spring-boot-starter-tomcat` from the `spring-boot-starter-web` dependency."
+      correct: true
+      why: "The web starter brings Tomcat through this starter. Excluding it takes Tomcat off the classpath."
+    - text: "Annotate the main class with `@EnableWebMvc` to switch the default server off."
+      why: "`@EnableWebMvc` takes over the Spring MVC configuration. It has nothing to do with the choice of server."
+    - text: "Add a dependency on `spring-boot-starter-jetty`."
+      correct: true
+      why: "With Jetty on the classpath and Tomcat gone, auto-configuration creates a Jetty server. No code changes."
+    - text: "Change the packaging to `war`, because only Tomcat can run from an executable JAR."
+      why: "Jetty and Undertow can be embedded in an executable JAR just like Tomcat."
+  explain: |
+    The embedded server is chosen by the classpath. Swap the server starter: exclude `spring-boot-starter-tomcat`, add `spring-boot-starter-jetty` or `spring-boot-starter-undertow`.
+  docs:
+    - label: Use another web server
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/howto.html#howto.webserver.use-another
+- id: boot-features-q10
+  competency: boot-features
+  difficulty: 2
+  stem: |
+    A developer added `spring-boot-devtools` to a Maven project as an optional dependency. The project is
+    built with the Spring Boot Maven plugin in its default configuration, and the resulting JAR runs in
+    production with `java -jar`.
+
+    What does devtools do in production?
+  options:
+    - text: "It restarts the application whenever a class inside the JAR is replaced."
+      why: "Automatic restart is a development feature. It is not active in a packaged application."
+    - text: "It only keeps template caching switched off, because the development property defaults stay active."
+      why: "The development property defaults are part of devtools and are not applied in a packaged application either."
+    - text: "It stops the application from starting until the dependency gets the scope `test`."
+      why: "Devtools does not block a production start, and `test` is not the scope it is meant to have."
+    - text: "Nothing: it is left out of the repackaged JAR and is disabled for packaged applications."
+      correct: true
+      why: "The `repackage` goal excludes devtools by default, and devtools switches itself off when the application is launched with `java -jar`."
+  explain: |
+    Devtools (automatic restart, LiveReload, development property defaults) is for development only. It is disabled in a fully packaged application and not included in the repackaged archive by default.
+  docs:
+    - label: Developer tools
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/using.html#using.devtools

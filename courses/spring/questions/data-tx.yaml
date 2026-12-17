@@ -1,0 +1,301 @@
+- id: data-tx-q01
+  competency: data-tx
+  difficulty: 2
+  stem: |
+    A service class has two public methods. `placeOrder()` has no transaction annotation and calls
+    `this.saveOrder()`, which is annotated with `@Transactional`. A controller calls `placeOrder()`
+    on the service bean. The application uses Spring's default proxy-based transaction support.
+
+    What happens when `saveOrder()` runs?
+  options:
+    - text: It runs without a transaction, because the call does not go through the proxy.
+      correct: true
+      why: The proxy only sees calls that come from outside the object. A call through `this` reaches the target directly, so no transaction advice runs.
+    - text: It runs in a new transaction, because `@Transactional` is on the method that is executed.
+      why: The annotation alone does nothing. The transaction is started by the proxy, and this call never passes it.
+    - text: It fails at startup, because a transactional method may not be called from a method without a transaction.
+      why: Spring does not check who calls a method. The context starts and the call simply is not advised.
+    - text: It joins a transaction that Spring opens for `placeOrder()`, because the class contains a transactional method.
+      why: Only methods that are annotated themselves, or whose class is annotated, are transactional. `placeOrder()` is neither.
+  explain: |
+    Proxy-based advice applies only to calls that enter through the proxy. A method that calls another method of the same object bypasses it.
+  docs:
+    - label: Understanding the Spring Framework's declarative transaction implementation
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#tx-decl-explained
+- id: data-tx-q02
+  competency: data-tx
+  difficulty: 2
+  stem: |
+    `InsufficientFundsException` extends `java.lang.Exception`. A bank service contains:
+
+    ```java
+    @Transactional
+    public void transfer(Account from, Account to, BigDecimal amount)
+            throws InsufficientFundsException {
+        accountRepository.debit(from, amount);
+        accountRepository.credit(to, amount);
+        if (from.isOverdrawn()) {
+            throw new InsufficientFundsException(from);
+        }
+    }
+    ```
+
+    `transfer` is called through its proxy with no transaction active, and the exception is thrown.
+
+    What happens to the debit and the credit?
+  options:
+    - text: Both are rolled back, because any exception that leaves the method causes a rollback.
+      why: "By default only `RuntimeException` and `Error` cause a rollback. This exception is checked."
+    - text: Only the credit is rolled back, because it was the last statement before the exception.
+      why: A transaction ends as a whole. Spring never rolls back a single statement of it.
+    - text: "Both are rolled back, and the caller receives an `UnexpectedRollbackException`."
+      why: "That exception is thrown when a commit is attempted on a transaction marked rollback-only. Nothing marked this transaction."
+    - text: "Both are committed, and the caller receives the `InsufficientFundsException`."
+      correct: true
+      why: "A checked exception does not trigger a rollback by default, so the proxy commits and passes the exception on."
+  explain: |
+    Default rollback rules: roll back on `RuntimeException` and `Error`, commit on a checked exception. Use `rollbackFor` to roll back on a checked exception.
+  docs:
+    - label: Rolling back a declarative transaction
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#transaction-declarative-rolling-back
+- id: data-tx-q03
+  competency: data-tx
+  difficulty: 2
+  stem: |
+    `OrderService.placeOrder()` is `@Transactional` and calls `AuditService.record()` on another bean.
+    The audit entry must be written in a transaction of its own, so that it stays committed even when
+    `placeOrder()` fails afterwards and its transaction is rolled back.
+
+    Which propagation should `record()` declare?
+  options:
+    - text: "`Propagation.REQUIRED`"
+      why: "`record()` would join the transaction of `placeOrder()`, and the audit entry would be rolled back with it."
+    - text: "`Propagation.NESTED`"
+      why: A nested transaction is a savepoint inside the same physical transaction. A rollback of the outer transaction undoes it as well.
+    - text: "`Propagation.REQUIRES_NEW`"
+      correct: true
+      why: The outer transaction is suspended and an independent one is started, which commits on its own before `placeOrder()` continues.
+    - text: "`Propagation.NOT_SUPPORTED`"
+      why: "It suspends the outer transaction too, but then runs `record()` without any transaction, not in one of its own."
+  explain: |
+    `REQUIRES_NEW` always uses an independent physical transaction. Its commit is not affected by a later rollback of the caller's transaction.
+  docs:
+    - label: Understanding PROPAGATION_REQUIRES_NEW
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#tx-propagation-requires_new
+- id: data-tx-q04
+  competency: data-tx
+  difficulty: 3
+  stem: |
+    `LoyaltyService` is another bean. Its method `addPoints` is annotated with a plain `@Transactional`
+    and throws a `RuntimeException` in this scenario.
+
+    ```java
+    // OrderService
+    @Transactional
+    public void placeOrder(Order order) {
+        orderRepository.save(order);
+        try {
+            loyaltyService.addPoints(order);
+        } catch (RuntimeException e) {
+            log.warn("No points added", e);
+        }
+    }
+    ```
+
+    `placeOrder` is called through its proxy with no transaction active.
+
+    What is the outcome?
+  options:
+    - text: "The order is committed, because `placeOrder` caught the exception and returned normally."
+      why: "The proxy of `addPoints` saw the exception first and marked the shared transaction rollback-only. Catching it later does not remove the mark."
+    - text: "Nothing is committed, and the caller of `placeOrder` gets an `UnexpectedRollbackException`."
+      correct: true
+      why: "Both methods share one physical transaction. The commit attempt after `placeOrder` finds it marked rollback-only, rolls back and reports that with this exception."
+    - text: "The order is committed, and only the work of `addPoints` is rolled back."
+      why: "A partial rollback needs `NESTED` or a separate transaction with `REQUIRES_NEW`. With `REQUIRED` there is one transaction and one outcome."
+    - text: "Nothing is committed, and the caller of `placeOrder` gets the original `RuntimeException`."
+      why: "The original exception was caught inside `placeOrder` and never leaves it."
+  explain: |
+    With `REQUIRED`, an inner scope that fails marks the whole physical transaction rollback-only. If the outer scope then tries to commit, Spring rolls back and throws `UnexpectedRollbackException`.
+  docs:
+    - label: Understanding PROPAGATION_REQUIRED
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#tx-propagation-required
+- id: data-tx-q05
+  competency: data-tx
+  difficulty: 2
+  stem: |
+    A Spring application without Spring Boot uses Java configuration and one `DataSource`. Its service
+    classes are annotated with `@Transactional`, but no transaction is ever started.
+
+    Which two things must the configuration provide?
+  options:
+    - text: "`@EnableTransactionManagement` on a `@Configuration` class"
+      correct: true
+      why: "It registers the infrastructure that creates the transactional proxies. Without it, `@Transactional` is only metadata."
+    - text: "`@EnableAspectJAutoProxy` on a `@Configuration` class"
+      why: "It enables aspects written with `@Aspect`. Annotation-driven transactions have their own switch."
+    - text: "A `PlatformTransactionManager` bean such as a `DataSourceTransactionManager`"
+      correct: true
+      why: The transaction interceptor needs a transaction manager to begin, commit and roll back transactions.
+    - text: "The bean name `transactionManager`, because the manager is looked up by that name"
+      why: "`@EnableTransactionManagement` looks up the transaction manager by type, so any bean name works."
+    - text: "`@Repository` on every class that has a `@Transactional` method"
+      why: "`@Repository` is a stereotype for component scanning and exception translation. It has no part in transactions."
+  explain: |
+    Annotation-driven transactions need `@EnableTransactionManagement` and a `PlatformTransactionManager` bean. Spring Boot supplies both through auto-configuration.
+  docs:
+    - label: Using @Transactional
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#transaction-declarative-annotations
+    - label: EnableTransactionManagement (Javadoc)
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/transaction/annotation/EnableTransactionManagement.html
+- id: data-tx-q06
+  competency: data-tx
+  difficulty: 2
+  stem: |
+    A `@Transactional` method sends a confirmation mail as its last step. When the mail server is down,
+    the mail client throws `MailNotSentException`, which extends `RuntimeException`. The exception
+    should still reach the caller, but the transaction of the method must be committed, not rolled back.
+
+    Which declaration achieves this?
+  options:
+    - text: "`@Transactional(noRollbackFor = MailNotSentException.class)`"
+      correct: true
+      why: The rule names an exception type that must not cause a rollback, so the transaction commits and the exception is passed on.
+    - text: "`@Transactional(rollbackFor = MailNotSentException.class)`"
+      why: "This asks for a rollback on the exception, which is what happens for a `RuntimeException` anyway."
+    - text: "`@Transactional(propagation = Propagation.NOT_SUPPORTED)`"
+      why: The method would run without any transaction, so there would be no transaction of the method to commit.
+    - text: "`@Transactional(readOnly = true)`"
+      why: The read-only flag is an optimization hint. It does not change which exceptions cause a rollback.
+  explain: |
+    `noRollbackFor` lists exception types that commit although the default rule would roll back. `rollbackFor` is its counterpart for checked exceptions.
+  docs:
+    - label: "@Transactional settings"
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#transaction-declarative-attransactional-settings
+- id: data-tx-q07
+  competency: data-tx
+  difficulty: 2
+  stem: |
+    A service is declared like this:
+
+    ```java
+    @Service
+    @Transactional(readOnly = true, timeout = 5)
+    public class CatalogService {
+
+        public Product find(long id) { ... }
+
+        @Transactional
+        public void rename(long id, String name) { ... }
+    }
+    ```
+
+    `rename` is called through the proxy with no transaction active.
+
+    With which settings does it run?
+  options:
+    - text: Read-only with a timeout of 5 seconds, because class-level settings apply to all methods
+      why: The class-level annotation is only a default for methods that have no annotation of their own.
+    - text: Read-write with the default timeout, because the method-level annotation takes precedence
+      correct: true
+      why: "The most specific declaration is used as a whole. The plain `@Transactional` on the method brings its own defaults: read-write and no explicit timeout."
+    - text: Read-write with a timeout of 5 seconds, because the two annotations are merged
+      why: Attributes are not merged. The method-level annotation replaces the class-level one completely.
+    - text: Without a transaction, because the two annotations contradict each other
+      why: Different settings on class and method are allowed. The method-level annotation simply wins.
+  explain: |
+    A method-level `@Transactional` takes precedence over the class-level one and is not merged with it.
+  docs:
+    - label: Using @Transactional
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#transaction-declarative-annotations
+- id: data-tx-q08
+  competency: data-tx
+  difficulty: 2
+  stem: |
+    `TestConfig` defines a `DataSource`, a `JdbcTemplate` and a `PlatformTransactionManager`. The
+    `customer` table is empty before this test runs, and the test passes.
+
+    ```java
+    @SpringJUnitConfig(TestConfig.class)
+    @Transactional
+    class CustomerTests {
+
+        @Autowired JdbcTemplate jdbcTemplate;
+
+        @Test
+        void insertsCustomer() {
+            jdbcTemplate.update("insert into customer (name) values (?)", "Ada");
+        }
+    }
+    ```
+
+    How many rows does the table hold after `insertsCustomer()` has completed?
+  options:
+    - text: One, because the transaction of a test is committed when the test passes
+      why: The outcome of the test does not matter. A test-managed transaction is rolled back by default.
+    - text: "One, because `JdbcTemplate` commits each statement as soon as it has run"
+      why: Inside a transaction the template uses the connection of that transaction and commits nothing itself.
+    - text: "None, but only because `@SpringJUnitConfig` recreates the database for each test"
+      why: The annotation loads the application context. It does not touch the contents of the database.
+    - text: None, because the test-managed transaction is rolled back after the test
+      correct: true
+      why: "A test method that is `@Transactional` through its class runs in a transaction that the TestContext framework rolls back by default."
+  explain: |
+    In the Spring TestContext Framework, a `@Transactional` test runs in a transaction that is rolled back after the test, unless `@Commit` or `@Rollback(false)` says otherwise.
+  docs:
+    - label: Transaction management in the TestContext framework
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#testcontext-tx
+- id: data-tx-q09
+  competency: data-tx
+  difficulty: 2
+  stem: |
+    Which two statements about transaction propagation are true?
+  options:
+    - text: "`NOT_SUPPORTED` throws an exception when a transaction exists."
+      why: "`NOT_SUPPORTED` suspends the existing transaction and runs without one. The value that throws is `NEVER`."
+    - text: "`MANDATORY` throws an exception when no transaction exists."
+      correct: true
+      why: "`MANDATORY` supports a current transaction and never starts one. Without a transaction the call fails."
+    - text: "`REQUIRES_NEW` joins an existing transaction and starts one only if none exists."
+      why: "That describes `REQUIRED`. `REQUIRES_NEW` suspends an existing transaction and always starts a new one."
+    - text: "`SUPPORTS` runs the method without a transaction when none exists."
+      correct: true
+      why: "`SUPPORTS` joins a current transaction if there is one and otherwise executes non-transactionally."
+    - text: "`NESTED` always runs in a second, independent physical transaction."
+      why: "`NESTED` uses a savepoint inside the existing physical transaction. Without a transaction it behaves like `REQUIRED`."
+  explain: |
+    `REQUIRED` and `REQUIRES_NEW` always give you a transaction. `SUPPORTS` and `MANDATORY` only use an existing one, `NOT_SUPPORTED` and `NEVER` run without, and `MANDATORY` and `NEVER` are the two that throw.
+  docs:
+    - label: Propagation (Javadoc)
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/transaction/annotation/Propagation.html
+- id: data-tx-q10
+  competency: data-tx
+  difficulty: 3
+  stem: |
+    An application uses Spring Framework 5.3 with the default, proxy-based transaction support and no
+    custom `TransactionAttributeSource`. The class `ReportService` has no class-level transaction
+    annotation and contains this package-visible method:
+
+    ```java
+    @Transactional
+    void archive(Report report) { ... }
+    ```
+
+    A bean in the same package calls `reportService.archive(report)` with no transaction active.
+
+    What happens?
+  options:
+    - text: "The application context fails to start, because `@Transactional` is only allowed on `public` methods."
+      why: No error is raised for an annotated method that is not public. The annotation is silently ignored.
+    - text: The method runs in a new transaction, because the call comes from another bean.
+      why: A call from another bean is necessary but not enough. With the standard setup, only public methods get transactional behaviour.
+    - text: The method runs without a transaction, and no error or warning stops the call.
+      correct: true
+      why: "With the standard proxy configuration of this version, `@Transactional` on a protected, private or package-visible method has no effect and raises no error."
+    - text: The method runs in a transaction, but only when the proxy is a JDK dynamic proxy.
+      why: A JDK dynamic proxy only exposes the public methods of the proxied interfaces, so it cannot advise this method at all.
+  explain: |
+    In Spring Framework 5.3 with proxies, apply `@Transactional` to public methods. On other methods it is ignored without an error unless you register a custom `AnnotationTransactionAttributeSource` or use AspectJ.
+  docs:
+    - label: Using @Transactional (method visibility)
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#transaction-declarative-annotations

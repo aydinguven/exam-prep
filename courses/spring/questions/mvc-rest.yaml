@@ -1,0 +1,273 @@
+- id: mvc-rest-q01
+  competency: mvc-rest
+  difficulty: 2
+  stem: |
+    A handler method for `POST /accounts` stores a new account, and the service returns the generated
+    id.
+
+    Which response follows the HTTP conventions for a successful creation?
+  options:
+    - text: "200 OK with the id of the new account in an `ETag` header"
+      why: "200 does not say that a resource was created, and an `ETag` identifies a version of a resource, not its address."
+    - text: "201 Created with the URI of the new account in a `Location` header"
+      correct: true
+      why: "201 reports the creation, and the `Location` header tells the client where the new resource is."
+    - text: "204 No Content with the URI of the new account in a `Location` header"
+      why: "204 only says that the request succeeded and that there is no body. The status for a creation is 201."
+    - text: "202 Accepted with the URI of the new account in the response body"
+      why: "202 means that the request was accepted but the work is not finished yet."
+  explain: |
+    A successful POST that creates a resource answers 201 Created with a `Location` header: `ResponseEntity.created(location).build()`.
+  docs:
+    - label: ResponseEntity
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-ann-responseentity
+- id: mvc-rest-q02
+  competency: mvc-rest
+  difficulty: 2
+  stem: |
+    A `@RestController` contains this handler method. The service call returns without an exception.
+
+    ```java
+    @PutMapping("/accounts/{id}")
+    public void update(@PathVariable long id, @RequestBody Account account) {
+        service.update(id, account);
+    }
+    ```
+
+    Which response does the client receive?
+  options:
+    - text: "204 No Content with an empty body"
+      why: "A `void` return type means no body, but the status stays 200. 204 needs `@ResponseStatus(HttpStatus.NO_CONTENT)` or a `ResponseEntity`."
+    - text: "201 Created with a `Location` header"
+      why: "No mapping annotation sets a status or a header. 201 and `Location` must be set by the handler."
+    - text: "202 Accepted with an empty body"
+      why: "Spring MVC never chooses 202 by itself. The default status of a handler that returns normally is 200."
+    - text: "200 OK with an empty body"
+      correct: true
+      why: "A handler method that returns normally answers 200. `void` in a REST controller only means that there is no response body."
+  explain: |
+    The default status is 200, also for a `void` handler method. Any other success status has to be stated with `@ResponseStatus` or `ResponseEntity`.
+  docs:
+    - label: Handler method return values
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-ann-return-types
+- id: mvc-rest-q03
+  competency: mvc-rest
+  difficulty: 2
+  stem: |
+    This handler method is the only mapping for `/accounts`. A client sends `POST /accounts` with an
+    XML body and the header `Content-Type: application/xml`.
+
+    ```java
+    @PostMapping(path = "/accounts", consumes = "application/json")
+    public ResponseEntity<Void> create(@RequestBody Account account) {
+        ...
+    }
+    ```
+
+    Which status does the client receive?
+  options:
+    - text: "415 Unsupported Media Type"
+      correct: true
+      why: "`consumes` is compared with the `Content-Type` of the request. A mismatch raises `HttpMediaTypeNotSupportedException`, which maps to 415."
+    - text: "406 Not Acceptable"
+      why: "406 belongs to `produces`: the handler cannot write a media type that the `Accept` header allows."
+    - text: "400 Bad Request"
+      why: "400 would follow from a JSON body that cannot be read. Here the request is rejected earlier, when the mapping is matched."
+    - text: "405 Method Not Allowed"
+      why: "405 means that the path matches but the HTTP method does not. Here the method is POST, as mapped."
+  explain: |
+    `consumes` checks `Content-Type` and fails with 415. `produces` checks `Accept` and fails with 406.
+  docs:
+    - label: Consumable media types
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-ann-requestmapping-consumes
+- id: mvc-rest-q04
+  competency: mvc-rest
+  difficulty: 2
+  stem: |
+    A `@RestController` method handles `GET /accounts/{id}`. When no account with that id exists, the
+    client must receive 404 Not Found.
+
+    Which two approaches achieve this?
+  options:
+    - text: "Return `null` from the handler method."
+      why: "A `null` return value gives 200 with an empty body."
+    - text: "Throw an exception whose class is annotated with `@ResponseStatus(HttpStatus.NOT_FOUND)`."
+      correct: true
+      why: "The `ResponseStatusExceptionResolver` maps such an exception to the status in its annotation."
+    - text: "Throw an `HttpClientErrorException` with the status `NOT_FOUND`."
+      why: "That is the exception `RestTemplate` throws on the client side. Thrown in a controller it is not resolved and ends as 500."
+    - text: "Return `ResponseEntity.notFound().build()` from the handler method."
+      correct: true
+      why: "A `ResponseEntity` carries the status of the response, here 404 without a body."
+    - text: "Set the property `spring.mvc.throw-exception-if-no-handler-found=true`."
+      why: "That property is about requests for which no handler method exists. Here a handler exists and runs."
+  explain: |
+    A handler reports an error status through its return value (`ResponseEntity`) or through an exception that Spring MVC can map: one with `@ResponseStatus`, a `ResponseStatusException`, or one that an `@ExceptionHandler` method handles.
+  docs:
+    - label: Exceptions in the DispatcherServlet
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-exceptionhandlers
+- id: mvc-rest-q05
+  competency: mvc-rest
+  difficulty: 2
+  stem: |
+    `AccountController` declares a method annotated with
+    `@ExceptionHandler(AccountNotFoundException.class)` that returns a 404 response.
+    `TransferController` throws the same exception, but its clients receive 500.
+
+    Where must the method be declared so that it handles the exception for every controller?
+  options:
+    - text: "In a `@Configuration` class that implements `WebMvcConfigurer`"
+      why: "A `WebMvcConfigurer` customizes the MVC configuration. `@ExceptionHandler` methods are not detected there."
+    - text: "In the class that is annotated with `@SpringBootApplication`"
+      why: "The main class is a configuration class, not a controller or controller advice."
+    - text: "In a class that is annotated with `@ControllerAdvice`"
+      correct: true
+      why: "`@ExceptionHandler` methods in a `@ControllerAdvice` class apply to any controller. In a controller they apply to that controller only."
+    - text: "In a `@Component` class that implements `HandlerInterceptor`"
+      why: "An interceptor runs around handlers, but Spring MVC does not look for `@ExceptionHandler` methods in it."
+  explain: |
+    An `@ExceptionHandler` method covers the controller it is declared in. In a `@ControllerAdvice` or `@RestControllerAdvice` class it covers all controllers.
+  docs:
+    - label: Controller advice
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-ann-controller-advice
+- id: mvc-rest-q06
+  competency: mvc-rest
+  difficulty: 3
+  stem: |
+    A Spring Boot application runs on `localhost:8080` without a context path. A client sends
+    `POST /accounts` with a valid JSON body, and `service.create` returns 17.
+
+    ```java
+    @PostMapping("/accounts")
+    public ResponseEntity<Void> create(@RequestBody Account account) {
+        long id = service.create(account);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}").buildAndExpand(id).toUri();
+        return ResponseEntity.created(location).build();
+    }
+    ```
+
+    What does the client receive?
+  options:
+    - text: "Status 201 and a `Location` header with an absolute URL that ends in `:8080/accounts/17`"
+      correct: true
+      why: "`fromCurrentRequest()` copies scheme, host, port and path of the request, `path` appends the id, and `created` sets 201 with the `Location` header."
+    - text: "Status 201 and a `Location` header that holds only the relative path `/accounts/17`"
+      why: "The builder also copies scheme, host and port of the current request, so the URI is absolute."
+    - text: "Status 201 and a `Location` header with an absolute URL that ends in `:8080/17`"
+      why: "The builder starts from the path of the current request, `/accounts`, and `path` appends to it."
+    - text: "Status 200 and a response body that holds the absolute URL of the new account"
+      why: "`created` sets status 201 and puts the URI in the `Location` header. `build()` adds no body."
+  explain: |
+    `ServletUriComponentsBuilder.fromCurrentRequest()` starts from the full URL of the current request. `ResponseEntity.created(uri)` sets 201 and the `Location` header.
+  docs:
+    - label: Relative servlet requests
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-servleturicomponentsbuilder
+- id: mvc-rest-q07
+  competency: mvc-rest
+  difficulty: 1
+  stem: |
+    A client must call `GET /accounts/42` and needs the value of the `ETag` response header as well as
+    the account in the body.
+
+    Which `RestTemplate` method returns both from one call?
+  options:
+    - text: "`getForObject`"
+      why: "`getForObject` returns only the body, converted to the requested type."
+    - text: "`headForHeaders`"
+      why: "`headForHeaders` sends a HEAD request and returns the headers, without a body."
+    - text: "`optionsForAllow`"
+      why: "`optionsForAllow` sends an OPTIONS request and returns the HTTP methods that the resource allows."
+    - text: "`getForEntity`"
+      correct: true
+      why: "`getForEntity` returns a `ResponseEntity`, which holds status, headers and body."
+  explain: |
+    The `...ForObject` methods return the body only. The `...ForEntity` methods and `exchange` return a `ResponseEntity` with status and headers too.
+  docs:
+    - label: RestTemplate
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/integration.html#rest-resttemplate
+- id: mvc-rest-q08
+  competency: mvc-rest
+  difficulty: 2
+  stem: |
+    A client runs this code with a `RestTemplate` that has its default configuration. The server
+    answers with status 404.
+
+    ```java
+    Account account = restTemplate.getForObject(
+            bankUrl + "/accounts/{id}", Account.class, 99);
+    ```
+
+    What happens on the client?
+  options:
+    - text: "The call returns `null`."
+      why: "The default error handler treats every 4xx and 5xx response as an error and throws an exception."
+    - text: "The call throws an `HttpClientErrorException`."
+      correct: true
+      why: "The default `DefaultResponseErrorHandler` throws `HttpClientErrorException` for a status in the 4xx series."
+    - text: "The call throws an `HttpServerErrorException`."
+      why: "`HttpServerErrorException` is thrown for a status in the 5xx series."
+    - text: "The call throws a `ResourceAccessException`."
+      why: "`ResourceAccessException` reports an I/O error, such as a connection that fails. Here the server answered."
+  explain: |
+    By default `RestTemplate` throws `HttpClientErrorException` for 4xx and `HttpServerErrorException` for 5xx. Both are unchecked.
+  docs:
+    - label: DefaultResponseErrorHandler
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/web/client/DefaultResponseErrorHandler.html
+- id: mvc-rest-q09
+  competency: mvc-rest
+  difficulty: 2
+  stem: |
+    A Spring Boot application with `spring-boot-starter-web` fails to start. The message says that no
+    bean of type `RestTemplate` exists for this constructor. The application defines no such bean.
+
+    ```java
+    @Service
+    public class RateClient {
+        private final RestTemplate restTemplate;
+
+        public RateClient(RestTemplate restTemplate) {
+            this.restTemplate = restTemplate;
+        }
+    }
+    ```
+
+    Which change fixes the startup in the way Spring Boot intends?
+  options:
+    - text: "Add `@EnableWebMvc` to the main class, which registers a `RestTemplate` bean."
+      why: "`@EnableWebMvc` configures the server side of Spring MVC. It registers no `RestTemplate`."
+    - text: "Add `spring-boot-starter-webflux`, which brings an auto-configured `RestTemplate` bean."
+      why: "The WebFlux starter brings `WebClient` support. No starter makes Spring Boot define a `RestTemplate` bean."
+    - text: "Inject the auto-configured `RestTemplateBuilder` and call `build()` on it."
+      correct: true
+      why: "Spring Boot provides no `RestTemplate` bean, because instances often need customizing. It auto-configures a `RestTemplateBuilder` to create them."
+    - text: "Set `spring.main.web-application-type=servlet`, which enables the `RestTemplate` bean."
+      why: "That property decides the type of application context. It has no effect on client beans."
+  explain: |
+    Spring Boot auto-configures a `RestTemplateBuilder`, never a `RestTemplate`. Inject the builder and call `build()`.
+  docs:
+    - label: Calling REST services with RestTemplate
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.resttemplate
+- id: mvc-rest-q10
+  competency: mvc-rest
+  difficulty: 2
+  stem: |
+    Which two statements about the methods of `RestTemplate` are true?
+  options:
+    - text: "`put` returns the updated resource, converted to the type of the request object."
+      why: "`put` returns `void`."
+    - text: "`postForLocation` returns the URI from the `Location` header of the response."
+      correct: true
+      why: "`postForLocation` sends a POST and returns the value of the `Location` header as a `URI`."
+    - text: "`delete` returns a `ResponseEntity<Void>` that holds the status of the response."
+      why: "`delete` returns `void`. To read the status of a DELETE, use `exchange`."
+    - text: "URI template variables can only be passed as a `Map` of names to values."
+      why: "They can also be passed as a variable argument list, which is expanded in order."
+    - text: "`exchange` takes the HTTP method as an argument and returns a `ResponseEntity`."
+      correct: true
+      why: "`exchange` is the general form: any HTTP method, an optional `HttpEntity` with headers and body, and a `ResponseEntity` as result."
+  explain: |
+    `postForLocation` returns the `Location` URI, `put` and `delete` return nothing, and `exchange` works for any verb and returns a `ResponseEntity`.
+  docs:
+    - label: RestTemplate
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/integration.html#rest-resttemplate

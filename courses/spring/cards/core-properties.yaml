@@ -1,0 +1,45 @@
+- id: core-properties-c01
+  competency: core-properties
+  front: "`${...}` or `#{...}` in `@Value`: which is which?"
+  back: |
+    `${key}` is a **property placeholder**: a lookup in the `Environment`. `#{expression}` is **SpEL**: it is evaluated, and can read other beans or call methods.
+- id: core-properties-c02
+  competency: core-properties
+  front: How do you give `@Value` a default for a missing property?
+  back: |
+    After a colon inside the placeholder: `@Value("${mail.port:25}")`.
+- id: core-properties-c03
+  competency: core-properties
+  front: "`env.getProperty(\"x\")` or `env.getRequiredProperty(\"x\")`: what does each do when `x` is not set?"
+  back: |
+    `getProperty` returns **`null`** (or the default you pass as second argument). `getRequiredProperty` throws **`IllegalStateException`**.
+- id: core-properties-c04
+  competency: core-properties
+  front: What does `@PropertySource` do, and what happens when the file does not exist?
+  back: |
+    It adds a properties file to the `Environment`; it goes on a `@Configuration` class. A missing file makes startup **fail**, unless `ignoreResourceNotFound = true` (default `false`).
+- id: core-properties-c05
+  competency: core-properties
+  front: "A key is set as JVM system property and as environment variable. Which value does the `Environment` return?"
+  back: |
+    The **system property**. System properties are searched before environment variables, and the first hit wins.
+- id: core-properties-c06
+  competency: core-properties
+  front: "When is a bean with `@Profile({\"dev\", \"test\"})` registered? And one without `@Profile`?"
+  back: |
+    When **at least one** of the listed profiles is active. A bean without `@Profile` is **always** registered.
+- id: core-properties-c07
+  competency: core-properties
+  front: When is the `default` profile active?
+  back: |
+    Only when **no profile has been activated**. As soon as any profile is active, `@Profile("default")` beans are left out.
+- id: core-properties-c08
+  competency: core-properties
+  front: Name three ways to activate the profile `dev`.
+  back: |
+    The property `spring.profiles.active=dev` (system property, environment variable; in Spring Boot also `application.properties` or the command line), `setActiveProfiles("dev")` on the environment before `refresh()`, and `@ActiveProfiles("dev")` in tests.
+- id: core-properties-c09
+  competency: core-properties
+  front: "What do `T(...)`, `?:` and `?.` mean in SpEL?"
+  back: |
+    `T(java.lang.Math)` refers to a **class** (for static methods and constants). `a ?: b` is the **Elvis** operator: `b` when `a` is `null`. `a?.b` is **safe navigation**: `null` instead of a `NullPointerException`.

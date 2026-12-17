@@ -14,6 +14,7 @@ A study app for certification exams that runs on your own PC. For hands-on exams
 | RHCE Trainer | Red Hat Certified Engineer in Ansible (EX294) | 13 | 32 | 1 | 103 | not yet |
 | SAA Trainer | AWS Certified Solutions Architect - Associate (SAA-C03) | 20 | 215 questions, 10 optional AWS tasks | 1 | 190 | the tasks: in your own AWS account |
 | AIF Trainer | AWS Certified AI Practitioner (AIF-C01) | 16 | 160 questions, 4 optional AWS tasks | 1 | 144 | the tasks: in your own AWS account |
+| Spring Trainer | Spring Certified Professional (2V0-72.22) | 17 | 170 questions | 1 | 153 | no lab: the exam is all questions |
 
 The two Kubernetes courses share one three-node cluster on Ubuntu 24.04. The two Red Hat courses share three machines running AlmaLinux 10, Rocky Linux 10 or Red Hat Enterprise Linux 10. **The Red Hat courses were written from documentation and have not been run on real machines yet**: expect to fix things the first time.
 
@@ -22,6 +23,8 @@ SAA Trainer needs no machines. SAA-C03 is 65 multiple-choice and multiple-respon
 Both AWS courses also have **optional lab tasks that run in your own AWS account**: setup creates a starting point, you build the solution in the console or with the CLI, and the check reads what you built through the AWS API. **The resources cost money while they exist, and AWS bills your account for them.** Each task says what it builds and what that costs; most cost nothing or a few cents. The app runs your own AWS CLI v2 with the profile you choose and never sees your keys. Before every action it checks that the profile reaches the account you confirmed. Everything the tasks make is named `examprep-...`. **AWS lab setup** (under Guides) walks through the cost warning, the profile and account, and a budget alert by e-mail. It also lists the tasks you set up and did not reset, and has a **complete cleanup** that deletes everything any task made, in every Region you used, and then scans the account again. The tasks were tested against an AWS emulator (moto), not against a real account; the guardrail task was tested against neither. Readiness counts only the questions, so you can pass without them.
 
 AIF Trainer works the same way. AIF-C01 is a foundational exam of 65 questions in 90 minutes on AI, machine learning and generative AI concepts and the AWS services for them, so it has no lab either. It follows version 1.2 of the exam guide, which covers agents, the Model Context Protocol and Amazon Bedrock AgentCore. Like SAA's, its content has not been reviewed by a second person, and services in this area change quickly: when the course and the AWS documentation disagree, the documentation is right.
+
+Spring Trainer has no lab at all. The Spring Professional Develop exam (2V0-72.22) is 60 questions in 130 minutes on Spring Core, data access, Spring MVC, testing, security and Spring Boot, and it asks what Spring does, not for code to be written. The course follows Broadcom's exam guide of January 2024, which names Spring Framework 5.3 and Spring Boot 2.5 as its references: the lessons and questions teach those versions and mark where Spring Framework 6 and Spring Boot 3 differ. The guide gives no weight per section and only a scaled passing score, so the section weights and the 75% pass mark are this app's own. The content was written from the Spring documentation and has not been reviewed by a second person: when the course and the documentation disagree, the documentation is right.
 
 ## What it does
 
@@ -139,6 +142,7 @@ Grading happens on the lab, not in the browser. Each task has a `setup.sh`, a `c
 | CKA and CKAD courses | Run on a real cluster. |
 | RHCSA and RHCE courses | Written from documentation; never run on real machines. Tasks whose author was unsure of a command say so in their solution. |
 | SAA and AIF courses | Written from the AWS exam guides and documentation. The questions are original and have had no second review; no one has compared them with a real exam. |
+| Spring course | Written from Broadcom's exam guide and the Spring reference documentation of the versions the guide names. The questions are original and have had no second review; no one has compared them with a real exam. |
 | SAA and AIF lab tasks | Run end to end (setup, check, solution, check, reset, complete cleanup) against the moto AWS emulator by `npm run test:aws`. Never run against a real AWS account. The guardrail task cannot run on moto. |
 | Proxmox VE | Run against a real host, with the Kubernetes courses. |
 | Hyper-V, vCenter, ESXi, own machines | Written from the vendors' documentation and checked by tests of the commands they generate. Never run against the real thing. |
@@ -255,7 +259,7 @@ RHCSA Trainer and RHCE Trainer share their machines the same way: commands `rhcs
 
 ### A course without a lab
 
-An exam that is all questions needs no machines. Such a course has `"lab": false` in its `course.json` and no `cli`, no `clusterGuide` and no `lab/` folder; start from `courses/saa`, whose `AUTHORING.md` describes the formats.
+An exam that is all questions needs no machines. Such a course has `"lab": false` in its `course.json` and no `cli`, no `clusterGuide` and no `lab/` folder; start from `courses/spring`, which is such a course, or from `courses/saa`; the `AUTHORING.md` of each describes the formats.
 
 - `questions/*.yaml` holds the practice questions: `id`, `competency`, `difficulty`, `stem`, `options` (each with `text`, `why`, and `correct: true` on the right ones), `explain` and optional `docs`. Four options with one correct, five with two, or six with three.
 - An exam file lists its questions in full under `questions:` instead of naming tasks, so they stay out of practice. `validate` checks that the domains get the share of questions their weight asks for.

@@ -1,0 +1,150 @@
+{
+  "id": "spring",
+  "name": "Spring Trainer",
+  "certification": "Spring Certified Professional (2V0-72.22)",
+  "curriculumNote": "Sections and objectives of the Spring Professional Develop exam (2V0-72.22), which leads to the Spring Certified Professional 2024 certification, as published in Broadcom's exam guide of 26 January 2024 (checked 2026-12-17). The guide gives no weight per section: the weights here are this app's own, set from the number of objectives in each section. The exam reports a scaled score with 300 to pass, and the guide does not say how that maps to correct answers: the 75% mark here is this app's own. The guide names Spring Framework 5.3, Spring Boot 2.5 and Spring Data 2021.0 as its references (Spring Boot 2.5 brings Spring Security 5.5), so the course teaches those versions and says where Spring Framework 6 and Spring Boot 3 differ. The competencies split the guide's 19 objectives into 17 study topics; that split is also this app's own. Questions are written for this course from the Spring documentation, not taken from the exam.",
+  "exam": {
+    "basis": "2V0-72.22",
+    "minutes": 130,
+    "passMark": 75,
+    "tasksRange": "60",
+    "itemsLabel": "multiple-choice and multiple-response questions"
+  },
+  "lab": false,
+  "userBuildsCluster": false,
+  "docs": {
+    "offline": true,
+    "hosts": ["docs.spring.io", "spring.io"],
+    "allowed": ["^https://docs\\.spring\\.io/", "^https://spring\\.io/", "^https://start\\.spring\\.io/", "^https://docs\\.broadcom\\.com/", "^https://www\\.broadcom\\.com/"]
+  },
+  "guides": [
+    { "id": "how-to-study", "label": "How to study" },
+    { "id": "question-technique", "label": "Question technique" },
+    { "id": "exam-day", "label": "Exam day" }
+  ],
+  "domains": [
+    {
+      "id": "core",
+      "title": "Spring Core",
+      "short": "Core",
+      "weight": 30,
+      "competencies": [
+        { "id": "core-config", "title": "Java configuration: the application context, @Configuration and @Bean, several configuration files, dependencies and scopes" },
+        { "id": "core-properties", "title": "Properties, profiles and SpEL: @PropertySource, @Value, the Environment and @Profile" },
+        { "id": "core-annotations", "title": "Annotation-based configuration: component scanning, @Autowired, stereotypes, @PostConstruct and @PreDestroy" },
+        { "id": "core-lifecycle", "title": "The bean lifecycle: post-processors, proxies, creation order and injection by type" },
+        { "id": "core-aop", "title": "Aspect-oriented programming: aspects, pointcut expressions and the types of advice" }
+      ]
+    },
+    {
+      "id": "data",
+      "title": "Data management",
+      "short": "Data",
+      "weight": 15,
+      "competencies": [
+        { "id": "data-jdbc", "title": "Spring JDBC: JdbcTemplate, callbacks for result sets and the data access exceptions" },
+        { "id": "data-tx", "title": "Transactions: @Transactional, propagation, rollback rules and transactions in tests" },
+        { "id": "data-jpa", "title": "JPA with Spring Boot and Spring Data repositories" }
+      ]
+    },
+    {
+      "id": "mvc",
+      "title": "Spring MVC",
+      "short": "MVC and REST",
+      "weight": 10,
+      "competencies": [
+        { "id": "mvc-boot", "title": "Web applications with Spring Boot: request processing, a GET controller and deployment" },
+        { "id": "mvc-rest", "title": "REST applications: controllers for every verb, status codes and RestTemplate" }
+      ]
+    },
+    {
+      "id": "test",
+      "title": "Testing",
+      "short": "Testing",
+      "weight": 15,
+      "competencies": [
+        { "id": "test-spring", "title": "Testing Spring applications: JUnit 5, integration tests, profiles and databases" },
+        { "id": "test-boot", "title": "Testing with Spring Boot: @SpringBootTest, MockMvc and slice tests" }
+      ]
+    },
+    {
+      "id": "sec",
+      "title": "Security",
+      "short": "Security",
+      "weight": 10,
+      "competencies": [
+        { "id": "sec-web", "title": "Security concepts, authentication and authorization of web requests" },
+        { "id": "sec-method", "title": "Method-level security: @PreAuthorize, @Secured and the others" }
+      ]
+    },
+    {
+      "id": "boot",
+      "title": "Spring Boot",
+      "short": "Boot",
+      "weight": 20,
+      "competencies": [
+        { "id": "boot-features", "title": "Spring Boot features: starters, dependency management, the build plugin and packaging" },
+        { "id": "boot-autoconfig", "title": "Properties and auto-configuration: loading order, @ConfigurationProperties, conditions and overriding defaults" },
+        { "id": "boot-actuator", "title": "Actuator: endpoints, securing them, custom metrics and health indicators" }
+      ]
+    }
+  ],
+  "plan": {
+    "note": "The exam is 60 questions in 130 minutes. It asks what Spring does: which annotation, which default, what a piece of configuration results in. You do not write code, but you must read it.",
+    "days": [
+      { "title": "How the exam works; Java configuration", "competencies": ["core-config"], "guides": ["how-to-study", "question-technique"] },
+      { "title": "Properties, profiles and SpEL", "competencies": ["core-properties"] },
+      { "title": "Annotation-based configuration", "competencies": ["core-annotations"] },
+      { "title": "The bean lifecycle", "competencies": ["core-lifecycle"] },
+      {
+        "title": "Aspect-oriented programming",
+        "competencies": ["core-aop"],
+        "reviewId": "section-1",
+        "review": "Redo every Spring Core question that you answered wrong."
+      },
+      { "title": "Spring JDBC", "competencies": ["data-jdbc"] },
+      { "title": "Transactions", "competencies": ["data-tx"] },
+      {
+        "title": "JPA and Spring Data",
+        "competencies": ["data-jpa"],
+        "reviewId": "section-2",
+        "review": "Redo every data management question that you answered wrong."
+      },
+      { "title": "Web applications with Spring Boot", "competencies": ["mvc-boot"] },
+      {
+        "title": "REST applications",
+        "competencies": ["mvc-rest"],
+        "reviewId": "section-3",
+        "review": "Redo every Spring MVC question that you answered wrong."
+      },
+      { "title": "Testing Spring applications", "competencies": ["test-spring"] },
+      {
+        "title": "Testing with Spring Boot",
+        "competencies": ["test-boot"],
+        "reviewId": "section-4",
+        "review": "Redo every testing question that you answered wrong."
+      },
+      { "title": "Securing web requests", "competencies": ["sec-web"] },
+      {
+        "title": "Method-level security",
+        "competencies": ["sec-method"],
+        "reviewId": "section-5",
+        "review": "Redo every security question that you answered wrong."
+      },
+      { "title": "Spring Boot features", "competencies": ["boot-features"] },
+      { "title": "Properties and auto-configuration", "competencies": ["boot-autoconfig"] },
+      {
+        "title": "Actuator",
+        "competencies": ["boot-actuator"],
+        "reviewId": "section-6",
+        "review": "Redo every Spring Boot question that you answered wrong."
+      },
+      { "title": "Mock exam A", "exam": "exam-a", "guides": ["exam-day"] },
+      {
+        "title": "Repair and light review",
+        "reviewId": "repair-exam-a",
+        "review": "Read the explanation of every mock exam question you missed, reread the lesson of your weakest section, and clear the practice questions still open there."
+      }
+    ]
+  }
+}

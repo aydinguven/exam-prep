@@ -1,0 +1,256 @@
+- id: boot-actuator-q01
+  competency: boot-actuator
+  difficulty: 1
+  stem: |
+    A web application built with Spring Boot 2.5 adds `spring-boot-starter-actuator`. No `management.*`
+    property is set, and Spring Security is not on the classpath.
+
+    Which Actuator endpoints answer over HTTP?
+  options:
+    - text: "`health` and `info`"
+      why: "That was the default up to Spring Boot 2.4. In 2.5, `info` is enabled but no longer exposed over HTTP by default."
+    - text: "`health` only"
+      correct: true
+      why: "The default of `management.endpoints.web.exposure.include` in Spring Boot 2.5 is `health`."
+    - text: "All endpoints except `shutdown`"
+      why: "That is the set of endpoints that are enabled by default. Exposure over HTTP is a separate setting with a much smaller default."
+    - text: "None, until an `include` list is set"
+      why: "`health` is exposed over HTTP without any configuration."
+  explain: |
+    Enabled and exposed are different things. By default every endpoint except `shutdown` is enabled, but in Spring Boot 2.5 only `health` is exposed over HTTP.
+  docs:
+    - label: Exposing endpoints
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/actuator.html#actuator.endpoints.exposing
+- id: boot-actuator-q02
+  competency: boot-actuator
+  difficulty: 2
+  stem: |
+    A Spring Boot 2.5 web application with Actuator has these two lines in `application.properties`:
+
+    ```properties
+    management.endpoints.web.exposure.include=*
+    management.endpoints.web.exposure.exclude=env,beans
+    ```
+
+    Which statement describes the result?
+  options:
+    - text: "`env` and `beans` are not exposed over HTTP, and every other enabled endpoint is."
+      correct: true
+      why: "`*` selects all endpoints, and `exclude` takes precedence over `include`."
+    - text: "Every endpoint is exposed over HTTP, because `*` in `include` overrides the `exclude` list."
+      why: "It is the other way round: an endpoint named in `exclude` is not exposed, whatever `include` says."
+    - text: "Only `health` is exposed over HTTP, because an `exclude` list switches the `include` list off."
+      why: "Both lists apply together: everything in `include` minus everything in `exclude`."
+    - text: "`env` and `beans` are removed from HTTP and from JMX, because `exclude` applies to every technology."
+      why: "These are the `web` properties. JMX exposure has its own `management.endpoints.jmx.exposure` lists."
+  explain: |
+    `include` and `exclude` take endpoint ids or `*`. `exclude` wins over `include`, and HTTP and JMX are configured separately.
+  docs:
+    - label: Exposing endpoints
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/actuator.html#actuator.endpoints.exposing
+- id: boot-actuator-q03
+  competency: boot-actuator
+  difficulty: 2
+  stem: |
+    A Spring Boot 2.5 web application without Spring Security uses Actuator. Its only Actuator setting is
+    `management.endpoint.shutdown.enabled=true`. A `POST` request to `/actuator/shutdown` is answered with
+    status 404.
+
+    Why?
+  options:
+    - text: "The `shutdown` endpoint can only be invoked over JMX, never over HTTP."
+      why: "It can be called over HTTP with a `POST` request, once it is exposed there."
+    - text: "The `shutdown` endpoint needs a separate management port, set with `management.server.port`."
+      why: "A separate port is optional for every endpoint. It is not a precondition for `shutdown`."
+    - text: "The `shutdown` endpoint is mapped to `DELETE`, so a `POST` request finds no handler."
+      why: "`shutdown` is invoked with `POST`. The request fails because no mapping exists at all."
+    - text: "The `shutdown` endpoint is enabled, but it is not exposed over HTTP."
+      correct: true
+      why: "An endpoint is available only when it is enabled and exposed. `shutdown` must also be added to `management.endpoints.web.exposure.include`."
+  explain: |
+    `shutdown` is the one endpoint that is disabled by default. Enabling it is not enough: it must also be exposed over the technology you call it with.
+  docs:
+    - label: Enabling endpoints
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/actuator.html#actuator.endpoints.enabling
+- id: boot-actuator-q04
+  competency: boot-actuator
+  difficulty: 2
+  stem: |
+    An application is secured with Spring Security and exposes the `health` endpoint. Operators who are logged
+    in should see the details of every health indicator. Anonymous callers should see the overall status and
+    nothing more.
+
+    Which setting achieves this?
+  options:
+    - text: "`management.endpoint.health.show-details=always`"
+      why: "`always` shows the details to every caller, including anonymous ones."
+    - text: "`management.endpoint.health.show-details=never`"
+      why: "`never` is the default and hides the details from everyone, including the operators."
+    - text: "`management.endpoint.health.show-details=when-authorized`"
+      correct: true
+      why: "Details are shown to authorized users only. With no roles configured, every authenticated user counts as authorized."
+    - text: "`management.endpoint.health.show-details=always` with `management.endpoint.health.roles=OPS`"
+      why: "With `always`, the roles are not consulted: every caller sees the details. Roles only narrow `when-authorized`."
+  explain: |
+    `show-details` has three values: `never` (default), `when-authorized` and `always`. `management.endpoint.health.roles` narrows `when-authorized` to certain roles.
+  docs:
+    - label: Health information
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/actuator.html#actuator.endpoints.health
+- id: boot-actuator-q05
+  competency: boot-actuator
+  difficulty: 2
+  stem: |
+    An application sets `management.endpoints.web.base-path=/manage` and exposes all endpoints over HTTP. Its
+    `WebSecurityConfigurerAdapter` configures:
+
+    ```java
+    http.authorizeRequests()
+            .requestMatchers(EndpointRequest.to("health")).permitAll()
+            .requestMatchers(EndpointRequest.toAnyEndpoint()).hasRole("OPS")
+            .anyRequest().authenticated();
+    ```
+
+    Which statement about the Actuator endpoints is true?
+  options:
+    - text: "`/manage/health` is open to everyone, and every other endpoint requires the role `OPS`."
+      correct: true
+      why: "`EndpointRequest` matchers follow the configured base path, and the first matching rule decides: `health` hits the `permitAll()` rule before the general one."
+    - text: "No rule applies to the endpoints, because `EndpointRequest` matches paths under `/actuator` only."
+      why: "The matchers are built from `management.endpoints.web.base-path`. That is the reason to use them instead of path patterns."
+    - text: "Every endpoint requires the role `OPS`, because `toAnyEndpoint()` includes `health` and the stricter rule wins."
+      why: "Rules are tried in the order they are declared. The rule for `health` comes first and matches."
+    - text: "`/manage/health` is open to everyone, and every other endpoint is open to any authenticated user."
+      why: "The other endpoints match `toAnyEndpoint()` before they reach `anyRequest()`, so they need the role `OPS`."
+  explain: |
+    `EndpointRequest.to(...)` and `EndpointRequest.toAnyEndpoint()` create request matchers for Actuator endpoints that respect the base path. As always in Spring Security, the first matching rule applies.
+  docs:
+    - label: Securing HTTP endpoints
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/actuator.html#actuator.endpoints.security
+- id: boot-actuator-q06
+  competency: boot-actuator
+  difficulty: 2
+  stem: |
+    Which two statements about a custom health indicator in Spring Boot 2.5 are true?
+  options:
+    - text: "It must extend `AbstractHealthIndicator`, because a class that only implements the interface is not detected."
+      why: "`AbstractHealthIndicator` is a convenience that turns exceptions into `DOWN`. Implementing `HealthIndicator` is enough."
+    - text: "Any bean that implements `HealthIndicator` is included by the `health` endpoint."
+      correct: true
+      why: "The endpoint collects all health contributor beans from the application context. No further registration is needed."
+    - text: "It must be added to a health group with `management.endpoint.health.group.*` before it is called."
+      why: "Groups are optional subsets. Every indicator is part of the main `health` endpoint without them."
+    - text: "A bean named `stockHealthIndicator` appears in the response under the name `stock`."
+      correct: true
+      why: "The identifier of an indicator is its bean name without the suffix `HealthIndicator`."
+    - text: "It affects the overall status only when `management.endpoint.health.show-details` is `always`."
+      why: "`show-details` decides what the response shows. The overall status is always aggregated from all indicators."
+  explain: |
+    A custom health check is a bean that implements `HealthIndicator` (or extends `AbstractHealthIndicator`). It is named after the bean, minus `HealthIndicator`.
+  docs:
+    - label: Writing custom HealthIndicators
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/actuator.html#actuator.endpoints.health.writing-custom-health-indicators
+- id: boot-actuator-q07
+  competency: boot-actuator
+  difficulty: 2
+  stem: |
+    An application has three health indicators. At the moment one reports `UP`, one reports `UNKNOWN` and one
+    reports `OUT_OF_SERVICE`. The status order and the HTTP status mapping are the defaults of Spring Boot 2.5.
+
+    What does a request to `/actuator/health` return?
+  options:
+    - text: "The status `UP` with HTTP status 200"
+      why: "`OUT_OF_SERVICE` comes before `UP` in the default order, so it decides the overall status."
+    - text: "The status `UNKNOWN` with HTTP status 200"
+      why: "`UNKNOWN` is last in the default order. It is only the overall status when nothing else is reported."
+    - text: "The status `OUT_OF_SERVICE` with HTTP status 503"
+      correct: true
+      why: "The default order is `DOWN`, `OUT_OF_SERVICE`, `UP`, `UNKNOWN`, and the first status present wins. `OUT_OF_SERVICE` maps to 503."
+    - text: "The status `DOWN` with HTTP status 503"
+      why: "No indicator reports `DOWN`. Aggregation picks one of the reported statuses and does not invent another."
+  explain: |
+    The overall health is the first status present in the order `DOWN`, `OUT_OF_SERVICE`, `UP`, `UNKNOWN`. `DOWN` and `OUT_OF_SERVICE` answer with 503, `UP` and `UNKNOWN` with 200.
+  docs:
+    - label: Writing custom HealthIndicators
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/actuator.html#actuator.endpoints.health.writing-custom-health-indicators
+- id: boot-actuator-q08
+  competency: boot-actuator
+  difficulty: 2
+  stem: |
+    An order service keeps incoming orders in an in-memory queue. The operations team wants a metric that
+    shows how many orders are waiting at this moment. The number rises and falls during the day.
+
+    Which Micrometer meter fits this requirement?
+  options:
+    - text: "A `Counter` that is incremented for every order that enters the queue"
+      why: "A counter only goes up. It would show how many orders ever entered, not how many are waiting now."
+    - text: "A `Timer` that is recorded around the method that adds to the queue"
+      why: "A timer measures how often and how long something ran, not a current size."
+    - text: "A `DistributionSummary` that records the queue size on every change"
+      why: "A summary reports the count, total and maximum of recorded values, not the present value."
+    - text: "A `Gauge` that is registered with a function returning the queue size"
+      correct: true
+      why: "A gauge reports a current value that can go up and down. It is sampled when the metric is read."
+  explain: |
+    `Counter`: a count that only increases. `Gauge`: a current value. `Timer`: count and duration of events. `DistributionSummary`: distribution of values that are not durations.
+  docs:
+    - label: Registering custom metrics
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/actuator.html#actuator.metrics.registering-custom
+- id: boot-actuator-q09
+  competency: boot-actuator
+  difficulty: 3
+  stem: |
+    A bean with an injected `MeterRegistry` has executed these two lines exactly once since startup, and the
+    `metrics` endpoint is exposed over HTTP:
+
+    ```java
+    registry.counter("orders.placed", "channel", "web").increment();
+    registry.counter("orders.placed", "channel", "app").increment();
+    ```
+
+    What does `GET /actuator/metrics/orders.placed?tag=channel:web` report?
+  options:
+    - text: "A count of 2, because the endpoint always adds up all meters that share a name"
+      why: "It adds up all meters that match the name and the given tags. The `tag` parameter narrows the match to one meter here."
+    - text: "A count of 1, because the query selects the meter that is tagged `channel=web`"
+      correct: true
+      why: "Name plus tags identify a meter, so the two lines create two counters. The `tag` parameter drills down to the one with `channel=web`."
+    - text: "No value, because registering the same meter name a second time fails"
+      why: "The same name with different tag values is allowed and gives a second meter."
+    - text: "A count of 2, because the second call changes the tag of the existing counter to `app`"
+      why: "A meter's tags never change. A different tag value identifies a different meter."
+  explain: |
+    A meter is identified by its name and its tags. `/actuator/metrics/{name}` sums all meters of that name, and `?tag=KEY:VALUE` restricts the sum to matching tags.
+  docs:
+    - label: Metrics endpoint
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/actuator.html#actuator.metrics.endpoint
+- id: boot-actuator-q10
+  competency: boot-actuator
+  difficulty: 2
+  stem: |
+    A Spring Boot 2.5 web application with Actuator runs with these properties:
+
+    ```properties
+    server.port=8080
+    management.server.port=8081
+    management.endpoints.web.base-path=/manage
+    ```
+
+    Which two statements are true?
+  options:
+    - text: "The `health` endpoint answers on port 8081 under the path `/manage/health`."
+      correct: true
+      why: "The endpoints move to the management port, and the base path replaces the default `/actuator`."
+    - text: "The `health` endpoint also still answers on port 8080 under the path `/actuator/health`."
+      why: "With a separate management port, the endpoints are no longer served on the application port, and `/actuator` is no longer the prefix."
+    - text: "The application's own controllers are still served on port 8080."
+      correct: true
+      why: "`management.server.port` moves the Actuator endpoints only. The application stays on `server.port`."
+    - text: "All endpoints are exposed on port 8081, because the default `include` list applies to the main port only."
+      why: "Exposure does not depend on the port. Without an `include` setting, still only `health` is exposed over HTTP."
+    - text: "The path `/manage` also becomes the context path of the application's own controllers."
+      why: "`management.endpoints.web.base-path` is the prefix of the Actuator endpoints only."
+  explain: |
+    `management.server.port` gives the endpoints their own port, and `management.endpoints.web.base-path` changes their prefix. Neither changes the application's port or paths, and neither changes which endpoints are exposed.
+  docs:
+    - label: Customizing the management server port
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/actuator.html#actuator.monitoring.customizing-management-server-port

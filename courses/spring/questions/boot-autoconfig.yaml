@@ -1,0 +1,254 @@
+- id: boot-autoconfig-q01
+  competency: boot-autoconfig
+  difficulty: 2
+  stem: |
+    The `application.properties` file inside an application's JAR contains `server.port=8081`. The operating
+    system environment contains the variable `SERVER_PORT=8082`. The application is started with
+    `java -jar shop.jar --server.port=8083`.
+
+    On which port does the embedded server listen?
+  options:
+    - text: "On 8081, because the file that is packaged with the application is always read last"
+      why: "Config data files rank below environment variables and command-line arguments, wherever the file is."
+    - text: "On 8082, because the operating system environment overrides every other source"
+      why: "Environment variables override the properties files, but command-line arguments rank above them."
+    - text: "On 8083, because command-line arguments override environment variables and files"
+      correct: true
+      why: "`SpringApplication` turns `--server.port=8083` into a property with a higher precedence than system properties, environment variables and config data files."
+    - text: "On 8080, because conflicting values make Spring Boot fall back to the default"
+      why: "There is no conflict handling. The value from the source with the highest precedence is used."
+  explain: |
+    Command-line arguments beat Java system properties, which beat environment variables, which beat `application.properties`.
+  docs:
+    - label: Externalized configuration
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.external-config
+- id: boot-autoconfig-q02
+  competency: boot-autoconfig
+  difficulty: 2
+  stem: |
+    The classpath root of an application contains two files. `application.properties` sets
+    `shop.currency=EUR`, and `application-prod.properties` sets `shop.currency=USD`. No other property source
+    sets this key. The application is started with `--spring.profiles.active=prod`.
+
+    Which value does `shop.currency` have?
+  options:
+    - text: "The value from `application-prod.properties`: a profile-specific file overrides the general one."
+      correct: true
+      why: "Both files are loaded. In the same location the profile-specific file always overrides the non-specific one."
+    - text: "The value from `application.properties`: the general file is loaded last and wins."
+      why: "The order is the other way round: the general file first, then the profile-specific file on top of it."
+    - text: "The value from `application.properties`: a profile-specific file can add keys but not change them."
+      why: "A profile-specific file overrides keys of the general file. That is its main use."
+    - text: "None: the application fails to start, because the key is defined twice."
+      why: "The same key in several property sources is normal. The source with the higher precedence supplies the value."
+  explain: |
+    `application-{profile}.properties` is loaded in addition to `application.properties` when the profile is active, and it overrides the general file.
+  docs:
+    - label: Profile specific files
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.external-config.files.profile-specific
+- id: boot-autoconfig-q03
+  competency: boot-autoconfig
+  difficulty: 2
+  stem: |
+    A Spring Boot 2.5 application contains this class, in a subpackage of the main class's package. The class
+    has no other annotation, and the main class carries only `@SpringBootApplication`.
+
+    ```java
+    @ConfigurationProperties(prefix = "shop.mail")
+    public class MailProperties {
+        private String host;
+        // getter and setter
+    }
+    ```
+
+    A `@Service` class has the constructor `MailService(MailProperties properties)`. What happens at startup?
+  options:
+    - text: "A `MailProperties` bean is created and bound, because component scanning detects the annotation."
+      why: "`@ConfigurationProperties` is not a stereotype annotation. Component scanning ignores the class."
+    - text: "Startup fails, because no bean of type `MailProperties` is defined."
+      correct: true
+      why: "The annotation alone registers nothing. The class needs `@EnableConfigurationProperties`, `@ConfigurationPropertiesScan` or a bean definition of its own."
+    - text: "A `MailProperties` bean is created, but `host` stays `null` until binding is switched on."
+      why: "There is no bean at all, so there is nothing to bind. Registration is what is missing."
+    - text: "Spring passes a new, unbound `MailProperties` object, because the class has a default constructor."
+      why: "Spring injects beans only. It does not instantiate an arbitrary class to satisfy a constructor parameter."
+  explain: |
+    A `@ConfigurationProperties` class must be registered: with `@EnableConfigurationProperties`, with `@ConfigurationPropertiesScan`, or as a bean (`@Component` or a `@Bean` method).
+  docs:
+    - label: Enabling @ConfigurationProperties-annotated types
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.external-config.typesafe-configuration-properties.enabling-annotated-types
+- id: boot-autoconfig-q04
+  competency: boot-autoconfig
+  difficulty: 2
+  stem: |
+    Which two statements about `@ConfigurationProperties` compared with `@Value` are true?
+  options:
+    - text: "`@ConfigurationProperties` reads only the application property files, `@Value` reads every property source."
+      why: "Both read from the whole `Environment`: files, environment variables, system properties and command-line arguments."
+    - text: "`@Value` can evaluate a SpEL expression, `@ConfigurationProperties` cannot."
+      correct: true
+      why: "`@Value(\"#{...}\")` is evaluated as an expression. Property binding with `@ConfigurationProperties` does not evaluate SpEL."
+    - text: "`@Value` produces the metadata that lets an IDE complete property names."
+      why: "The metadata is generated from `@ConfigurationProperties` classes. `@Value` has no metadata support."
+    - text: "`@ConfigurationProperties` supports relaxed binding fully, `@Value` only in a limited form."
+      correct: true
+      why: "A `@ConfigurationProperties` field `remoteAddress` binds from `remote-address`, `remote_address` and an upper-case environment variable. `@Value` has limited support for this."
+    - text: "`@ConfigurationProperties` must be repeated on every field that is to be bound."
+      why: "It is placed once, on the class or on a `@Bean` method, with a prefix. Every property under the prefix is bound."
+  explain: |
+    `@ConfigurationProperties`: a typed group of properties, relaxed binding, metadata, validation, no SpEL. `@Value`: a single value, SpEL, limited relaxed binding.
+  docs:
+    - label: "@ConfigurationProperties vs. @Value"
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.external-config.typesafe-configuration-properties.vs-value-annotation
+- id: boot-autoconfig-q05
+  competency: boot-autoconfig
+  difficulty: 2
+  stem: |
+    How does Spring Boot 2.5 find the auto-configuration classes that it considers at startup?
+  options:
+    - text: "It component-scans the packages of all starters on the classpath for `@Configuration` classes."
+      why: "Auto-configuration classes are deliberately kept out of component scanning. Starters are mostly empty JARs anyway."
+    - text: "It component-scans the package of the main class for classes with `@EnableAutoConfiguration`."
+      why: "`@EnableAutoConfiguration` switches the mechanism on. It does not mark the classes that are applied."
+    - text: "It reads their names from the `<dependencyManagement>` section of `spring-boot-dependencies`."
+      why: "The BOM manages dependency versions for the build. It is not read by the running application."
+    - text: "It reads their names from the `META-INF/spring.factories` files of the JARs on the classpath."
+      correct: true
+      why: "The classes are listed there under the key `org.springframework.boot.autoconfigure.EnableAutoConfiguration` and are then filtered by their conditions."
+  explain: |
+    In Spring Boot 2.5, `@EnableAutoConfiguration` loads the candidates from `META-INF/spring.factories`. Each candidate applies only if its `@Conditional` annotations match.
+  docs:
+    - label: Locating auto-configuration candidates
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.developing-auto-configuration.locating-auto-configuration-candidates
+- id: boot-autoconfig-q06
+  competency: boot-autoconfig
+  difficulty: 3
+  stem: |
+    This class is listed as an auto-configuration class in `META-INF/spring.factories`:
+
+    ```java
+    @Configuration
+    public class ClockAutoConfiguration {
+
+        @Bean
+        @ConditionalOnProperty(prefix = "shop.clock", name = "enabled")
+        public Clock shopClock() {
+            return Clock.systemUTC();
+        }
+    }
+    ```
+
+    In which case is the `shopClock` bean created?
+  options:
+    - text: "Only when `shop.clock.enabled` is present and has a value other than `false`."
+      correct: true
+      why: "Without `havingValue`, the condition matches any value except `false`. Without `matchIfMissing = true`, an absent property does not match."
+    - text: "When `shop.clock.enabled` is absent, or is present with a value other than `false`."
+      why: "An absent property matches only with `matchIfMissing = true`, and that attribute defaults to `false`."
+    - text: "Only when `shop.clock.enabled` has exactly the value `true`."
+      why: "That would need `havingValue = \"true\"`. Without it, any value that is not `false` matches."
+    - text: "Whenever at least one property with the prefix `shop.clock` is present."
+      why: "The condition tests the named property `shop.clock.enabled`, not the prefix as a whole."
+  explain: |
+    `@ConditionalOnProperty` by default: the property must be present and not equal to `false`. `havingValue` demands one value, `matchIfMissing = true` lets an absent property match.
+  docs:
+    - label: Property conditions
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.developing-auto-configuration.condition-annotations.property-conditions
+- id: boot-autoconfig-q07
+  competency: boot-autoconfig
+  difficulty: 2
+  stem: |
+    An application has `spring-boot-starter-jdbc` and an embedded database driver on its classpath, and Spring
+    Boot auto-configures a `DataSource` for it. A developer now adds a `@Bean` method that returns the
+    developer's own `DataSource` to a `@Configuration` class of the application.
+
+    How many `DataSource` beans does the application context contain after this change, and why?
+  options:
+    - text: "Two: both are registered, so injecting a `DataSource` by type becomes ambiguous."
+      why: "The auto-configured bean is conditional. It is not registered when the application already defines a `DataSource`."
+    - text: "One, the auto-configured one: auto-configuration is applied last and replaces beans of the same type."
+      why: "Being applied last is what lets auto-configuration see the developer's bean and step back. It never replaces user beans."
+    - text: "One, the developer's: the auto-configured `DataSource` is only created when none is defined."
+      correct: true
+      why: "The auto-configuration backs off when the application defines its own bean of that type."
+    - text: "None: startup fails until `spring.main.allow-bean-definition-overriding` is set to `true`."
+      why: "That property is about two definitions with the same bean name. Here the conditional definition is simply skipped."
+  explain: |
+    Auto-configuration is non-invasive: define your own bean and the auto-configured one of that type backs off.
+  docs:
+    - label: Gradually replacing auto-configuration
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/using.html#using.auto-configuration.replacing
+- id: boot-autoconfig-q08
+  competency: boot-autoconfig
+  difficulty: 2
+  stem: |
+    An application has Spring JDBC on its classpath because a library needs it, but the application must not
+    get an auto-configured `DataSource`.
+
+    Which two measures stop `DataSourceAutoConfiguration` from being applied?
+  options:
+    - text: "`@SpringBootApplication(exclude = DataSourceAutoConfiguration.class)` on the main class"
+      correct: true
+      why: "`exclude` is an alias for the attribute of `@EnableAutoConfiguration` and removes the class from the candidates."
+    - text: "`@ComponentScan` with an `excludeFilters` entry for the class, on the main class"
+      why: "Auto-configuration classes are not found by component scanning, so a scan filter cannot remove them."
+    - text: "`@ImportAutoConfiguration(DataSourceAutoConfiguration.class)` on a `@Configuration` class"
+      why: "That annotation imports the named auto-configuration class. It does the opposite of excluding it."
+    - text: "`spring.autoconfigure.exclude` with the fully qualified class name, in `application.properties`"
+      correct: true
+      why: "The property is the external way to exclude auto-configuration classes and can be combined with the annotation attribute."
+    - text: "`@ConditionalOnMissingBean(DataSource.class)` on the main class"
+      why: "A condition on the main class decides about the main class. It has no effect on an auto-configuration class."
+  explain: |
+    Exclude an auto-configuration class with `exclude` or `excludeName` on `@SpringBootApplication` (or `@EnableAutoConfiguration`), or with the property `spring.autoconfigure.exclude`.
+  docs:
+    - label: Disabling specific auto-configuration classes
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/using.html#using.auto-configuration.disabling-specific
+- id: boot-autoconfig-q09
+  competency: boot-autoconfig
+  difficulty: 2
+  stem: |
+    A developer expects Spring Boot to auto-configure a `JdbcTemplate`, but no such bean exists in the running
+    application. The developer wants to see which auto-configuration classes were applied, which were not,
+    and for what reason.
+
+    What gives the developer this information?
+  options:
+    - text: "Calling Actuator's `beans` endpoint, which lists the conditions next to each bean"
+      why: "The `beans` endpoint lists the beans that exist. It does not say why another bean was not created."
+    - text: "Starting the application with `--debug`, which logs the conditions report"
+      correct: true
+      why: "The report lists every auto-configuration class with the conditions that matched or did not match."
+    - text: "Calling Actuator's `configprops` endpoint, which lists the auto-configurations that were skipped"
+      why: "`configprops` shows the `@ConfigurationProperties` beans and their values, not condition outcomes."
+    - text: "Setting `spring.main.log-startup-info=true`, which logs each auto-configuration decision"
+      why: "That property is `true` by default and only controls the startup lines about the application, such as its process id and active profiles."
+  explain: |
+    The conditions report shows why each auto-configuration did or did not apply. Get it with `--debug` or `debug=true`, or from Actuator's `conditions` endpoint.
+  docs:
+    - label: Gradually replacing auto-configuration
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/using.html#using.auto-configuration.replacing
+- id: boot-autoconfig-q10
+  competency: boot-autoconfig
+  difficulty: 2
+  stem: |
+    An executable JAR is started from the directory `/opt/shop`. Four `application.properties` files set
+    `shop.region` to different values: one in the classpath root, one in the classpath package `/config`, one
+    in `/opt/shop` and one in `/opt/shop/config`. No profile is active and no other source sets the key.
+
+    Which file supplies the value?
+  options:
+    - text: "The file in the classpath root, because packaged defaults are applied last"
+      why: "The classpath root is the first of the default locations, so every other location overrides it."
+    - text: "The file in the classpath package `/config`, because a `config` location inside the JAR ranks highest"
+      why: "It overrides the classpath root, but files outside the JAR override both classpath locations."
+    - text: "The file in `/opt/shop`, because the current directory is searched after its subdirectories"
+      why: "The current directory is searched before its `config` subdirectory, so the subdirectory overrides it."
+    - text: "The file in `/opt/shop/config`, because the `config` subdirectory overrides the other three"
+      correct: true
+      why: "The default locations are, with later ones overriding earlier ones: classpath root, classpath `/config`, current directory, `config/` in the current directory."
+  explain: |
+    Default locations, lowest to highest: classpath root, classpath `/config`, current directory, `config/` subdirectory (and its immediate child directories). Outside the JAR beats inside.
+  docs:
+    - label: External application properties
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.external-config.files

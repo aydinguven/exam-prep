@@ -1,0 +1,45 @@
+- id: sec-web-c01
+  competency: sec-web
+  front: Authentication or authorization. Which is which?
+  back: |
+    **Authentication** verifies who the caller is. **Authorization** decides whether that authenticated principal may access the resource. Authentication comes first.
+- id: sec-web-c02
+  competency: sec-web
+  front: How does code read the current user, and where is it kept by default?
+  back: |
+    `SecurityContextHolder.getContext().getAuthentication()`. The holder keeps the `SecurityContext` in a **`ThreadLocal`** by default, so it is visible on the request thread only.
+- id: sec-web-c03
+  competency: sec-web
+  front: "`DelegatingFilterProxy`, `FilterChainProxy`, `SecurityFilterChain`. Who does what?"
+  back: |
+    `DelegatingFilterProxy` (Spring Framework) is the servlet filter that delegates to a bean. That bean is `FilterChainProxy`, which picks the **first matching** `SecurityFilterChain` and runs its security filters.
+- id: sec-web-c04
+  competency: sec-web
+  front: Only `spring-boot-starter-security` was added. What does Spring Boot set up?
+  back: |
+    Every request needs authentication. One user **`user`** with a generated password, logged at startup. Form login and HTTP Basic. Change the user with `spring.security.user.name` and `spring.security.user.password`.
+- id: sec-web-c05
+  competency: sec-web
+  front: Which beans make Spring Boot's security defaults back off?
+  back: |
+    A `SecurityFilterChain` or `WebSecurityConfigurerAdapter` bean replaces the **default web security**. A `UserDetailsService`, `AuthenticationProvider` or `AuthenticationManager` bean removes the **generated user**. Each backs off separately.
+- id: sec-web-c06
+  competency: sec-web
+  front: "`hasRole(\"ADMIN\")` or `hasAuthority(\"ADMIN\")`. What is the difference?"
+  back: |
+    `hasRole("ADMIN")` adds the prefix and checks the authority **`ROLE_ADMIN`**. `hasAuthority("ADMIN")` checks exactly `ADMIN`. So `hasRole("ADMIN")` equals `hasAuthority("ROLE_ADMIN")`.
+- id: sec-web-c07
+  competency: sec-web
+  front: Several `antMatchers` rules match the same request. Which one applies?
+  back: |
+    The **first one declared**. Rules are tried in order, not by how specific they are. Put specific patterns first and `anyRequest()` last.
+- id: sec-web-c08
+  competency: sec-web
+  front: A logged-in user without the required role requests a URL. Which status, and which for a caller who is not logged in?
+  back: |
+    **403** for the authenticated user without the authority. A caller who is not authenticated is asked to authenticate: redirect to the login page (form login) or **401** with `WWW-Authenticate` (HTTP Basic).
+- id: sec-web-c09
+  competency: sec-web
+  front: "What does `{bcrypt}` in front of a stored password mean?"
+  back: |
+    It is the id that tells `DelegatingPasswordEncoder` (the default) which encoder checks the password. `{noop}` means plain text. No id at all: `There is no PasswordEncoder mapped for the id "null"`.

@@ -1,0 +1,45 @@
+- id: sec-method-c01
+  competency: sec-method
+  front: Which annotation switches method security on, and what is enabled by default?
+  back: |
+    `@EnableGlobalMethodSecurity` on a `@Configuration` class. **Nothing** by default: `prePostEnabled`, `securedEnabled` and `jsr250Enabled` are all `false`. Spring Boot does not add it for you.
+- id: sec-method-c02
+  competency: sec-method
+  front: "Which attribute of `@EnableGlobalMethodSecurity` enables which annotations?"
+  back: |
+    `prePostEnabled`: `@PreAuthorize`, `@PostAuthorize`, `@PreFilter`, `@PostFilter`. `securedEnabled`: `@Secured`. `jsr250Enabled`: `@RolesAllowed`.
+- id: sec-method-c03
+  competency: sec-method
+  front: "`@PreAuthorize` or `@PostAuthorize`. When does each run, and what if the expression is false?"
+  back: |
+    `@PreAuthorize` runs **before** the method: the method is not called. `@PostAuthorize` runs **after** it and can use `returnObject`: the method has already run. Both throw `AccessDeniedException`.
+- id: sec-method-c04
+  competency: sec-method
+  front: "What do `@PreFilter` and `@PostFilter` do with elements that fail the expression?"
+  back: |
+    They **remove** them, without an exception: `@PreFilter` from a collection argument, `@PostFilter` from the returned collection. The current element is `filterObject`.
+- id: sec-method-c05
+  competency: sec-method
+  front: "A user has the authority `ROLE_ADMIN`. What do you write in `@Secured`, `@RolesAllowed` and `@PreAuthorize`?"
+  back: |
+    `@Secured("ROLE_ADMIN")` (no prefix is added), `@RolesAllowed("ADMIN")` (prefix added by default), `@PreAuthorize("hasRole('ADMIN')")` (`hasRole` adds the prefix).
+- id: sec-method-c06
+  competency: sec-method
+  front: Which names can a method security expression use for the caller, an argument and the result?
+  back: |
+    `authentication` and `principal` for the caller, `#argumentName` for a method argument, `returnObject` for the result (in `@PostAuthorize`).
+- id: sec-method-c07
+  competency: sec-method
+  front: "A method calls `this.secured()`, and `secured()` carries `@PreAuthorize`. Is the rule checked?"
+  back: |
+    **No.** Method security is applied by a proxy, and a call through `this` does not pass the proxy. The same holds for objects created with `new` instead of by Spring.
+- id: sec-method-c08
+  competency: sec-method
+  front: What does the caller get when method security denies a call?
+  back: |
+    An **`AccessDeniedException`**. In a web request `ExceptionTranslationFilter` turns it into status **403** for a logged-in user, or starts authentication for an anonymous one.
+- id: sec-method-c09
+  competency: sec-method
+  front: URL rules or method security. When do you need method security?
+  back: |
+    When the rule depends on an **argument or the returned object**, or when one service method is reached through several URLs or callers. URL rules fit whole paths. The reference recommends using both.

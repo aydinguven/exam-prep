@@ -1,0 +1,264 @@
+- id: core-properties-q01
+  competency: core-properties
+  difficulty: 1
+  stem: |
+    A bean has this field, and no property source contains the key `mail.port`:
+
+    ```java
+    @Value("${mail.port:25}")
+    private int port;
+    ```
+
+    What is the value of `port` after injection?
+  options:
+    - text: "`0`, because an unresolved placeholder leaves an `int` field at its Java default."
+      why: "The placeholder is not unresolved: it carries a default, and Spring injects that."
+    - text: "None: startup fails, because the placeholder `mail.port` cannot be resolved."
+      why: A failure is only possible for a placeholder without a default value.
+    - text: "`25`, because the text after the colon is the default for a missing key."
+      correct: true
+      why: "`${key:default}` resolves to the default when no property source has the key. Spring then converts the text `25` to `int`."
+    - text: "None: startup fails, because the text `mail.port:25` cannot be converted to `int`."
+      why: The colon separates the key from its default. Only the resolved value, `25`, is converted.
+  explain: |
+    A placeholder can carry a default after a colon: `${key:default}`. The resolved text is converted to the type of the injection point.
+  docs:
+    - label: Using @Value
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-value-annotations
+- id: core-properties-q02
+  competency: core-properties
+  difficulty: 2
+  stem: |
+    The file `app.properties` contains the line `db.url=jdbc:postgresql://db1/shop` and is registered with
+    `@PropertySource`. A constructor parameter of type `String` must receive this value.
+
+    Which annotation on the parameter does that?
+  options:
+    - text: "`@Value(\"#{db.url}\")`"
+      why: "`#{...}` is a SpEL expression. This one looks for a bean named `db` and reads its `url` property."
+    - text: "`@Value(\"db.url\")`"
+      why: Without `${...}` the text is not a placeholder. The parameter receives the literal string `db.url`.
+    - text: "`@Value(\"#{'db.url'}\")`"
+      why: This SpEL expression is a string literal. It evaluates to the text `db.url`, not to the value of the property.
+    - text: "`@Value(\"${db.url}\")`"
+      correct: true
+      why: "`${...}` is a property placeholder. It is resolved against the property sources of the `Environment`, which include the file added by `@PropertySource`."
+  explain: |
+    `${key}` looks a property up. `#{expression}` evaluates SpEL, where a bare name refers to a bean.
+  docs:
+    - label: Using @Value
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-value-annotations
+    - label: Expressions in bean definitions
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#expressions-beandef
+- id: core-properties-q03
+  competency: core-properties
+  difficulty: 2
+  stem: |
+    A bean has the `Environment` injected as `env` and runs these two lines. Neither key is defined in any property
+    source.
+
+    ```java
+    String region = env.getProperty("app.region");
+    String zone = env.getRequiredProperty("app.zone");
+    ```
+
+    What happens?
+  options:
+    - text: Both calls return `null`, because neither key can be resolved.
+      why: "Only `getProperty` returns `null`. `getRequiredProperty` never returns `null`: it throws."
+    - text: "`region` is `null`, and the second line throws an `IllegalStateException`."
+      correct: true
+      why: "`getProperty` returns `null` for a key that cannot be resolved. `getRequiredProperty` throws `IllegalStateException` in that case."
+    - text: The first line already throws an `IllegalStateException` for its missing key.
+      why: "`getProperty` does not throw for a missing key. It returns `null`, or the default when one is passed."
+    - text: "`region` is an empty string, and `zone` is `null`."
+      why: A missing key gives `null` from `getProperty`, not an empty string, and `getRequiredProperty` throws.
+  explain: |
+    `getProperty` is lenient and returns `null` (or the default you pass). `getRequiredProperty` throws `IllegalStateException` when the key is missing.
+  docs:
+    - label: PropertyResolver (Javadoc)
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/core/env/PropertyResolver.html
+- id: core-properties-q04
+  competency: core-properties
+  difficulty: 2
+  stem: |
+    Which two statements about `@Profile` are true?
+  options:
+    - text: A bean without `@Profile` is registered whichever profiles are active.
+      correct: true
+      why: A profile only restricts the beans that are annotated with it. Everything else is always registered.
+    - text: "`@Profile({\"dev\", \"test\"})` registers the bean only when both profiles are active."
+      why: "Several profile names mean \"any of them\". Requiring both is written as the expression `dev & test`."
+    - text: "`@Profile(\"!prod\")` registers the bean when the profile `prod` is not active."
+      correct: true
+      why: "The `!` prefix negates a profile: the bean is registered as long as that profile is not active."
+    - text: "`@Profile` is allowed on classes only, not on single `@Bean` methods."
+      why: It can be put on a component or configuration class and on an individual `@Bean` method.
+    - text: A context can have only one active profile at a time.
+      why: Any number of profiles can be active. `spring.profiles.active` takes a comma-separated list.
+  explain: |
+    `@Profile` with several names means at least one of them, `!` negates, and beans without the annotation are always registered.
+  docs:
+    - label: Using @Profile
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-definition-profiles-java
+- id: core-properties-q05
+  competency: core-properties
+  difficulty: 3
+  stem: |
+    A configuration class that is always loaded contains these two methods:
+
+    ```java
+    @Bean
+    @Profile("default")
+    public DataSource embedded() { /* ... */ }
+
+    @Bean
+    @Profile("cloud")
+    public DataSource managed() { /* ... */ }
+    ```
+
+    The application is started with `-Dspring.profiles.active=metrics`.
+
+    Which of the two `DataSource` beans are registered?
+  options:
+    - text: Only `embedded`, because the default profile applies when `cloud` is not active.
+      why: The default profile does not fill in for a single missing profile. It applies only when no profile at all is active.
+    - text: Only `managed`, because an explicitly named profile replaces the default profile.
+      why: "`cloud` is not among the active profiles. Only `metrics` is."
+    - text: Both, because `metrics` matches neither method and so restricts nothing.
+      why: A `@Profile` method is registered only when its own condition holds. Neither condition holds here.
+    - text: Neither, because `metrics` is active and matches none of the two methods.
+      correct: true
+      why: With `metrics` active, the default profile is off, and `cloud` was not activated. No `DataSource` is registered.
+  explain: |
+    The `default` profile is active only while no profile has been activated. Activating any profile, even an unrelated one, switches it off.
+  docs:
+    - label: Default profile
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-definition-profiles-default
+- id: core-properties-q06
+  competency: core-properties
+  difficulty: 2
+  stem: |
+    An application is built once and runs on a test server and in production. On the test server the beans that are
+    marked `@Profile("test")` must be registered, without a change to the code or to the built package.
+
+    How can the operator of the test server achieve this?
+  options:
+    - text: Start the JVM with `-Dspring.profiles.active=test`.
+      correct: true
+      why: "`spring.profiles.active` is read from the `Environment`, and JVM system properties are one of its property sources. Nothing in the package changes."
+    - text: "Add `@ActiveProfiles(\"test\")` to the main configuration class."
+      why: "`@ActiveProfiles` belongs to the test framework and goes on integration test classes. It would also be a code change."
+    - text: "Add `@PropertySource(\"classpath:test.properties\")` to a configuration class."
+      why: This adds a properties file and changes the code. It does not select which profile beans are registered on this server.
+    - text: "Call `setActiveProfiles(\"test\")` on the environment after the context has started."
+      why: Profiles are evaluated while the context is built, so this is too late, and it changes the code.
+  explain: |
+    Profiles are activated from outside with the `spring.profiles.active` property, for example as a system property or an environment variable.
+  docs:
+    - label: Activating a profile
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-definition-profiles-enable
+- id: core-properties-q07
+  competency: core-properties
+  difficulty: 2
+  stem: |
+    A standalone application uses Spring's `StandardEnvironment` without additional property sources. The key
+    `region` is set as an operating system environment variable with the value `eu` and as a JVM system property
+    with `-Dregion=us`.
+
+    What does `env.getProperty("region")` return?
+  options:
+    - text: "`us`, because system properties are searched before environment variables."
+      correct: true
+      why: The property sources are searched in order and the first one that has the key supplies the value. System properties come first.
+    - text: "`eu`, because environment variables are searched before system properties."
+      why: "The order is the reverse: JVM system properties have precedence over environment variables."
+    - text: "`us,eu`, because values for one key are merged over all property sources."
+      why: Values are never merged. A source with higher precedence completely overrides the others.
+    - text: "Nothing: an exception reports that the key `region` is ambiguous."
+      why: A key in several sources is normal. The search just stops at the first hit.
+  explain: |
+    The `Environment` searches its property sources in order: JVM system properties before operating system environment variables. The first hit wins; nothing is merged.
+  docs:
+    - label: PropertySource abstraction
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-property-source-abstraction
+- id: core-properties-q08
+  competency: core-properties
+  difficulty: 2
+  stem: |
+    A context is created from this class. The classpath contains no file named `extra.properties`.
+
+    ```java
+    @Configuration
+    @PropertySource("classpath:extra.properties")
+    public class ExtraConfig { }
+    ```
+
+    What happens when the context starts?
+  options:
+    - text: The context starts, and the missing property source is skipped.
+      why: That is the behaviour with `ignoreResourceNotFound = true`. The default of that attribute is `false`.
+    - text: The context fails to start, because the resource cannot be found.
+      correct: true
+      why: By default a `@PropertySource` location must exist. A missing file is only tolerated with `ignoreResourceNotFound = true`.
+    - text: The context starts, and Spring loads `extra.yml` instead if it exists.
+      why: "`@PropertySource` has no such fallback, and it cannot load YAML files at all."
+    - text: The context starts and fails later, when a key of the file is first used.
+      why: The file is read while the configuration class is processed, so the failure comes at startup.
+  explain: |
+    A `@PropertySource` file is required unless the annotation sets `ignoreResourceNotFound = true`.
+  docs:
+    - label: PropertySource (Javadoc)
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/context/annotation/PropertySource.html
+- id: core-properties-q09
+  competency: core-properties
+  difficulty: 2
+  stem: |
+    A component contains this field:
+
+    ```java
+    @Value("#{rateConfig.baseRate * 2}")
+    private double doubleRate;
+    ```
+
+    What must exist for this injection to work?
+  options:
+    - text: A property with the key `rateConfig.baseRate` in one of the property sources.
+      why: "A property lookup would be written `${rateConfig.baseRate}`. Inside `#{...}` the name `rateConfig` is not a property key."
+    - text: A JVM system property named `rateConfig` that holds a number.
+      why: "System properties are reached through the predefined variable `systemProperties`, as in `systemProperties['rateConfig']`."
+    - text: A bean named `rateConfig` with a readable property `baseRate`.
+      correct: true
+      why: In a SpEL expression of a bean definition, every bean of the context is available under its bean name, and `.baseRate` reads a property of that bean.
+    - text: A class named `rateConfig` with a static field `baseRate`.
+      why: A class is referenced with the `T(...)` operator, for example `T(com.bank.RateConfig).BASE_RATE`.
+  explain: |
+    In `#{...}` a bare name is a bean name. Properties need `${...}`, system properties `systemProperties[...]`, and classes `T(...)`.
+  docs:
+    - label: Expressions in bean definitions
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#expressions-beandef
+- id: core-properties-q10
+  competency: core-properties
+  difficulty: 2
+  stem: |
+    Which two statements about SpEL expressions in a `@Value` annotation are true?
+  options:
+    - text: "`#{T(java.lang.Math).random()}` calls a static method of a class."
+      correct: true
+      why: The `T(...)` operator refers to a class. Static methods are called on it.
+    - text: "`#{order.customer?.name}` throws a `NullPointerException` when `customer` is `null`."
+      why: "`?.` is the safe navigation operator. It yields `null` instead of throwing."
+    - text: "`#{systemProperties['pop3.port'] ?: 25}` yields `25` when that system property is not set."
+      correct: true
+      why: "`?:` is the Elvis operator: it returns the left side unless that is `null`, and the right side otherwise."
+    - text: An expression can use literals and operators, but it cannot call methods on objects.
+      why: Method invocation is part of the language, on beans and on other objects.
+    - text: An expression can read system properties, but it cannot refer to other beans.
+      why: All beans of the context are available in the expression under their bean names.
+  explain: |
+    SpEL is a full expression language: `T(...)` for classes, `?:` for a default on `null`, `?.` for null-safe navigation, plus method calls and bean references.
+  docs:
+    - label: The Elvis operator
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#expressions-operator-elvis
+    - label: Types
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#expressions-types

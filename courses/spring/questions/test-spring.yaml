@@ -1,0 +1,258 @@
+- id: test-spring-q01
+  competency: test-spring
+  difficulty: 1
+  stem: |
+    Which pair of annotations is `@SpringJUnitConfig(AppConfig.class)` a shortcut for?
+  options:
+    - text: "`@ExtendWith(SpringExtension.class)` and `@ContextConfiguration(classes = AppConfig.class)`"
+      correct: true
+      why: "`@SpringJUnitConfig` is a composed annotation of exactly these two, and its `value` is an alias for `classes`."
+    - text: "`@RunWith(SpringRunner.class)` and `@ContextConfiguration(classes = AppConfig.class)`"
+      why: "`@RunWith(SpringRunner.class)` is how JUnit 4 tests use the TestContext framework. `@SpringJUnitConfig` is for JUnit 5."
+    - text: "`@ExtendWith(SpringExtension.class)` and `@Import(AppConfig.class)`"
+      why: "`@Import` adds configuration classes to another configuration class. The test's context is named by `@ContextConfiguration`."
+    - text: "`@ExtendWith(MockitoExtension.class)` and `@ContextConfiguration(classes = AppConfig.class)`"
+      why: "`MockitoExtension` initializes Mockito mocks. The extension that connects Spring to JUnit 5 is `SpringExtension`."
+  explain: |
+    `@SpringJUnitConfig` registers the `SpringExtension` with JUnit 5 and names the configuration to load, in one annotation.
+  docs:
+    - label: "@SpringJUnitConfig"
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#integration-testing-annotations-junit-jupiter-springjunitconfig
+- id: test-spring-q02
+  competency: test-spring
+  difficulty: 2
+  stem: |
+    ```java
+    class CounterTests {
+        private int count = 0;
+
+        @BeforeEach
+        void setUp() { count++; }
+
+        @Test
+        void first() { assertEquals(1, count); }
+
+        @Test
+        void second() { assertEquals(1, count); }
+    }
+    ```
+
+    What is the result when JUnit 5 runs this class?
+  options:
+    - text: "One test fails, because `count` is 2 when the second test method runs."
+      why: That would need one shared test instance. By default JUnit 5 creates a new instance for every test method, so `count` starts at 0 each time.
+    - text: "Both tests fail, because a `@BeforeEach` method must be `static` to be called."
+      why: "Only `@BeforeAll` and `@AfterAll` methods must be `static`. A `@BeforeEach` method is an instance method."
+    - text: "Both tests pass, because each test method runs on a new instance of the class."
+      correct: true
+      why: "The default test instance lifecycle is per method, so every test sees `count` go from 0 to 1."
+    - text: "No test runs, because the class and its methods are not declared `public`."
+      why: "JUnit 5 test classes and methods do not have to be `public`. They only must not be `private`."
+  explain: |
+    JUnit 5 creates a new instance of the test class for each test method. Instance fields do not carry state between tests.
+- id: test-spring-q03
+  competency: test-spring
+  difficulty: 2
+  stem: |
+    Which two statements about JUnit 5 annotations are true?
+  options:
+    - text: "An `@AfterEach` method runs once, after the last test method of the class."
+      why: "That describes `@AfterAll`. An `@AfterEach` method runs after every test method."
+    - text: "A `@BeforeAll` method must be `static`, unless the class uses the per-class test instance lifecycle."
+      correct: true
+      why: "With a new instance per test method there is no instance to call it on once, so it must be `static` unless `@TestInstance(Lifecycle.PER_CLASS)` is used."
+    - text: "`@DisplayName` sets the order in which the test methods of a class run."
+      why: "`@DisplayName` only gives a class or method a readable name in the test report."
+    - text: "`@Disabled` can be placed on a test class or on a single test method."
+      correct: true
+      why: "`@Disabled` skips the annotated method, or every test of the annotated class."
+    - text: "A test class needs `@ExtendWith` before JUnit finds its `@Test` methods."
+      why: "`@ExtendWith` registers extensions such as `SpringExtension`. A plain JUnit 5 test needs no extension."
+  explain: |
+    `@BeforeEach` and `@AfterEach` run around every test, `@BeforeAll` and `@AfterAll` run once and are `static`. `@Disabled` skips, `@DisplayName` names, `@ExtendWith` registers extensions.
+- id: test-spring-q04
+  competency: test-spring
+  difficulty: 2
+  stem: |
+    Three integration test classes run in one build, in the same JVM. `AccountTests` and `TransferTests`
+    are both annotated only with `@SpringJUnitConfig(AppConfig.class)`. `ReportTests` has the same
+    annotation and also `@ActiveProfiles("reporting")`. No test uses `@DirtiesContext`.
+
+    How many application contexts does the TestContext framework load?
+  options:
+    - text: One, because all three classes name the same configuration class.
+      why: The active profiles are part of the cache key. A context loaded without the profile cannot serve a test that activates it.
+    - text: Two, because the active profiles are part of the key of the context cache.
+      correct: true
+      why: "`AccountTests` and `TransferTests` share one cached context. `ReportTests` has other active profiles and gets its own."
+    - text: Three, because a context belongs to the test class that loaded it.
+      why: A loaded context is cached and reused by every test class with the same context configuration.
+    - text: One for each test method, because JUnit creates a new test instance each time.
+      why: A new test instance is injected from the cached context. Creating the instance does not reload the context.
+  explain: |
+    A context is loaded once for each distinct configuration (classes or locations, active profiles, test property sources and more) and reused for the whole test run.
+  docs:
+    - label: Context caching
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#testcontext-ctx-management-caching
+- id: test-spring-q05
+  competency: test-spring
+  difficulty: 2
+  stem: |
+    One integration test replaces the content of `rateCache`, a singleton bean, to test an edge case.
+    Test classes that run later in the same build use the same context configuration. They now fail,
+    because they find the replaced rates in the bean.
+
+    Which annotation on that test method solves this?
+  options:
+    - text: "`@Rollback`"
+      why: "`@Rollback` controls whether the test-managed database transaction is rolled back. It does not restore the state of a bean in memory."
+    - text: "`@Transactional`"
+      why: A transactional test rolls back database work. The fields of a singleton bean are not part of a transaction.
+    - text: "`@Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)`"
+      why: "`@Sql` runs SQL scripts against the database after the test. It cannot reset a bean."
+    - text: "`@DirtiesContext`"
+      correct: true
+      why: It closes the context after the method and removes it from the cache, so later tests load a fresh context with a fresh bean.
+  explain: |
+    The context is shared through the cache. A test that changes it marks it with `@DirtiesContext`, and the next test that needs this configuration loads it again.
+  docs:
+    - label: "@DirtiesContext"
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#spring-testing-annotation-dirtiescontext
+- id: test-spring-q06
+  competency: test-spring
+  difficulty: 3
+  stem: |
+    `DataConfig` defines a `DataSource`, a `JdbcTemplate` and a transaction manager.
+
+    ```java
+    @SpringJUnitConfig(DataConfig.class)
+    @Transactional
+    class AccountRepositoryTests {
+        @Autowired JdbcTemplate jdbc;
+
+        @BeforeEach
+        void addOwner() { jdbc.update("insert into owner(id) values (1)"); }
+
+        @Test
+        void addsAccount() { jdbc.update("insert into account(id, owner_id) values (7, 1)"); }
+    }
+    ```
+
+    Which of the two rows are in the database after `addsAccount()` has completed?
+  options:
+    - text: "Both rows, because a transactional test that passes commits its transaction."
+      why: A test-managed transaction is rolled back by default, whether the test passes or fails.
+    - text: "Only the `owner` row, because `@BeforeEach` methods run before the transaction starts."
+      why: "`@BeforeEach` methods run inside the test-managed transaction. Code that must run outside it goes in a `@BeforeTransaction` method."
+    - text: "Neither row, because the `@BeforeEach` method and the test share one transaction that is rolled back."
+      correct: true
+      why: The transaction starts before the `@BeforeEach` method and is rolled back after the test, so both inserts are undone.
+    - text: "Both rows, because `JdbcTemplate` commits each statement outside the transaction of the test."
+      why: "`JdbcTemplate` uses the connection that is bound to the current transaction, so its statements are part of the test's transaction."
+  explain: |
+    With `@Transactional` on a test, the `@BeforeEach` method, the test method and the `@AfterEach` method run in one transaction, which is rolled back by default.
+  docs:
+    - label: Enabling and disabling transactions in tests
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#testcontext-tx-enabling-transactions
+- id: test-spring-q07
+  competency: test-spring
+  difficulty: 2
+  stem: |
+    ```java
+    @SpringJUnitConfig(DataConfig.class)
+    @Sql("/schema.sql")
+    class OrderTests {
+
+        @Test
+        @Sql("/orders.sql")
+        void findsOpenOrders() { /* ... */ }
+    }
+    ```
+
+    The class does not use `@SqlMergeMode`. Which scripts run before `findsOpenOrders()`?
+  options:
+    - text: "`/schema.sql` and then `/orders.sql`, because class-level scripts are run first."
+      why: "Both run only with `@SqlMergeMode(MERGE)`. The default mode is `OVERRIDE`."
+    - text: "`/orders.sql` and then `/schema.sql`, because the nearest declaration is run first."
+      why: The declarations are not combined by default, in either order.
+    - text: "Only `/schema.sql`, because the class-level declaration takes precedence."
+      why: It is the other way around. The declaration on the method wins.
+    - text: "Only `/orders.sql`, because the method-level declaration overrides the class-level one."
+      correct: true
+      why: "By default a method-level `@Sql` overrides the class-level `@Sql`, so only the method's script runs for this test."
+  explain: |
+    A method-level `@Sql` replaces the class-level one. To run both, declare `@SqlMergeMode(MERGE)`.
+  docs:
+    - label: Executing SQL scripts declaratively with @Sql
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#testcontext-executing-sql-declaratively
+- id: test-spring-q08
+  competency: test-spring
+  difficulty: 2
+  stem: |
+    Which two statements about `@TestPropertySource` are true?
+  options:
+    - text: "Inlined `properties` take precedence over properties loaded from the files in `locations`."
+      correct: true
+      why: Inlined properties are added as the test property source with the highest precedence, above the properties files.
+    - text: It can be placed on a single test method to change a property for that test only.
+      why: It is a class-level annotation. The properties belong to the context, which is configured for the test class.
+    - text: "It removes the property sources that the application registers with `@PropertySource`."
+      why: It adds property sources with a higher precedence. The application's own sources stay in the `Environment`.
+    - text: Its properties take precedence over Java system properties of the same name.
+      correct: true
+      why: "Test property sources rank above the operating system environment, Java system properties and `@PropertySource` files."
+    - text: "Without attributes, it loads `application.properties` from the root of the classpath."
+      why: "An empty `@TestPropertySource` looks for a file named after the test class, such as `MyTests.properties`, in the package of that class."
+  explain: |
+    `@TestPropertySource` adds test properties on top of the other sources: inlined properties first, then its files, then system and application sources.
+  docs:
+    - label: Context configuration with test property sources
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#testcontext-ctx-management-property-sources
+- id: test-spring-q09
+  competency: test-spring
+  difficulty: 2
+  stem: |
+    `DataConfig` defines two `DataSource` beans. One is annotated with `@Profile("dev")` and creates an
+    embedded database, the other is annotated with `@Profile("prod")` and does a JNDI lookup. An
+    integration test is annotated with `@SpringJUnitConfig(DataConfig.class)` and autowires a `DataSource`.
+
+    What must be added so that the test gets the embedded database?
+  options:
+    - text: "`@ActiveProfiles(\"dev\")` on the test class"
+      correct: true
+      why: "It activates the `dev` profile for the context of this test, so only the embedded `DataSource` is registered."
+    - text: "`@Profile(\"dev\")` on the test class"
+      why: "`@Profile` states for which profiles a bean is registered. It does not activate a profile."
+    - text: "`@Qualifier(\"dev\")` on the autowired field"
+      why: A qualifier chooses between beans that exist. Without an active profile, neither of the two beans is registered.
+    - text: "`@ActiveProfiles(\"dev\")` on each test method"
+      why: "`@ActiveProfiles` is a class-level annotation, because the context is configured for the test class."
+  explain: |
+    `@Profile` marks beans, `@ActiveProfiles` on the test class decides which profiles are active when the test's context is loaded.
+  docs:
+    - label: Context configuration with environment profiles
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#testcontext-ctx-management-env-profiles
+- id: test-spring-q10
+  competency: test-spring
+  difficulty: 1
+  stem: |
+    A test configuration creates its `DataSource` with
+    `new EmbeddedDatabaseBuilder().addScript("schema.sql").build()` and never calls `setType(...)`.
+    HSQL, H2 and Derby are all on the classpath.
+
+    Which database does the builder start?
+  options:
+    - text: An H2 database
+      why: "H2 is supported, but it must be requested with `setType(EmbeddedDatabaseType.H2)`."
+    - text: An HSQL database
+      correct: true
+      why: "`EmbeddedDatabaseBuilder` defaults to HSQL when `setType` is not called."
+    - text: A Derby database
+      why: "Derby is supported, but it must be requested with `setType(EmbeddedDatabaseType.DERBY)`."
+    - text: "None, because `build()` fails until a type is set"
+      why: The type is optional. The builder has a default and does not fail.
+  explain: |
+    Spring's embedded database support knows HSQL, H2 and Derby. HSQL is the default type.
+  docs:
+    - label: Embedded database support
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#jdbc-embedded-database-support

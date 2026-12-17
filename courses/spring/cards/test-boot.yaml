@@ -1,0 +1,45 @@
+- id: test-boot-c01
+  competency: test-boot
+  front: Which libraries does `spring-boot-starter-test` bring?
+  back: |
+    **JUnit 5**, Spring Test and Spring Boot Test, **AssertJ**, **Hamcrest**, **Mockito**, JSONassert and JsonPath.
+- id: test-boot-c02
+  competency: test-boot
+  front: "`@SpringBootTest` names no classes and has no nested configuration. How does it find the configuration?"
+  back: |
+    It searches from the **package of the test class upwards** until it finds a class annotated with `@SpringBootApplication` (or `@SpringBootConfiguration`).
+- id: test-boot-c03
+  competency: test-boot
+  front: What is the default `webEnvironment` of `@SpringBootTest`, and does it start a server?
+  back: |
+    `MOCK`: a web application context with a mock web environment. **No embedded server is started.**
+- id: test-boot-c04
+  competency: test-boot
+  front: "`RANDOM_PORT` or `DEFINED_PORT`. What is the difference, and how do you get the port?"
+  back: |
+    Both start the embedded server. `RANDOM_PORT` listens on a random free port, `DEFINED_PORT` on `server.port` (or 8080). `@LocalServerPort` injects the port that is in use.
+- id: test-boot-c05
+  competency: test-boot
+  front: "`@MockBean` or `@SpyBean`?"
+  back: |
+    `@MockBean` **replaces** the bean with a Mockito mock (or adds one), so nothing real runs. `@SpyBean` **wraps** the existing bean: real methods run unless you stub them, and you can verify calls.
+- id: test-boot-c06
+  competency: test-boot
+  front: "A `@SpringBootTest` has a nested configuration class. What is the difference between `@Configuration` and `@TestConfiguration` on it?"
+  back: |
+    A nested `@Configuration` is used **instead of** the application's primary configuration. A nested `@TestConfiguration` is used **in addition to** it.
+- id: test-boot-c07
+  competency: test-boot
+  front: Does MockMvc need a running server? How do you get a `MockMvc` bean in a Spring Boot test?
+  back: |
+    No. It calls the `DispatcherServlet` with mock request and response objects. Use `@AutoConfigureMockMvc` with `@SpringBootTest`, or `@WebMvcTest`, which configures it itself.
+- id: test-boot-c08
+  competency: test-boot
+  front: A `@WebMvcTest` for a controller fails to start because a service bean is missing. Why, and what is the usual fix?
+  back: |
+    `@WebMvcTest` loads only web components (`@Controller`, `@ControllerAdvice` and so on), not `@Service` or `@Repository` beans. Declare the service as a `@MockBean`.
+- id: test-boot-c09
+  competency: test-boot
+  front: What does `@DataJpaTest` do by default with the database and with transactions?
+  back: |
+    It replaces the `DataSource` with an **embedded in-memory database** and runs each test in a transaction that is **rolled back**. `@AutoConfigureTestDatabase(replace = Replace.NONE)` keeps the real database.

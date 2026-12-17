@@ -1,0 +1,266 @@
+- id: data-jpa-q01
+  competency: data-jpa
+  difficulty: 2
+  stem: |
+    A new Spring Boot 2.5 application has `spring-boot-starter-data-jpa` and the H2 database on its
+    classpath. `application.properties` is empty, and the application defines no infrastructure beans
+    of its own. Its entities and repository interfaces are in sub-packages of the main class's package.
+
+    Which three things does Spring Boot auto-configure for this application?
+  options:
+    - text: "An embedded H2 database as the `DataSource`"
+      correct: true
+      why: Without `spring.datasource.url`, Spring Boot creates an embedded database when H2, HSQL or Derby is on the classpath.
+    - text: "A `DataSourceTransactionManager` for the repositories"
+      why: "The JDBC transaction manager is only auto-configured when no other transaction manager exists. With JPA, the `JpaTransactionManager` takes its place."
+    - text: "An `EntityManagerFactory` with Hibernate as JPA provider"
+      correct: true
+      why: "The starter brings Hibernate, and Spring Boot creates a `LocalContainerEntityManagerFactoryBean` that finds the entities by scanning."
+    - text: "A `persistence.xml` file that lists the entity classes"
+      why: No such file is written or needed. Entity scanning from the main class's package replaces it.
+    - text: "A `JpaTransactionManager` as the transaction manager"
+      correct: true
+      why: "The JPA auto-configuration registers it unless the application defines a transaction manager itself, and `@Transactional` support is enabled as well."
+    - text: "A generated source file that implements each repository"
+      why: Repository implementations are proxies that Spring Data creates at runtime. Nothing is generated as source code.
+  explain: |
+    With the JPA starter and an embedded database on the classpath, Spring Boot sets up the `DataSource`, the `EntityManagerFactory`, a `JpaTransactionManager` and the Spring Data repositories without any configuration.
+  docs:
+    - label: JPA and Spring Data JPA
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.sql.jpa-and-spring-data
+    - label: Embedded database support
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.sql.datasource.embedded
+- id: data-jpa-q02
+  competency: data-jpa
+  difficulty: 2
+  stem: |
+    A Spring Boot application with JPA entities ran against an in-memory H2 database during development.
+    No `spring.jpa.*` property is set, and the project has no SQL scripts and no migration tool. The
+    tables were created at every start. After `spring.datasource.url` was pointed at an empty PostgreSQL
+    database, the application reports missing tables.
+
+    What explains this?
+  options:
+    - text: Hibernate can generate a schema for an embedded database, but not for PostgreSQL.
+      why: Hibernate can create the schema in any supported database when it is told to. Here nothing tells it to.
+    - text: "`spring.jpa.hibernate.ddl-auto` defaults to `none` for this database."
+      correct: true
+      why: "The default is `create-drop` for an embedded database without a schema manager and `none` in all other cases, so nothing creates the tables in PostgreSQL."
+    - text: "`spring.jpa.show-sql` must be `true` before Hibernate runs DDL statements."
+      why: "`show-sql` only logs the SQL statements. It does not decide whether DDL is executed."
+    - text: "`@EntityScan` becomes necessary as soon as `spring.datasource.url` is set."
+      why: Entity scanning does not depend on the database. The entities are still found, only their tables are missing.
+  explain: |
+    `spring.jpa.hibernate.ddl-auto` has a conditional default: `create-drop` with an embedded database, `none` otherwise. Set it explicitly or use another way to create the schema.
+  docs:
+    - label: Initialize a database using Hibernate
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/howto.html#howto.data-initialization.using-hibernate
+- id: data-jpa-q03
+  competency: data-jpa
+  difficulty: 2
+  stem: |
+    The main class of a Spring Boot application is `com.acme.shop.ShopApplication`. Its repository
+    interfaces are in `com.acme.shop.repo`. All JPA entities come from a shared library and are in the
+    package `com.acme.model`. At startup the application fails because the entity classes are not
+    known to JPA.
+
+    What should be added to the main class?
+  options:
+    - text: "`@EntityScan(\"com.acme.model\")`"
+      correct: true
+      why: "It sets the packages that the auto-configuration scans for `@Entity` classes, which by default are the main class's package and below."
+    - text: "`@EnableJpaRepositories(\"com.acme.model\")`"
+      why: It sets where Spring Data looks for repository interfaces. It does not register entity classes.
+    - text: "`@ComponentScan(\"com.acme.model\")`"
+      why: "Component scanning registers beans such as `@Component` classes. Entities are not beans and are not found this way."
+    - text: "`@Import(Customer.class)`"
+      why: "`@Import` registers configuration or component classes as beans. It does not add a class to the persistence unit."
+  explain: |
+    Entities outside the main class's package tree need `@EntityScan`. Repository interfaces elsewhere need `@EnableJpaRepositories`.
+  docs:
+    - label: Separate @Entity definitions from Spring configuration
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/howto.html#howto.data-access.separate-entity-definitions-from-spring-configuration
+- id: data-jpa-q04
+  competency: data-jpa
+  difficulty: 1
+  stem: |
+    `Customer` is an entity with the properties `lastName` and `city`. The application contains this
+    interface and no class that implements it:
+
+    ```java
+    public interface CustomerRepository extends CrudRepository<Customer, Long> {
+
+        List<Customer> findByLastNameAndCity(String lastName, String city);
+    }
+    ```
+
+    Where does the query for `findByLastNameAndCity` come from?
+  options:
+    - text: "From a named query that must be declared on the `Customer` entity"
+      why: A named query is looked up first, but it is optional. When none exists, the query is derived from the method name.
+    - text: "From a class `CustomerRepositoryImpl` that the developer must add"
+      why: A custom implementation class is only needed for methods that Spring Data cannot handle. This one it can.
+    - text: "From the method name, which Spring Data parses into a query"
+      correct: true
+      why: "The part after `By` names the properties `lastName` and `city` joined with `And`, from which Spring Data builds the query."
+    - text: "From Hibernate, which loads all rows for filtering in memory"
+      why: The condition becomes part of the query that is sent to the database. Nothing is filtered in memory.
+  explain: |
+    Spring Data derives a query from the method name: the subject (`find…By`) and a predicate built from entity property names and keywords such as `And`, `Or` and `Between`.
+  docs:
+    - label: Query creation
+      url: https://docs.spring.io/spring-data/jpa/docs/2.5.x/reference/html/#repositories.query-methods.query-creation
+- id: data-jpa-q05
+  competency: data-jpa
+  difficulty: 3
+  stem: |
+    The entity `Customer` has the properties `id`, `lastName` and `emailAddress`. A developer adds this
+    method to a Spring Data JPA repository of a Spring Boot application with default settings:
+
+    ```java
+    List<Customer> findByEmail(String email);
+    ```
+
+    The method has no `@Query` annotation, and no named query exists for it.
+
+    What happens?
+  options:
+    - text: "The application fails to start, because `Customer` has no property `email`."
+      correct: true
+      why: Repositories are created eagerly at startup by default, and the method name is checked against the properties of the entity when the query is created.
+    - text: The application starts, and the first call of the method throws an exception.
+      why: The query is not built at the first call. It is built and checked when the repository is created.
+    - text: The application starts, and the method returns an empty list on every call.
+      why: Spring Data does not run a query for a property that does not exist. It rejects the method.
+    - text: "The application starts, and `email` is matched to `emailAddress` by its prefix."
+      why: "A property expression must name a property exactly. `Email` does not resolve to `emailAddress`."
+  explain: |
+    Derived query methods are validated against the entity when the repository is created, so a wrong property name is found at startup.
+  docs:
+    - label: Property expressions
+      url: https://docs.spring.io/spring-data/jpa/docs/2.5.x/reference/html/#repositories.query-methods.query-property-expressions
+    - label: Bootstrap mode
+      url: https://docs.spring.io/spring-data/jpa/docs/2.5.x/reference/html/#jpa.bootstrap-mode
+- id: data-jpa-q06
+  competency: data-jpa
+  difficulty: 2
+  stem: |
+    Which two statements about the repository interfaces of Spring Data JPA 2.5 are true?
+  options:
+    - text: "`CrudRepository` extends `PagingAndSortingRepository`."
+      why: "It is the other way round: `PagingAndSortingRepository` extends `CrudRepository`."
+    - text: "`Repository` is a marker interface that declares no methods."
+      correct: true
+      why: It only captures the entity type and the ID type and lets Spring Data discover the interfaces that extend it.
+    - text: "`CrudRepository.findAll()` returns a `List` of entities."
+      why: "It returns an `Iterable`. `JpaRepository` redeclares `findAll()` to return a `List`."
+    - text: "`JpaRepository` extends `PagingAndSortingRepository`."
+      correct: true
+      why: "`JpaRepository` adds JPA-specific methods on top of the paging, sorting and CRUD methods it inherits."
+    - text: "`CrudRepository.findById` returns the entity or `null`."
+      why: "It returns an `Optional`, which is empty when no entity has that ID."
+  explain: |
+    In Spring Data JPA 2.5 the hierarchy is `Repository`, `CrudRepository`, `PagingAndSortingRepository`, `JpaRepository`, each extending the one before.
+  docs:
+    - label: Core concepts
+      url: https://docs.spring.io/spring-data/jpa/docs/2.5.x/reference/html/#repositories.core-concepts
+- id: data-jpa-q07
+  competency: data-jpa
+  difficulty: 2
+  stem: |
+    A method of a Spring Data JPA repository must run the following statement. It names a table and its
+    columns and calls a function that only this database offers.
+
+    ```java
+    String sql = "SELECT * FROM T_CUSTOMER WHERE REGEXP_LIKE(EMAIL, ?1)";
+    ```
+
+    How should the repository method be declared?
+  options:
+    - text: "With `@Query` and the statement as its only attribute, because `@Query` takes SQL"
+      why: "Without further attributes, `@Query` expects JPQL, which uses entity and property names and would not parse this statement."
+    - text: "With `@Modifying` and `@Query`, because the statement is not written in JPQL"
+      why: "`@Modifying` marks an `update` or `delete` query. It does not switch the query language."
+    - text: "With `@NamedQuery` on the `Customer` entity, because named queries are plain SQL"
+      why: "`@NamedQuery` also holds JPQL. It does not turn the statement into a native query."
+    - text: "With `@Query`, the statement as `value` and the attribute `nativeQuery = true`"
+      correct: true
+      why: "The `nativeQuery` flag tells Spring Data JPA to run the statement as SQL instead of JPQL."
+  explain: |
+    `@Query` is JPQL by default. Set `nativeQuery = true` to run SQL.
+  docs:
+    - label: Using @Query (native queries)
+      url: https://docs.spring.io/spring-data/jpa/docs/2.5.x/reference/html/#jpa.query-methods.at-query.native
+- id: data-jpa-q08
+  competency: data-jpa
+  difficulty: 2
+  stem: |
+    An application declares `interface OrderRepository extends JpaRepository<Order, Long>` and contains
+    no class that implements it. A service gets an `OrderRepository` injected, and calls on it work.
+
+    What is the injected object?
+  options:
+    - text: An instance of a class that an annotation processor generated during compilation
+      why: Spring Data generates no source code or classes in the build. The implementation appears at runtime.
+    - text: A proxy for the interface that Spring Data created at runtime
+      correct: true
+      why: "For each repository interface a factory bean creates a proxy. It routes CRUD calls to `SimpleJpaRepository` and runs queries for the other methods."
+    - text: "A subclass of `Order` that Hibernate enhanced with persistence methods"
+      why: Hibernate may create proxies of entities for lazy loading, but those are entities, not repositories.
+    - text: "The shared `EntityManager`, which implements all repository interfaces"
+      why: "The repository uses an `EntityManager` internally. The `EntityManager` itself does not implement repository interfaces."
+  explain: |
+    Spring Data creates repository implementations as proxies at runtime. Declaring the interface is enough.
+  docs:
+    - label: Query methods (creating proxy instances)
+      url: https://docs.spring.io/spring-data/jpa/docs/2.5.x/reference/html/#repositories.query-methods
+- id: data-jpa-q09
+  competency: data-jpa
+  difficulty: 2
+  stem: |
+    A Spring Boot 2.5 application with JPA has the files `schema.sql` and `data.sql` in
+    `src/main/resources`. No property that concerns database initialization is set.
+
+    Which two statements about these files are true?
+  options:
+    - text: They are run at startup only if the database is an embedded one.
+      correct: true
+      why: "`spring.sql.init.mode` defaults to `embedded`. Other databases need the value `always`."
+    - text: They are run after Hibernate has created the tables of the entities.
+      why: "By default the scripts run before the `EntityManagerFactory` is created. The order changes only with `spring.jpa.defer-datasource-initialization=true`."
+    - text: "They are run only if `spring.jpa.hibernate.ddl-auto` is set to `none`."
+      why: The scripts do not depend on that property, although using both mechanisms for the schema is not recommended.
+    - text: An SQL error in one of them prevents the application from starting.
+      correct: true
+      why: "The script-based initializer is fail-fast by default. `spring.sql.init.continue-on-error` changes that."
+    - text: "They are Hibernate's import files and need `ddl-auto` set to `create`."
+      why: "That describes `import.sql`, a Hibernate feature. `schema.sql` and `data.sql` are run by Spring Boot."
+  explain: |
+    Spring Boot runs `schema.sql` and `data.sql` from the root of the classpath, by default for embedded databases only, before JPA starts, and it fails fast on errors.
+  docs:
+    - label: Initialize a database using basic SQL scripts
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/howto.html#howto.data-initialization.using-basic-sql-scripts
+- id: data-jpa-q10
+  competency: data-jpa
+  difficulty: 2
+  stem: |
+    A REST controller calls `customerRepository.save(customer)` directly. `CustomerRepository` extends
+    `CrudRepository`. No class or method of the application carries `@Transactional`, and Spring Boot's
+    JPA auto-configuration is active.
+
+    In which transactional context does `save` run?
+  options:
+    - text: "In none, so the insert is not executed until some caller starts a transaction."
+      why: The repository does not wait for a caller. Its own method is transactional.
+    - text: "In none, so the call fails with an exception that asks for a transaction."
+      why: No transaction is missing, because the CRUD methods of the repository are transactional themselves.
+    - text: "In a transaction of the repository, because its CRUD methods are transactional."
+      correct: true
+      why: "The CRUD methods inherited from `SimpleJpaRepository` are transactional by default, so `save` starts a transaction when none exists."
+    - text: "In a read-only transaction, because repository methods use `readOnly = true`."
+      why: "Only the reading methods are configured with `readOnly = true`. `save` runs with a plain `@Transactional`."
+  explain: |
+    CRUD methods of Spring Data JPA repositories are transactional by default: read methods with `readOnly = true`, the others read-write. A surrounding `@Transactional` service method takes over when there is one.
+  docs:
+    - label: Transactionality
+      url: https://docs.spring.io/spring-data/jpa/docs/2.5.x/reference/html/#transactions

@@ -1,0 +1,47 @@
+- id: core-aop-c01
+  competency: core-aop
+  front: Which three things are needed before the advice of an aspect class runs in a Spring Framework application?
+  back: |
+    1. `@EnableAspectJAutoProxy` on a configuration class (Spring Boot with `spring-boot-starter-aop` does this itself)
+    2. `@Aspect` on the class
+    3. The class is a **bean**: `@Component` or a `@Bean` method. `@Aspect` alone is not enough.
+- id: core-aop-c02
+  competency: core-aop
+  front: Join point, pointcut, advice. What is each in Spring AOP?
+  back: |
+    **Join point**: the execution of a method on a Spring bean. **Pointcut**: an expression that selects join points. **Advice**: the code that runs at the selected join points.
+- id: core-aop-c03
+  competency: core-aop
+  front: "What is the difference between `execution(* com.acme.service.*.*(..))` and `execution(* com.acme.service..*.*(..))`?"
+  back: |
+    The first matches methods of types in the package `service` only. The second, with `..`, also matches all **sub-packages**.
+- id: core-aop-c04
+  competency: core-aop
+  front: "In an `execution` pointcut, what do the parameter patterns `()`, `(*)` and `(..)` match?"
+  back: |
+    `()` no parameters, `(*)` **exactly one** parameter of any type, `(..)` any number of parameters, also none.
+- id: core-aop-c05
+  competency: core-aop
+  front: "`@After`, `@AfterReturning`, `@AfterThrowing`: when does each run?"
+  back: |
+    `@AfterReturning` only after a normal return, `@AfterThrowing` only when the method throws, `@After` in **both** cases, like `finally`.
+- id: core-aop-c06
+  competency: core-aop
+  front: Which type of advice can skip the target method or replace its return value, and how?
+  back: |
+    `@Around`. Its first parameter is a `ProceedingJoinPoint`: the target runs only when the advice calls `proceed()`, and the caller receives what the advice returns.
+- id: core-aop-c07
+  competency: core-aop
+  front: Does `@AfterThrowing` advice stop the exception from reaching the caller?
+  back: |
+    **No.** The exception still propagates, unless the advice throws a different one. Only `@Around` advice can catch it and return normally.
+- id: core-aop-c08
+  competency: core-aop
+  front: Two aspects advise the same method, one with `@Order(1)` and one with `@Order(2)`. Which runs first?
+  back: |
+    The **lower** value has the higher precedence: `@Order(1)` runs first on the way in (`@Before`) and last on the way out (after advice). Without an order it is undefined.
+- id: core-aop-c09
+  competency: core-aop
+  front: Name three things proxy-based Spring AOP cannot advise.
+  back: |
+    A call to another method of the same object on `this` (**self-invocation**), objects that are not Spring beans, and `final` or private methods. Join points are method executions only, not field access or constructors.

@@ -1,0 +1,280 @@
+- id: sec-method-q01
+  competency: sec-method
+  difficulty: 2
+  stem: |
+    ```java
+    @Configuration
+    @EnableGlobalMethodSecurity(securedEnabled = true)
+    public class MethodSecurityConfig { }
+
+    @Service
+    public class PayrollService {
+        @PreAuthorize("hasRole('HR')")
+        public void raiseSalaries() { ... }
+    }
+    ```
+
+    A controller calls `raiseSalaries()` on the injected bean for a logged-in user who holds only
+    `ROLE_USER`.
+
+    What happens?
+  options:
+    - text: "The call is refused with an `AccessDeniedException`, because the user lacks `ROLE_HR`."
+      why: "That would happen with `prePostEnabled = true`. With only `securedEnabled`, nobody evaluates the `@PreAuthorize` expression."
+    - text: The method runs, because the expression annotations are not enabled by this configuration.
+      correct: true
+      why: "`securedEnabled` enables `@Secured` only. `@PreAuthorize` needs `prePostEnabled = true`, which defaults to `false`, so the annotation is not read."
+    - text: The application fails to start, because an annotation is used whose support is not enabled.
+      why: Spring Security does not look for annotations of a kind that is not enabled, so it cannot complain about them.
+    - text: The call is refused for every user, because an expression that is not enabled counts as false.
+      why: An annotation that is not enabled is not evaluated at all. The method is treated as unsecured.
+  explain: |
+    Each attribute of `@EnableGlobalMethodSecurity` enables its own annotations, and all default to `false`. An annotation whose switch is off protects nothing.
+  docs:
+    - label: EnableGlobalMethodSecurity
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#enableglobalmethodsecurity
+    - label: EnableGlobalMethodSecurity (Javadoc)
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/api/org/springframework/security/config/annotation/method/configuration/EnableGlobalMethodSecurity.html
+- id: sec-method-q02
+  competency: sec-method
+  difficulty: 1
+  stem: |
+    A team wants to protect its service methods with the standard annotation `@RolesAllowed` from the
+    package `javax.annotation.security`.
+
+    Which attribute of `@EnableGlobalMethodSecurity` must be set to `true` for that?
+  options:
+    - text: "`prePostEnabled`"
+      why: "This enables the four expression annotations: `@PreAuthorize`, `@PostAuthorize`, `@PreFilter` and `@PostFilter`."
+    - text: "`securedEnabled`"
+      why: "This enables Spring Security's own `@Secured` annotation, not the JSR-250 annotations."
+    - text: "`jsr250Enabled`"
+      correct: true
+      why: "`@RolesAllowed` is a JSR-250 annotation, and this attribute enables support for those."
+    - text: "`proxyTargetClass`"
+      why: This chooses class-based proxies over interface-based ones. It enables no annotation.
+  explain: |
+    `prePostEnabled` is for the expression annotations, `securedEnabled` for `@Secured`, `jsr250Enabled` for `@RolesAllowed`.
+  docs:
+    - label: EnableGlobalMethodSecurity
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#enableglobalmethodsecurity
+- id: sec-method-q03
+  competency: sec-method
+  difficulty: 3
+  stem: |
+    ```java
+    @Service
+    public class ReportService {
+        public void monthly() {
+            this.exportAll();
+        }
+
+        @PreAuthorize("hasRole('ADMIN')")
+        public void exportAll() { ... }
+    }
+    ```
+
+    Method security is enabled with `prePostEnabled = true` in the default proxy mode. A controller calls
+    `monthly()` on the injected bean for a user who holds only `ROLE_USER`.
+
+    What happens when `exportAll()` is reached?
+  options:
+    - text: "It runs without a check, because the call through `this` does not pass the proxy."
+      correct: true
+      why: The security interceptor sits in the proxy around the bean. A call from inside the object goes straight to the target, so the expression is never evaluated.
+    - text: "It is refused with an `AccessDeniedException`, because the annotation is on the executed method."
+      why: The annotation alone does nothing. The check is made by the proxy, and this call does not go through it.
+    - text: "It is refused, because `monthly()` takes over the rule of the secured method that it calls."
+      why: "Rules are not propagated to callers. `monthly()` has no annotation, so the proxy lets it through unchecked."
+    - text: "The application fails at startup, because a secured method may not be called from a method without a rule."
+      why: Spring Security does not analyse which method calls which. The context starts, and the internal call is simply not checked.
+  explain: |
+    Method security is proxy-based. Only calls that enter through the proxy are checked, so a self-invocation is not secured.
+  docs:
+    - label: Understanding AOP proxies
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-understanding-aop-proxies
+- id: sec-method-q04
+  competency: sec-method
+  difficulty: 2
+  stem: |
+    ```java
+    @PostAuthorize("returnObject.owner == authentication.name")
+    public Document load(long id) {
+        auditLog.record("load", id);
+        return documents.get(id);
+    }
+    ```
+
+    The annotation is enabled. The user `kim` calls `load(7)` on the bean, and document 7 has the owner
+    `lee`.
+
+    What is the result?
+  options:
+    - text: "The method body is skipped, and the caller gets an `AccessDeniedException`."
+      why: "That describes `@PreAuthorize`. A `@PostAuthorize` expression is evaluated after the method has returned."
+    - text: "The audit record is written, and the caller receives `null` in place of the document."
+      why: "A failed `@PostAuthorize` does not change the return value. It throws an exception."
+    - text: The audit record is written, and the caller receives the document, because the rule applies to collections only.
+      why: "`@PostAuthorize` applies to any return value. Working through collections is what `@PostFilter` does."
+    - text: "The audit record is written, then the caller gets an `AccessDeniedException` and no document."
+      correct: true
+      why: "The method runs first. Then the expression is evaluated with `returnObject`, it is false, and access to the result is denied."
+  explain: |
+    `@PostAuthorize` checks after the invocation and can use `returnObject`. It withholds the result, but the method and its side effects have already happened.
+  docs:
+    - label: Access control using @PreAuthorize and @PostAuthorize
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#access-control-using-preauthorize-and-postauthorize
+- id: sec-method-q05
+  competency: sec-method
+  difficulty: 2
+  stem: |
+    All three kinds of method security annotation are enabled with `@EnableGlobalMethodSecurity`, and no
+    other default was changed. A manager's only granted authority is `ROLE_MANAGER`.
+
+    Which two annotations on a service method let this manager call it?
+  options:
+    - text: "`@Secured(\"MANAGER\")`"
+      why: "`@Secured` adds no prefix. The value is compared with the authorities as written, and the manager has no authority `MANAGER`."
+    - text: "`@Secured(\"ROLE_MANAGER\")`"
+      correct: true
+      why: "`@Secured` takes the full authority name, and the manager holds exactly `ROLE_MANAGER`."
+    - text: "`@PreAuthorize(\"hasAuthority('MANAGER')\")`"
+      why: "`hasAuthority` compares the exact string. Only `hasRole('MANAGER')` would add the `ROLE_` prefix."
+    - text: "`@RolesAllowed(\"MANAGER\")`"
+      correct: true
+      why: "For `@RolesAllowed`, Spring Security adds the default prefix `ROLE_` when the value lacks it, so `ROLE_MANAGER` is required."
+    - text: "`@PreAuthorize(\"isAnonymous()\")`"
+      why: "`isAnonymous()` is true only for an anonymous caller. A logged-in manager is refused."
+  explain: |
+    `@Secured` wants the authority as it is stored (`ROLE_MANAGER`). `@RolesAllowed` and `hasRole(...)` add `ROLE_` for you. `hasAuthority(...)` adds nothing.
+  docs:
+    - label: Common built-in expressions
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#el-common-built-in
+    - label: Jsr250MethodSecurityMetadataSource (Javadoc)
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/api/org/springframework/security/access/annotation/Jsr250MethodSecurityMetadataSource.html
+- id: sec-method-q06
+  competency: sec-method
+  difficulty: 2
+  stem: |
+    ```java
+    @PostFilter("filterObject.owner == authentication.name")
+    public List<Document> findAll() {
+        return new ArrayList<>(documents.values());
+    }
+    ```
+
+    The method returns a list of five documents, two of which have the caller as owner. The annotation
+    is enabled, and the caller invokes the method on the bean.
+
+    What does the caller receive?
+  options:
+    - text: "An `AccessDeniedException`, because the result contains documents of other users"
+      why: "`@PostFilter` does not deny access. It removes the elements for which the expression is false."
+    - text: "A list of five elements, in which the three foreign documents are replaced by `null`"
+      why: Elements that fail the expression are removed from the collection, not replaced.
+    - text: A list with the two documents that the caller owns
+      correct: true
+      why: Spring Security goes through the returned collection and removes every element for which the expression is false. Two elements remain.
+    - text: An empty list, because one failing element rejects the whole result
+      why: The expression is evaluated for each element separately. Only the failing elements are removed.
+  explain: |
+    `@PostFilter` filters the returned collection element by element, with `filterObject` as the current element. It never throws for a failing element.
+  docs:
+    - label: Filtering using @PreFilter and @PostFilter
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#filtering-using-prefilter-and-postfilter
+- id: sec-method-q07
+  competency: sec-method
+  difficulty: 2
+  stem: |
+    Only an administrator or the account holder may change the e-mail address of an account. The service
+    method is `changeEmail(String username, String email)`, and all kinds of method security annotation
+    are enabled.
+
+    Which annotation expresses this rule?
+  options:
+    - text: "`@PreAuthorize(\"hasRole('ADMIN') or #username == authentication.name\")`"
+      correct: true
+      why: "The expression is evaluated before the method, `#username` is the method argument, and `authentication.name` is the name of the caller."
+    - text: "`@PostAuthorize(\"hasRole('ADMIN') or returnObject == authentication.name\")`"
+      why: "This is evaluated after the method has run, so the change has already been made, and it looks at the return value instead of the `username` argument."
+    - text: "`@Secured({\"ROLE_ADMIN\", \"#username\"})`"
+      why: "`@Secured` takes plain authority names. It cannot evaluate an expression or refer to an argument."
+    - text: "`@RolesAllowed({\"ADMIN\", \"authentication.name\"})`"
+      why: "`@RolesAllowed` takes role names only. The second value would be looked up as a role, not evaluated."
+  explain: |
+    A rule that compares a method argument with the caller needs an expression: `@PreAuthorize` with `#argumentName` and `authentication` or `principal`.
+  docs:
+    - label: Access control using @PreAuthorize and @PostAuthorize
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#access-control-using-preauthorize-and-postauthorize
+- id: sec-method-q08
+  competency: sec-method
+  difficulty: 1
+  stem: |
+    Method security is enabled. A logged-in user who lacks the required authority calls a bean method
+    that is annotated with `@Secured("ROLE_AUDITOR")`.
+
+    Which exception does the caller get?
+  options:
+    - text: "`AuthenticationCredentialsNotFoundException`"
+      why: "This is thrown when the `SecurityContext` holds no `Authentication` at all. Here the user is logged in."
+    - text: "`BadCredentialsException`"
+      why: This reports a failed authentication, such as a wrong password. The user here is authenticated, and the authorization fails.
+    - text: "`InsufficientAuthenticationException`"
+      why: "This is an `AuthenticationException`. A failed authorization check of method security is reported as access denied, not as an authentication problem."
+    - text: "`AccessDeniedException`"
+      correct: true
+      why: It is thrown when the current authentication does not hold a required authority. In a web request it leads to status 403 for a logged-in user.
+  explain: |
+    Denied authorization is an `AccessDeniedException` (package `org.springframework.security.access`). The `AuthenticationException` family is for failed or missing authentication.
+  docs:
+    - label: Handling security exceptions
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#servlet-exceptiontranslationfilter
+- id: sec-method-q09
+  competency: sec-method
+  difficulty: 2
+  stem: |
+    The method `InvoiceService.approve(long id)` is called from three REST controllers under different
+    URL paths, and more callers are planned. Only users with `ROLE_FINANCE` may approve an invoice,
+    whichever path the call takes.
+
+    Where should the team declare this rule so that it holds for every caller?
+  options:
+    - text: "In `authorizeRequests()`, with one `antMatchers` rule for each of the three URL paths"
+      why: URL rules cover only the paths that are listed. A new controller or another caller of the service would not be covered.
+    - text: "On the service method, with `@PreAuthorize(\"hasRole('FINANCE')\")` and method security enabled"
+      correct: true
+      why: The rule is checked by the proxy of the service bean, so it holds for every caller that uses the bean, whatever URL the request came in on.
+    - text: "In `authorizeRequests()`, with the single rule `anyRequest().hasRole(\"FINANCE\")`"
+      why: That would demand the role for every request of the application, not only for approving invoices.
+    - text: "In the `UserDetailsService`, by loading `ROLE_FINANCE` only for the users who may approve"
+      why: That decides who holds the authority. It does not make any code require it.
+  explain: |
+    Put a rule on the service method when the operation is reachable in several ways. URL rules protect paths, method security protects the operation itself.
+  docs:
+    - label: Method security and defence in depth (MvcRequestMatcher section)
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#mvc-requestmatcher
+- id: sec-method-q10
+  competency: sec-method
+  difficulty: 2
+  stem: |
+    A bean method carries `@PostAuthorize`, and the expression annotations are enabled.
+
+    Which two statements about names in its Spring Expression Language (SpEL) expression are true?
+  options:
+    - text: "`returnObject` is the value that the method returned."
+      correct: true
+      why: "`returnObject` is the built-in name for the return value in a `@PostAuthorize` expression."
+    - text: "`filterObject` is the first argument of the method."
+      why: "`filterObject` is the current element in `@PreFilter` and `@PostFilter`. Arguments are referred to by name, as `#name`."
+    - text: "`authentication` is the current `Authentication` from the `SecurityContext`."
+      correct: true
+      why: "`authentication` and `principal` are common built-in expressions, available in web and in method security."
+    - text: "`request` is the current `HttpServletRequest`."
+      why: "`request` exists in web security expressions only, such as those passed to `access(...)` for a URL."
+    - text: "`#result` is the value that the method returned."
+      why: "`#result` belongs to the expressions of the cache annotations. Method security calls the return value `returnObject`."
+  explain: |
+    Method security expressions know `authentication`, `principal`, `#argumentName`, `returnObject` (after the call) and `filterObject` (in the filter annotations).
+  docs:
+    - label: Method security expressions
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#method-security-expressions

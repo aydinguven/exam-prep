@@ -1,0 +1,45 @@
+- id: boot-features-c01
+  competency: boot-features
+  front: "Which three annotations does `@SpringBootApplication` combine?"
+  back: |
+    `@SpringBootConfiguration` (a `@Configuration` class), `@EnableAutoConfiguration` and `@ComponentScan`. Nothing else: no `@EnableWebMvc`, no `@ConfigurationPropertiesScan`.
+- id: boot-features-c02
+  competency: boot-features
+  front: "Which packages does `@SpringBootApplication` scan for components?"
+  back: |
+    The **package of the annotated class and its subpackages**. A sibling or parent package is not scanned unless `scanBasePackages` names it.
+- id: boot-features-c03
+  competency: boot-features
+  front: "What is a Spring Boot starter?"
+  back: |
+    A **dependency descriptor**: a nearly empty JAR whose POM brings in the libraries for one kind of work (`spring-boot-starter-web`, `spring-boot-starter-data-jpa`). It contains no auto-configuration of its own.
+- id: boot-features-c04
+  competency: boot-features
+  front: "Why can a dependency on `spring-boot-starter-web` be written without `<version>`?"
+  back: |
+    The build uses the **`spring-boot-dependencies` BOM**, which manages the versions. It comes in through the parent `spring-boot-starter-parent`, or through an import in `<dependencyManagement>` with scope `import`.
+- id: boot-features-c05
+  competency: boot-features
+  front: "A Maven project inherits from `spring-boot-starter-parent`. How do you use another version of a managed library?"
+  back: |
+    Override its **version property** in `<properties>`, for example `<slf4j.version>1.7.30</slf4j.version>`. With an imported BOM that does not work: add a `<dependencyManagement>` entry before the import.
+- id: boot-features-c06
+  competency: boot-features
+  front: "What does the `repackage` goal of the Spring Boot Maven plugin produce?"
+  back: |
+    An **executable JAR**: your classes in `BOOT-INF/classes`, the dependencies as nested JARs in `BOOT-INF/lib`, and a launcher as `Main-Class`. The plain JAR stays as `*.jar.original`.
+- id: boot-features-c07
+  competency: boot-features
+  front: "`CommandLineRunner` or `ApplicationRunner`. What is the difference?"
+  back: |
+    Only the argument of `run`: **`String... args`** against **`ApplicationArguments`** (parsed option and non-option arguments). Both run once, after the context is refreshed and before `SpringApplication.run()` returns.
+- id: boot-features-c08
+  competency: boot-features
+  front: "How does a Spring Boot application log when nothing is configured?"
+  back: |
+    With **Logback**, level **`INFO`** and above, to the **console only**. A file needs `logging.file.name` or `logging.file.path`.
+- id: boot-features-c09
+  competency: boot-features
+  front: "How does `SpringApplication` decide which kind of application context to create?"
+  back: |
+    From the classpath. **Spring MVC** present: a servlet web context with an embedded server. Only **Spring WebFlux**: a reactive web context. **Neither**: a plain non-web context.

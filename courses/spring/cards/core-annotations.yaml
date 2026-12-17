@@ -1,0 +1,45 @@
+- id: core-annotations-c01
+  competency: core-annotations
+  front: "`@ComponentScan` without attributes: which packages are scanned?"
+  back: |
+    The **package of the class that carries the annotation** and its sub-packages. Not the whole classpath.
+- id: core-annotations-c02
+  competency: core-annotations
+  front: "What is the default bean name of a scanned class `@Service class TransferServiceImpl`?"
+  back: |
+    **`transferServiceImpl`**: the simple class name with a lower-case first letter. `@Service("transfers")` sets another name.
+- id: core-annotations-c03
+  competency: core-annotations
+  front: Which stereotype annotation adds behaviour in the data access layer, and what?
+  back: |
+    **`@Repository`**: it marks the class for automatic translation of persistence exceptions. `@Service` adds nothing beyond `@Component`.
+- id: core-annotations-c04
+  competency: core-annotations
+  front: When may you leave `@Autowired` off a constructor?
+  back: |
+    When the class has **exactly one constructor**. With several constructors, annotate the one Spring must use.
+- id: core-annotations-c05
+  competency: core-annotations
+  front: In which order does Spring apply constructor, field and setter injection and `@PostConstruct`?
+  back: |
+    **Constructor, then fields, then setter and other methods, then `@PostConstruct`.** In the constructor, injected fields are still `null`.
+- id: core-annotations-c06
+  competency: core-annotations
+  front: "`@Autowired` finds no bean of the type. What happens, and how do you make the dependency optional?"
+  back: |
+    Startup **fails**: `required` is `true` by default. Optional: `@Autowired(required = false)`, an `Optional<T>` type, or a `@Nullable` parameter.
+- id: core-annotations-c07
+  competency: core-annotations
+  front: Two beans implement `AccountRepository`. How do you tell one injection point which one to take?
+  back: |
+    **`@Qualifier("name")`** on the field or parameter. It narrows the beans of the matching type; a bean's name counts as its qualifier value by default. (`@Primary` on one bean sets a general default instead.)
+- id: core-annotations-c08
+  competency: core-annotations
+  front: A bean has `@PostConstruct`, implements `InitializingBean` and has an `initMethod`. In which order do they run?
+  back: |
+    1. `@PostConstruct` 2. `afterPropertiesSet()` 3. the custom init method. Destruction uses the same order: `@PreDestroy`, `destroy()`, custom destroy method.
+- id: core-annotations-c09
+  competency: core-annotations
+  front: A class from a library must become a bean and its `start()` method must run at startup. Stereotype or `@Bean`?
+  back: |
+    **`@Bean(initMethod = "start")`** in a `@Configuration` class. You cannot put `@Component` or `@PostConstruct` on a class whose source you do not own.

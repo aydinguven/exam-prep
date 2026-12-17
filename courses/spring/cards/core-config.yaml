@@ -1,0 +1,45 @@
+- id: core-config-c01
+  competency: core-config
+  front: What is the default bean scope, and what exactly does it guarantee?
+  back: |
+    **`singleton`**: one instance per container and per bean definition. Two `@Bean` methods that return the same class give two singletons. It is not "one per JVM".
+- id: core-config-c02
+  competency: core-config
+  front: "What is the bean name of `@Bean public DataSource mainDb()`, and how do you change it?"
+  back: |
+    The **method name**: `mainDb`. `@Bean("ds")` or `@Bean(name = "ds")` replaces it; several names give one name plus aliases.
+- id: core-config-c03
+  competency: core-config
+  front: Three `@Bean` methods of a `@Configuration` class call `dataSource()`. Why is there still one `DataSource`?
+  back: |
+    Spring subclasses the `@Configuration` class with **CGLIB**. The subclass asks the container first and returns the existing bean. Because of that the class must not be `final`, and `@Bean` methods must not be `final` or `private`.
+- id: core-config-c04
+  competency: core-config
+  front: A `@Bean` method in a `@Component` class calls another `@Bean` method of that class. What does the call return?
+  back: |
+    A **new object from a plain Java call**, not the bean of the container. This is "lite" mode: no CGLIB subclass. Pass the other bean as a method parameter instead.
+- id: core-config-c05
+  competency: core-config
+  front: "`ctx.getBean(PaymentGateway.class)`: what happens with no matching bean, and with two?"
+  back: |
+    None: `NoSuchBeanDefinitionException`. Two: `NoUniqueBeanDefinitionException`. Spring never picks one at random.
+- id: core-config-c06
+  competency: core-config
+  front: "`@Import` or `@ImportResource`?"
+  back: |
+    `@Import` loads other **classes**: `@Configuration` classes and regular components. `@ImportResource` loads **XML** bean definition files.
+- id: core-config-c07
+  competency: core-config
+  front: Which lifecycle callbacks does Spring run for a prototype-scoped bean?
+  back: |
+    **Initialization callbacks only.** Spring hands the instance over and keeps no record of it, so destruction callbacks such as `@PreDestroy` are not called.
+- id: core-config-c08
+  competency: core-config
+  front: A singleton needs a fresh prototype bean on every use. Why does plain injection fail, and what works?
+  back: |
+    Injection happens **once**, when the singleton is created. Inject an `ObjectProvider<T>` and call `getObject()`, or give the prototype a scoped proxy (`proxyMode = ScopedProxyMode.TARGET_CLASS`).
+- id: core-config-c09
+  competency: core-config
+  front: Which bean scopes need a web-aware `ApplicationContext`?
+  back: |
+    **`request`, `session`, `application` and `websocket`.** Only `singleton` and `prototype` work in every context.

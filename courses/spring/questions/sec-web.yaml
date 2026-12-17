@@ -1,0 +1,265 @@
+- id: sec-web-q01
+  competency: sec-web
+  difficulty: 1
+  stem: |
+    A team adds `spring-boot-starter-security` to a Spring Boot 2.5 web application and writes no
+    security configuration. A developer starts it and opens the page `/hello` in a browser.
+
+    What happens?
+  options:
+    - text: The page is shown, because nothing is secured until a configuration class with `@EnableWebSecurity` exists.
+      why: Spring Boot auto-configures web security as soon as Spring Security is on the classpath. By default every request needs an authenticated user.
+    - text: The browser is redirected to a login page, where `user` can log in with the password from the startup log.
+      correct: true
+      why: The default configuration secures every request, offers form login to a browser and creates one user named `user` whose generated password is logged at startup.
+    - text: The request is refused with status 403, because no user has been defined for the application yet.
+      why: Spring Boot defines one user itself, and a caller who is not authenticated is asked to log in, not refused.
+    - text: The application fails to start, because no `UserDetailsService` bean has been declared anywhere.
+      why: Spring Boot auto-configures an in-memory `UserDetailsService` with a single user when the application declares none.
+  explain: |
+    With Spring Security on the classpath and no configuration, Spring Boot secures the whole application, creates the user `user` with a generated password and enables form login and HTTP Basic.
+  docs:
+    - label: Security in Spring Boot
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.security
+    - label: Spring Boot auto configuration (Spring Security reference)
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#servlet-hello-auto-configuration
+- id: sec-web-q02
+  competency: sec-web
+  difficulty: 2
+  stem: |
+    A user store returns an administrator whose only granted authority is `ROLE_ADMIN`. A
+    `WebSecurityConfigurerAdapter` must open `/admin/**` to this user and to nobody without that authority:
+
+    ```java
+    http.authorizeRequests()
+        .antMatchers("/admin/**"). /* rule goes here */
+        .anyRequest().authenticated();
+    ```
+
+    Which two rules do that?
+  options:
+    - text: "`hasAuthority(\"ADMIN\")`"
+      why: "`hasAuthority` compares the string exactly as written. The user holds `ROLE_ADMIN`, not `ADMIN`."
+    - text: "`hasRole(\"ADMIN\")`"
+      correct: true
+      why: "`hasRole` inserts the `ROLE_` prefix, so this rule checks for the authority `ROLE_ADMIN`."
+    - text: "`hasRole(\"ROLE_ADMIN\")`"
+      why: "In Java configuration `hasRole` rejects a value that already starts with `ROLE_`, because it inserts the prefix itself."
+    - text: "`hasAuthority(\"ROLE_ADMIN\")`"
+      correct: true
+      why: "`hasAuthority` adds nothing, and the full authority name is given, so it matches the user's `ROLE_ADMIN`."
+    - text: "`hasAnyAuthority(\"ADMIN\", \"USER\")`"
+      why: "Neither string equals `ROLE_ADMIN`. `hasAnyAuthority` adds no prefix either."
+  explain: |
+    A role is an authority with the prefix `ROLE_`. `hasRole("X")` checks the authority `ROLE_X`, `hasAuthority("X")` checks exactly `X`.
+  docs:
+    - label: Common built-in expressions
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#el-common-built-in
+- id: sec-web-q03
+  competency: sec-web
+  difficulty: 2
+  stem: |
+    ```java
+    http.authorizeRequests()
+        .antMatchers("/api/**").authenticated()
+        .antMatchers("/api/public/**").permitAll()
+        .anyRequest().denyAll();
+    ```
+
+    An anonymous client sends `GET /api/public/info` to an application with these rules.
+
+    How does Spring Security treat the request?
+  options:
+    - text: It requires authentication, because the first rule that matches the request decides.
+      correct: true
+      why: "Rules are considered in the order they are declared. `/api/**` matches first, so the `permitAll()` rule below it is never reached."
+    - text: It is permitted, because the rule with the most specific pattern takes precedence.
+      why: Spring Security does not rank patterns by how specific they are. It takes the first match in declaration order.
+    - text: "It is denied for every caller, because `anyRequest().denyAll()` comes last and overrides the others."
+      why: "`anyRequest()` only applies to requests that no earlier rule matched. This request is matched by the first rule."
+    - text: "It is permitted, because a `permitAll()` rule always wins over an `authenticated()` rule."
+      why: There is no precedence between kinds of rule. Only the order of declaration counts.
+  explain: |
+    Request matchers are tried in order and the first match wins. Declare specific patterns before general ones and `anyRequest()` last.
+  docs:
+    - label: Authorize HttpServletRequest with FilterSecurityInterceptor
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#servlet-authorization-filtersecurityinterceptor
+- id: sec-web-q04
+  competency: sec-web
+  difficulty: 2
+  stem: |
+    Which statement about the servlet filters that Spring Security works with is true?
+  options:
+    - text: "`FilterChainProxy` runs every `SecurityFilterChain` whose matcher matches the request, one after the other."
+      why: "Only the first `SecurityFilterChain` that matches the request is invoked."
+    - text: "`SecurityFilterChain` is the servlet container's own `FilterChain`, which Spring Security wraps for each request."
+      why: "`SecurityFilterChain` is a Spring Security type: a request matcher with a list of security filters, used by `FilterChainProxy`."
+    - text: "`DelegatingFilterProxy` is registered with the servlet container and delegates to a Spring bean that implements `Filter`."
+      correct: true
+      why: "It bridges the servlet container and the application context: the container knows the proxy, and the proxy looks up the filter bean and delegates all work to it."
+    - text: "`DelegatingFilterProxy` holds the authentication and authorization logic and is configured through `HttpSecurity`."
+      why: "`DelegatingFilterProxy` is a Spring Framework class without security logic. `HttpSecurity` builds a `SecurityFilterChain`."
+  explain: |
+    The container calls `DelegatingFilterProxy`, which delegates to the `FilterChainProxy` bean, which runs the filters of the first matching `SecurityFilterChain`.
+  docs:
+    - label: DelegatingFilterProxy
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#servlet-delegatingfilterproxy
+    - label: SecurityFilterChain
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#servlet-securityfilterchain
+- id: sec-web-q05
+  competency: sec-web
+  difficulty: 2
+  stem: |
+    A service method runs inside a web request and writes an audit record. It needs the name of the
+    logged-in user, but no method parameter carries it. The application uses Spring Security's default
+    settings.
+
+    Which statement about getting the current user is true?
+  options:
+    - text: "The service must have the `HttpSession` injected, because that is the only place the `Authentication` can be read from."
+      why: "Code reads the current `Authentication` from the `SecurityContextHolder`. It does not have to touch the session."
+    - text: "`SecurityContextHolder` is a singleton bean, so it must be injected before `getContext()` can be called."
+      why: "`SecurityContextHolder` is not a bean. `getContext()` is a static method."
+    - text: "A thread that the service starts itself sees the same `SecurityContext` as the request thread."
+      why: The default strategy is thread-local, so a new thread starts without the context. Inheriting it needs another strategy.
+    - text: "`SecurityContextHolder.getContext()` works anywhere on the request thread, because the context is kept in a `ThreadLocal`."
+      correct: true
+      why: "By default the `SecurityContextHolder` uses a `ThreadLocal`, so the `SecurityContext` is available to all methods on the same thread without being passed along."
+  explain: |
+    `SecurityContextHolder.getContext().getAuthentication()` returns the current user. The default storage strategy is a `ThreadLocal`.
+  docs:
+    - label: SecurityContextHolder
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#servlet-authentication-securitycontextholder
+- id: sec-web-q06
+  competency: sec-web
+  difficulty: 2
+  stem: |
+    An application on Spring Boot 2.5 with `spring-boot-starter-security` declares only this security bean:
+
+    ```java
+    @Bean
+    SecurityFilterChain api(HttpSecurity http) throws Exception {
+        http.authorizeRequests().anyRequest().authenticated()
+            .and().httpBasic();
+        return http.build();
+    }
+    ```
+
+    Which two statements about the running application are true?
+  options:
+    - text: Form login is not available, because this chain does not configure it.
+      correct: true
+      why: Form login is only on by default while no servlet security configuration is provided. Once the application declares a chain, form login must be configured explicitly.
+    - text: Spring Boot adds its default chain after this one, so the generated login page still exists.
+      why: "Spring Boot's default web security backs off completely when the application declares any `SecurityFilterChain` bean."
+    - text: Spring Boot still creates the user `user` with a generated password.
+      correct: true
+      why: "A `SecurityFilterChain` bean does not switch off the `UserDetailsService` auto-configuration. That takes a `UserDetailsService`, `AuthenticationProvider` or `AuthenticationManager` bean."
+    - text: "The bean has no effect, because `HttpSecurity` can only be configured in a `WebSecurityConfigurerAdapter`."
+      why: "In Spring Security 5.5 a `SecurityFilterChain` bean built from `HttpSecurity` is a supported alternative to the adapter."
+    - text: "Cross-site request forgery (CSRF) protection is off, because the chain never calls `csrf()`."
+      why: "CSRF protection is on by default. It is off only after `csrf().disable()`."
+  explain: |
+    Your own `SecurityFilterChain` replaces Spring Boot's default web security as a whole, but not the generated user. The two parts of the auto-configuration back off separately.
+  docs:
+    - label: MVC security in Spring Boot
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.security.spring-mvc
+    - label: Form login
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#servlet-authentication-form
+- id: sec-web-q07
+  competency: sec-web
+  difficulty: 3
+  stem: |
+    A `users` table holds bcrypt hashes exactly as an old system wrote them, for example
+    `$2a$10$dXJ3SW6G7P50lGmMkkmwe...`. The new application reads the table through a
+    `JdbcUserDetailsManager` and declares no `PasswordEncoder` bean. A user submits the correct password.
+
+    What happens?
+  options:
+    - text: "The login succeeds, because the default encoder recognises a bcrypt hash by its `$2a$` start."
+      why: "`DelegatingPasswordEncoder` does not inspect the hash. It selects the encoder only by the `{id}` prefix."
+    - text: "The password check fails with an `IllegalArgumentException`, because the stored value has no `{id}` prefix."
+      correct: true
+      why: "The default `DelegatingPasswordEncoder` finds no id, and matching a password whose id is not mapped throws `There is no PasswordEncoder mapped for the id \"null\"`."
+    - text: The login is rejected as bad credentials, because the default encoder compares both values as plain text.
+      why: "Plain text comparison (`NoOpPasswordEncoder`) was the default before Spring Security 5.0. Now it is used only for the `{noop}` id."
+    - text: "The application context fails to start, because Spring Security requires a `PasswordEncoder` bean."
+      why: "No bean is required. Without one, Spring Security uses a `DelegatingPasswordEncoder`."
+  explain: |
+    The default `DelegatingPasswordEncoder` expects `{id}encodedPassword`. Prefix the stored hashes with `{bcrypt}`, or declare a `BCryptPasswordEncoder` bean so that no prefix is expected.
+  docs:
+    - label: DelegatingPasswordEncoder troubleshooting
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#authentication-password-storage-dpe-troubleshoot
+- id: sec-web-q08
+  competency: sec-web
+  difficulty: 2
+  stem: |
+    A web application uses form login, and its rule for `/admin/**` is `hasRole("ADMIN")`. A user has
+    logged in successfully and holds only the authority `ROLE_USER`. The user's browser then requests
+    `/admin/reports`.
+
+    Which response does the browser get?
+  options:
+    - text: A redirect to the login page, so that the user can authenticate again
+      why: The redirect to the login page is for callers who are not authenticated. This user already is.
+    - text: "Status 401 with a `WWW-Authenticate` header"
+      why: That is the challenge HTTP Basic sends to a caller who is not authenticated. It does not apply to an authenticated user who lacks a role.
+    - text: Status 403, because the user is authenticated but not authorized
+      correct: true
+      why: "For an authenticated user the `AccessDeniedException` is passed to the `AccessDeniedHandler`, which by default sends 403 (Forbidden)."
+    - text: Status 404, because Spring Security hides URLs that the user may not see
+      why: Spring Security does not hide resources. It answers a denied request from an authenticated user with 403.
+  explain: |
+    `ExceptionTranslationFilter` starts authentication when the caller is not authenticated and calls the `AccessDeniedHandler` (403) when the caller is authenticated but lacks the authority.
+  docs:
+    - label: Handling security exceptions
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#servlet-exceptiontranslationfilter
+- id: sec-web-q09
+  competency: sec-web
+  difficulty: 2
+  stem: |
+    A company keeps its users in a document database that Spring Security has no ready-made support for.
+    Spring Security should keep doing everything else for a username and password login, including the
+    password comparison with the configured `PasswordEncoder`.
+
+    Which type should the team implement and declare as a bean?
+  options:
+    - text: "`UserDetailsService`, which returns the stored password and authorities for a user name"
+      correct: true
+      why: "`DaoAuthenticationProvider` calls `loadUserByUsername` and then checks the password with the `PasswordEncoder`. Only the loading of the user has to be written."
+    - text: "`AuthenticationManager`, which receives the submitted credentials as an `Authentication`"
+      why: "A custom `AuthenticationManager` replaces the whole authentication, including the password comparison the team wants to keep."
+    - text: "`AuthenticationProvider`, which the `ProviderManager` asks for each login attempt"
+      why: "A provider performs a complete authentication of one kind itself. `DaoAuthenticationProvider` already does that for passwords and only needs a `UserDetailsService`."
+    - text: "`PasswordEncoder`, which compares the submitted password with the stored one"
+      why: "A `PasswordEncoder` only encodes and compares passwords. It does not load users from a store."
+  explain: |
+    To plug in a custom user store, implement `UserDetailsService`. `DaoAuthenticationProvider` uses it together with the `PasswordEncoder`.
+  docs:
+    - label: UserDetailsService
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#servlet-authentication-userdetailsservice
+    - label: DaoAuthenticationProvider
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#servlet-authentication-daoauthenticationprovider
+- id: sec-web-q10
+  competency: sec-web
+  difficulty: 1
+  stem: |
+    A web application keeps Spring Security's default settings for logout and for cross-site request
+    forgery (CSRF) protection.
+
+    Which request logs the current user out?
+  options:
+    - text: "A `GET` request to `/logout`"
+      why: "While CSRF protection is enabled, which is the default, the logout request must be a `POST`."
+    - text: "A `POST` request to `/logout` without a CSRF token, because logout is exempt from the check"
+      why: "Logout is not exempt. A `POST` without the token is refused by the CSRF protection."
+    - text: "A `GET` request to `/login?logout`"
+      why: "`/login?logout` is where the browser is redirected after a logout. Requesting it does not log anyone out."
+    - text: "A `POST` request to `/logout` that carries the CSRF token"
+      correct: true
+      why: "The default logout URL is `/logout`, and with CSRF protection enabled it must be requested with `POST`, which needs the token like every other `POST`."
+  explain: |
+    By default `POST /logout` invalidates the session, clears the `SecurityContextHolder` and redirects to `/login?logout`. A `GET` only works when CSRF protection is disabled or a logout request matcher allows it.
+  docs:
+    - label: Handling logouts
+      url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#jc-logout

@@ -1,0 +1,262 @@
+- id: core-aop-q01
+  competency: core-aop
+  difficulty: 1
+  stem: |
+    Which AOP term names an expression that selects the method executions at which the code of an aspect
+    has to run?
+  options:
+    - text: Join point
+      why: A join point is one such point in the execution of the program, in Spring AOP the execution of a method. It is what the expression selects.
+    - text: Pointcut
+      correct: true
+      why: A pointcut is a predicate that matches join points. Advice is tied to a pointcut expression and runs at every join point it matches.
+    - text: Advice
+      why: Advice is the action that the aspect takes at a join point, for example the method annotated with `@Before`.
+    - text: Weaving
+      why: Weaving is linking aspects to the objects they advise. Spring AOP does it at runtime by creating proxies.
+  explain: |
+    A pointcut selects join points, and advice is the code that runs there. An aspect is the class that holds both.
+  docs:
+    - label: AOP concepts
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-introduction-defn
+- id: core-aop-q02
+  competency: core-aop
+  difficulty: 2
+  stem: |
+    A configuration class has `@EnableAspectJAutoProxy` and a `@ComponentScan` that covers the package of
+    this class:
+
+    ```java
+    @Aspect
+    public class AuditAspect {
+
+        @Before("execution(* com.acme.service.*.*(..))")
+        public void audit() { ... }
+    }
+    ```
+
+    Methods of beans in `com.acme.service` are called, but `audit()` never runs.
+
+    What is the cause?
+  options:
+    - text: "`AuditAspect` is not a bean, because component scanning does not detect `@Aspect`."
+      correct: true
+      why: "Spring only uses aspects that are beans. `@Aspect` is not a stereotype annotation, so the class also needs `@Component` or a `@Bean` method."
+    - text: "The advice method is invalid, because `@Before` advice must declare a `JoinPoint` parameter."
+      why: "The `JoinPoint` parameter is optional. An advice method without parameters is valid."
+    - text: "The pointcut matches nothing, because an `execution` expression needs a modifier such as `public`."
+      why: "The modifiers pattern is optional. Only the return type, the name and the parameters are required."
+    - text: "`@EnableAspectJAutoProxy` is in the wrong place. It belongs on the aspect class itself."
+      why: "The annotation belongs on a `@Configuration` class, where it is."
+  explain: |
+    An aspect must be a bean. `@Aspect` marks the class as an aspect but does not register it: add `@Component` or declare it with `@Bean`.
+  docs:
+    - label: Declaring an aspect
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-at-aspectj
+- id: core-aop-q03
+  competency: core-aop
+  difficulty: 2
+  stem: |
+    An aspect has to apply to every method of every class in the package `com.acme.billing` and in all
+    packages below it, whatever the parameters of the method are.
+
+    Which pointcut expression does that?
+  options:
+    - text: "`execution(* com.acme.billing.*.*(..))`"
+      why: "One `*` stands for the type name. This matches types directly in `com.acme.billing`, not in its sub-packages."
+    - text: "`execution(* com.acme.billing.*(..))`"
+      why: "Here `com.acme.billing` is read as the declaring type and `*` as the method name. It does not select the classes of a package."
+    - text: "`execution(* com.acme.billing..*.*())`"
+      why: "The packages are right, but `()` only matches methods without parameters."
+    - text: "`execution(* com.acme.billing..*.*(..))`"
+      correct: true
+      why: "`..` after the package name includes all sub-packages, `*.*` is any type and any method, and `(..)` is any number of parameters."
+  explain: |
+    In a type pattern `..` means this package and its sub-packages. In the parameter list `(..)` means any number of parameters.
+  docs:
+    - label: Examples of pointcut expressions
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-pointcuts-examples
+- id: core-aop-q04
+  competency: core-aop
+  difficulty: 3
+  stem: |
+    An aspect uses the pointcut `execution(public * com.acme.shop.*.get*(*))`. The classes of the
+    application implement no interfaces and extend no other class.
+
+    Which method execution does the pointcut match?
+  options:
+    - text: "`public String getName()` in `com.acme.shop.Cart`"
+      why: "`(*)` requires exactly one parameter. This method has none."
+    - text: "`public Item getItem(long id)` in `com.acme.shop.Cart`"
+      correct: true
+      why: "Public, any return type, a type directly in `com.acme.shop`, a name that starts with `get` and exactly one parameter."
+    - text: "`public Item getItem(long id, boolean reload)` in `com.acme.shop.Cart`"
+      why: "`(*)` matches one parameter of any type. Two parameters would need `(*, *)` or `(..)`."
+    - text: "`public Item getItem(long id)` in `com.acme.shop.admin.AdminCart`"
+      why: "`com.acme.shop.*` covers types in that package only. The sub-package `admin` would need `com.acme.shop..*`."
+  explain: |
+    Read an `execution` expression part by part: modifiers, return type, declaring type, method name, parameters. `(*)` is exactly one parameter, and one `*` in the type pattern does not reach into sub-packages.
+  docs:
+    - label: Examples of pointcut expressions
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-pointcuts-examples
+- id: core-aop-q05
+  competency: core-aop
+  difficulty: 2
+  stem: |
+    A bean calls a slow remote service to get prices. An aspect has to return a price from a local cache
+    when the cache has it, and let the call to the remote service happen only when it does not.
+
+    Which type of advice can do this?
+  options:
+    - text: "`@Before`"
+      why: "Before advice cannot return a value to the caller. It can only stop the call by throwing an exception."
+    - text: "`@AfterReturning`"
+      why: "This advice runs after the method has returned, so the slow call has already happened."
+    - text: "`@Around`"
+      correct: true
+      why: "Around advice decides whether to call `proceed()` and what to return to the caller, so it can answer from the cache."
+    - text: "`@After`"
+      why: "After (finally) advice runs when the method has ended. It can neither skip the call nor supply the result."
+  explain: |
+    Only around advice controls whether the target method runs and what the caller receives. For everything else, use the least powerful advice that is enough.
+  docs:
+    - label: Around advice
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-ataspectj-around-advice
+- id: core-aop-q06
+  competency: core-aop
+  difficulty: 2
+  stem: |
+    An aspect bean contains this advice:
+
+    ```java
+    @AfterThrowing(pointcut = "execution(* com.acme.repo.*.*(..))", throwing = "ex")
+    public void report(DataAccessException ex) {
+        log.error("Repository failure", ex);
+    }
+    ```
+
+    A service calls a method of a repository bean whose class is in `com.acme.repo`, and that method
+    throws a `DataAccessException`.
+
+    What does the service observe?
+  options:
+    - text: "The `DataAccessException`. The advice has logged it, and it continues to the caller."
+      correct: true
+      why: "After throwing advice runs when the method exits with a matching exception. It does not stop the exception from propagating."
+    - text: "A normal return with the value `null`. The advice has consumed the exception."
+      why: "After throwing advice cannot swallow an exception. Catching it and returning normally takes around advice."
+    - text: "The `DataAccessException`, without a log entry. A `throwing` parameter must have the type `Throwable`."
+      why: "The parameter may have a narrower type. It then restricts the advice to exceptions of that type, which this one is."
+    - text: "A `RuntimeException` that Spring creates to wrap the exception which the advice has seen."
+      why: "Spring does not wrap the exception. The caller gets the original one, unless the advice itself throws another."
+  explain: |
+    `@AfterThrowing` lets you react to an exception, not handle it. The exception still reaches the caller.
+  docs:
+    - label: After throwing advice
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-advice-after-throwing
+- id: core-aop-q07
+  competency: core-aop
+  difficulty: 2
+  stem: |
+    `PriceService.price(String)` returns a `BigDecimal`. An aspect bean advises it like this:
+
+    ```java
+    @Around("execution(* com.acme.PriceService.price(..))")
+    public Object time(ProceedingJoinPoint pjp) throws Throwable {
+        long start = System.nanoTime();
+        log.info("price took {} ns", System.nanoTime() - start);
+        return null;
+    }
+    ```
+
+    A controller calls `price("A-100")` on the `PriceService` bean.
+
+    What is the result?
+  options:
+    - text: "The controller gets the price. Spring calls the target method when the around advice has returned."
+      why: "Nothing calls the target for you. With around advice the target only runs when the advice calls `proceed()`."
+    - text: "The controller gets the price. Returning `null` from advice means that the result is left unchanged."
+      why: "The value that around advice returns is the value the caller sees. `null` is not a special marker."
+    - text: "The application does not start. Around advice that never calls `proceed()` is rejected."
+      why: "Calling `proceed()` once, several times or not at all is legal. Spring does not check it."
+    - text: "The controller gets `null`, and the code of `price` is never executed."
+      correct: true
+      why: "The advice does not call `pjp.proceed()`, so the target method does not run, and the advice's own return value goes to the caller."
+  explain: |
+    Around advice must call `proceed()` for the target method to run, and it should return the value that `proceed()` returns.
+  docs:
+    - label: Around advice
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-ataspectj-around-advice
+- id: core-aop-q08
+  competency: core-aop
+  difficulty: 2
+  stem: |
+    Which two statements about the join point parameter of an advice method are true?
+  options:
+    - text: "Any advice method may declare a `JoinPoint` as its first parameter."
+      correct: true
+      why: "This works for every type of advice and gives access to the signature, the arguments, the target and the proxy."
+    - text: "`@Before` advice has to call `proceed()` on its join point, or the target method does not run."
+      why: "`proceed()` only exists on `ProceedingJoinPoint`, for around advice. After before advice the target runs unless the advice throws."
+    - text: "`getThis()` returns the target object, and `getTarget()` returns the proxy."
+      why: "It is the other way round. `getThis()` returns the proxy and `getTarget()` the target object."
+    - text: "A `ProceedingJoinPoint` can only be used in `@Around` advice, as its first parameter."
+      correct: true
+      why: "Only around advice may proceed to the target. `ProceedingJoinPoint` is the subtype of `JoinPoint` that adds `proceed()`."
+    - text: "A `JoinPoint` parameter may stand at any position in the parameter list of the advice method."
+      why: "Spring binds the join point only when it is the first parameter."
+  explain: |
+    `JoinPoint` is available to every advice, as the first parameter. `ProceedingJoinPoint` with `proceed()` belongs to `@Around` only.
+  docs:
+    - label: Access to the current JoinPoint
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-ataspectj-advice-params-the-joinpoint
+- id: core-aop-q09
+  competency: core-aop
+  difficulty: 2
+  stem: |
+    An application uses Spring AOP with its proxies. An aspect bean has `@Before` advice on the pointcut
+    `execution(public * com.acme..*.*(..))`, and all classes of the application are in packages below
+    `com.acme`.
+
+    For which two calls does the advice NOT run?
+  options:
+    - text: "A controller calls a public method on an injected `@Service` bean whose class implements no interface."
+      why: "Spring creates a CGLIB proxy for a class without interfaces. The call passes the proxy and is advised."
+    - text: "A public method of a `@Service` bean calls another public method of the same bean with `this.recalculate()`."
+      correct: true
+      why: "This is self-invocation. The call goes to the target object directly and never passes the proxy."
+    - text: "A `@Service` bean calls a public method on a `@Repository` bean that was injected into it."
+      why: "The injected reference is the proxy of the repository bean, so the call is advised."
+    - text: "A controller creates an object with `new InvoiceCalculator()` and calls a public method on it."
+      correct: true
+      why: "Spring AOP only advises Spring beans. An object created with `new` has no proxy."
+    - text: "A scheduled job gets a bean from the context with `getBean()` and calls a public method on it."
+      why: "`getBean()` returns the proxy, like injection does. The call is advised."
+  explain: |
+    Advice runs only when a call enters a Spring bean through its proxy. Self-invocation and objects that Spring does not manage are outside its reach.
+  docs:
+    - label: Understanding AOP proxies
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-understanding-aop-proxies
+- id: core-aop-q10
+  competency: core-aop
+  difficulty: 2
+  stem: |
+    A team defines the annotation `com.acme.Audited` and puts it on individual methods of several beans,
+    never on a class. An aspect has to advise exactly the methods that carry the annotation.
+
+    Which pointcut expression selects them?
+  options:
+    - text: "`@within(com.acme.Audited)`"
+      why: "`@within` matches methods declared in a type that has the annotation. Here no class is annotated."
+    - text: "`@target(com.acme.Audited)`"
+      why: "`@target` matches when the class of the executing object has the annotation, not the method."
+    - text: "`@annotation(com.acme.Audited)`"
+      correct: true
+      why: "`@annotation` matches join points where the method being executed has the given annotation."
+    - text: "`@args(com.acme.Audited)`"
+      why: "`@args` looks at the runtime types of the arguments that are passed, not at the method."
+  explain: |
+    `@annotation` is about the annotation on the method. `@within` and `@target` are about the annotation on the class.
+  docs:
+    - label: Supported pointcut designators
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-pointcuts-designators

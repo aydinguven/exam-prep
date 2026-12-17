@@ -1,0 +1,265 @@
+- id: data-jdbc-q01
+  competency: data-jdbc
+  difficulty: 1
+  stem: |
+    Which three tasks does `JdbcTemplate` take over from the developer?
+  options:
+    - text: Opening and closing the database connection
+      correct: true
+      why: The template obtains the connection from the `DataSource` and releases it, the statement and the result set, also when an error occurs.
+    - text: Writing the SQL statement for the operation
+      why: The SQL is the part that differs from call to call, so it stays with the developer.
+    - text: Iterating over the rows of the result set
+      correct: true
+      why: The template runs the loop and calls the developer's callback for the rows.
+    - text: Supplying the values for the statement parameters
+      why: The developer passes the parameter values. The template only binds them to the statement.
+    - text: "Translating `SQLException` into an unchecked exception"
+      correct: true
+      why: The template catches every `SQLException` and throws a matching `DataAccessException` instead.
+    - text: Defining the connection parameters of the database
+      why: The URL, user and password belong to the `DataSource`, which the developer or Spring Boot configures.
+  explain: |
+    `JdbcTemplate` owns the fixed steps: connection, statement, loop, exception handling and cleanup. The developer provides the SQL, the parameter values and what to do with each row.
+  docs:
+    - label: Data access with JDBC
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#jdbc
+- id: data-jdbc-q02
+  competency: data-jdbc
+  difficulty: 2
+  stem: |
+    A repository runs this code:
+
+    ```java
+    String name = jdbcTemplate.queryForObject(
+            "select name from customer where id = ?", String.class, 42L);
+    ```
+
+    The `customer` table has no row with the id 42.
+
+    What is the result of the call?
+  options:
+    - text: "`name` is `null`, because the query found no value."
+      why: "`null` is only returned when the single row contains an SQL `NULL`. A result without rows is an error for `queryForObject`."
+    - text: "`name` is an empty string, because the required type is `String`."
+      why: The template converts the value of the row to the required type. It does not invent a default when there is no row.
+    - text: "An `EmptyResultDataAccessException` is thrown."
+      correct: true
+      why: "`queryForObject` expects exactly one row. With zero rows it throws this subclass of `IncorrectResultSizeDataAccessException`."
+    - text: "A checked `SQLException` is thrown and must be caught."
+      why: "The database reports no error for an empty result, and `JdbcTemplate` never lets an `SQLException` out anyway."
+  explain: |
+    `queryForObject` needs exactly one row: zero rows throw `EmptyResultDataAccessException`, more than one `IncorrectResultSizeDataAccessException`.
+  docs:
+    - label: JdbcTemplate.queryForObject (Javadoc)
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/jdbc/core/JdbcTemplate.html
+- id: data-jdbc-q03
+  competency: data-jdbc
+  difficulty: 2
+  stem: |
+    A repository must return a `List<Account>` for the query `select id, owner, balance from account`.
+    Every row of the result becomes one `Account` object. The repository should not contain the loop
+    over the rows.
+
+    Which callback should the repository pass to `jdbcTemplate.query(...)`?
+  options:
+    - text: "A `RowMapper<Account>`"
+      correct: true
+      why: "`mapRow` is called once for each row and returns one object. `query` collects these objects into the `List`."
+    - text: "A `ResultSetExtractor<Account>`"
+      why: It is called once with the whole `ResultSet` and returns a single object, and its code has to loop over the rows itself.
+    - text: "A `RowCallbackHandler`"
+      why: "`processRow` returns `void`, so this variant of `query` returns nothing."
+    - text: "A `PreparedStatementSetter`"
+      why: It sets the parameter values of the statement. It does not read the result.
+  explain: |
+    One object per row, collected into a list, is the job of `RowMapper`. It is the usual choice for queries that return domain objects.
+  docs:
+    - label: Querying (SELECT) with JdbcTemplate
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#jdbc-JdbcTemplate-examples-query
+- id: data-jdbc-q04
+  competency: data-jdbc
+  difficulty: 3
+  stem: |
+    A query joins an order with its lines and returns one row for each line:
+
+    ```java
+    String sql = "select o.id, o.customer, l.product, l.quantity "
+               + "from orders o join order_line l on l.order_id = o.id "
+               + "where o.id = ?";
+    ```
+
+    The repository wants one `JdbcTemplate` call that returns a single `Order` object holding all of
+    its lines. An order has several lines.
+
+    Which approach does this?
+  options:
+    - text: "A `RowMapper<Order>` passed to `queryForObject(...)`"
+      why: "A `RowMapper` maps one row to one object, and `queryForObject` throws `IncorrectResultSizeDataAccessException` when the query returns several rows."
+    - text: "A `RowMapper<Order>` passed to `query(...)`"
+      why: "The call returns a `List<Order>` with one `Order` for every line, not one `Order` with all lines."
+    - text: "A `RowCallbackHandler` passed to `query(...)`"
+      why: "This variant of `query` returns `void`. The `Order` would have to be kept as state in the handler and fetched from it afterwards."
+    - text: "A `ResultSetExtractor<Order>` passed to `query(...)`"
+      correct: true
+      why: "`extractData` receives the whole `ResultSet` once, loops over all rows and returns the one object that `query` then returns."
+  explain: |
+    `RowMapper` and `RowCallbackHandler` work row by row. When several rows make up one result object, use a `ResultSetExtractor`, which processes the entire `ResultSet`.
+  docs:
+    - label: ResultSetExtractor (Javadoc)
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/jdbc/core/ResultSetExtractor.html
+- id: data-jdbc-q05
+  competency: data-jdbc
+  difficulty: 2
+  stem: |
+    A configuration class declares one `JdbcTemplate` bean. It is injected into five repository beans,
+    and the web application serves many requests at the same time. A reviewer asks whether sharing the
+    template is safe.
+
+    Which answer is correct?
+  options:
+    - text: "It is unsafe: each repository must create a new `JdbcTemplate` for every call."
+      why: Creating a template per call is seldom necessary. One configured instance can serve all callers.
+    - text: "It is safe: a `JdbcTemplate` is thread-safe once it is configured."
+      correct: true
+      why: Its only state is the reference to the `DataSource`, so one instance can be injected into many repositories and used by many threads.
+    - text: "It is safe only if every repository method is declared `synchronized`."
+      why: No extra locking is needed. The template keeps no state between calls that threads could corrupt.
+    - text: "It is unsafe: the template keeps one open `Connection` in a field for all callers."
+      why: The template holds a `DataSource`, not a `Connection`. It obtains a connection for each operation.
+  explain: |
+    A `JdbcTemplate` is thread-safe once configured. Configure one per `DataSource` and share it.
+  docs:
+    - label: JdbcTemplate best practices
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#jdbc-JdbcTemplate-idioms
+- id: data-jdbc-q06
+  competency: data-jdbc
+  difficulty: 2
+  stem: |
+    Which two statements about Spring's `DataAccessException` hierarchy are true?
+  options:
+    - text: It is unchecked, so callers are not forced to catch or declare it.
+      correct: true
+      why: "`DataAccessException` extends `RuntimeException`. Code catches a subclass only where it can react to it."
+    - text: "It is thrown in addition to the `SQLException`, which callers still have to handle."
+      why: "It replaces the `SQLException`. `JdbcTemplate` does not let an `SQLException` reach the caller."
+    - text: It discards the original exception, so the vendor error code is lost.
+      why: The original exception is wrapped as the cause, so no information is lost.
+    - text: It is the same for JDBC, JPA and Hibernate, so callers do not depend on the technology.
+      correct: true
+      why: Spring translates the exceptions of all these technologies into the one hierarchy in `org.springframework.dao`.
+    - text: It applies to JDBC only, because JPA exceptions cannot be translated into it.
+      why: "Spring also converts JPA and Hibernate exceptions, for example for beans annotated with `@Repository`."
+  explain: |
+    `DataAccessException` is the unchecked root of a hierarchy that is independent of the data access technology and keeps the original exception as its cause.
+  docs:
+    - label: Consistent exception hierarchy
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#dao-exceptions
+- id: data-jdbc-q07
+  competency: data-jdbc
+  difficulty: 2
+  stem: |
+    The `customer` table holds three rows. A method runs:
+
+    ```java
+    List<?> result = jdbcTemplate.queryForList("select id, name from customer");
+    ```
+
+    What does `result` contain?
+  options:
+    - text: "Three `Map<String, Object>` instances, each keyed by column name"
+      correct: true
+      why: "`queryForList(sql)` returns a `List<Map<String, Object>>` with one map per row and one entry per column."
+    - text: "Three `Customer` objects, filled through their setter methods"
+      why: "The template knows no `Customer` class here. Mapping to domain objects needs a `RowMapper`."
+    - text: "Three `Object[]` arrays, each with two elements"
+      why: "Rows are returned as maps, not arrays. Arrays are what a JPA query with several selected values returns."
+    - text: "One `Map<String, Object>` that holds the first row only"
+      why: "A single map is what `queryForMap` returns, and that method fails when the query returns more than one row."
+  explain: |
+    `queryForList(sql)` is the generic query: a list with one `Map` per row, using the column name as the key.
+  docs:
+    - label: Running queries
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#jdbc-statements-querying
+- id: data-jdbc-q08
+  competency: data-jdbc
+  difficulty: 1
+  stem: |
+    A batch job runs this statement:
+
+    ```java
+    int n = jdbcTemplate.update(
+            "update account set active = ? where balance < ?", false, 0);
+    ```
+
+    What does `n` hold after the call?
+  options:
+    - text: The generated key of the last row that was changed
+      why: "Generated keys are only available through the `update` variant that takes a `KeyHolder`."
+    - text: The value 1 if the statement succeeded and 0 if it failed
+      why: "A failed statement does not return 0. It throws a `DataAccessException`."
+    - text: The number of rows that the statement affected
+      correct: true
+      why: "`update` runs an insert, update or delete statement and returns the number of rows affected."
+    - text: The number of parameters that were bound to the statement
+      why: The two arguments are bound to the placeholders, but they are not counted in the return value.
+  explain: |
+    `update(...)` is for `INSERT`, `UPDATE` and `DELETE` and returns the number of rows affected.
+  docs:
+    - label: Updating with JdbcTemplate
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#jdbc-JdbcTemplate-examples-update
+- id: data-jdbc-q09
+  competency: data-jdbc
+  difficulty: 2
+  stem: |
+    A repository contains this code. `ResultSet.getString` declares the checked `SQLException`, and the
+    lambda does not catch it.
+
+    ```java
+    List<String> names = jdbcTemplate.query(
+            "select name from customer",
+            (rs, rowNum) -> rs.getString("name"));
+    ```
+
+    Which statement about this code is true?
+  options:
+    - text: It does not compile, because a lambda cannot throw a checked exception.
+      why: "The lambda implements `RowMapper.mapRow`, which declares `throws SQLException`, so the code compiles."
+    - text: "An `SQLException` from the lambda reaches the caller of `query`, which must handle it."
+      why: "`query` does not declare `SQLException`. The template catches it before it can reach the caller."
+    - text: "An `SQLException` from the lambda makes the template skip that row and continue."
+      why: The template does not swallow errors. The query fails with an exception.
+    - text: "An `SQLException` from the lambda is translated into a `DataAccessException`."
+      correct: true
+      why: "Callbacks do not need to handle `SQLException`. The calling `JdbcTemplate` catches it and throws the matching unchecked exception."
+  explain: |
+    The callback methods (`mapRow`, `processRow`, `extractData`) may throw `SQLException`. `JdbcTemplate` catches it and translates it into the `DataAccessException` hierarchy.
+  docs:
+    - label: RowMapper (Javadoc)
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/jdbc/core/RowMapper.html
+- id: data-jdbc-q10
+  competency: data-jdbc
+  difficulty: 2
+  stem: |
+    A registration service inserts a user with `jdbcTemplate.update(...)`. The `email` column has a
+    unique constraint. When the address is already taken, the service must show a friendly message. The
+    code must work unchanged on the databases of several vendors.
+
+    Which exception should the service catch around the insert?
+  options:
+    - text: "`java.sql.SQLException`"
+      why: "`JdbcTemplate` does not throw it, and its error codes differ from vendor to vendor."
+    - text: "`DataIntegrityViolationException`"
+      correct: true
+      why: "The template translates a constraint violation into this exception or its subclass `DuplicateKeyException`, whatever the database is."
+    - text: "`EmptyResultDataAccessException`"
+      why: It reports that a query returned no row where one was expected. An insert that violates a constraint is a different failure.
+    - text: "`BadSqlGrammarException`"
+      why: It reports invalid SQL, such as a misspelled column. The statement here is valid.
+  explain: |
+    Spring translates vendor error codes into the `DataAccessException` hierarchy. A violated constraint arrives as `DataIntegrityViolationException`, for a unique key usually as its subclass `DuplicateKeyException`.
+  docs:
+    - label: DataIntegrityViolationException (Javadoc)
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/dao/DataIntegrityViolationException.html
+    - label: Using SQLExceptionTranslator
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#jdbc-SQLExceptionTranslator

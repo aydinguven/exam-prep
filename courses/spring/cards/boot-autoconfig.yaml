@@ -1,0 +1,45 @@
+- id: boot-autoconfig-c01
+  competency: boot-autoconfig
+  front: "Order these by precedence: `application.properties`, environment variables, command-line arguments, Java system properties."
+  back: |
+    **Command-line arguments**, then **system properties**, then **environment variables**, then **`application.properties`**. `@PropertySource` files rank below all of them.
+- id: boot-autoconfig-c02
+  competency: boot-autoconfig
+  front: "Inside the JAR or outside it, general or profile-specific. In which order do the application property files override each other?"
+  back: |
+    Lowest to highest: general file in the JAR, profile-specific file in the JAR, **general file outside the JAR**, **profile-specific file outside the JAR**. Outside always beats inside.
+- id: boot-autoconfig-c03
+  competency: boot-autoconfig
+  front: "Where does Spring Boot look for `application.properties` by default?"
+  back: |
+    The classpath root, the classpath `/config` package, the current directory, its `config/` subdirectory and the child directories of `config/`. **Later in this list wins.**
+- id: boot-autoconfig-c04
+  competency: boot-autoconfig
+  front: "`application.properties` and `application.yml` are in the same location and set the same key. Which value is used?"
+  back: |
+    The one from **`application.properties`**: at the same location `.properties` takes precedence over `.yml`.
+- id: boot-autoconfig-c05
+  competency: boot-autoconfig
+  front: "`@ConfigurationProperties` or `@Value`: which supports relaxed binding fully, and which evaluates SpEL?"
+  back: |
+    **`@ConfigurationProperties`**: full relaxed binding, IDE metadata, validation with `@Validated`, no SpEL. **`@Value`**: SpEL, but only limited relaxed binding.
+- id: boot-autoconfig-c06
+  competency: boot-autoconfig
+  front: "A class is annotated with `@ConfigurationProperties`. What else is needed before it can be injected?"
+  back: |
+    It must be **registered**: `@EnableConfigurationProperties(TheClass.class)`, or `@ConfigurationPropertiesScan`, or make it a bean (`@Component`, or the annotation on a `@Bean` method).
+- id: boot-autoconfig-c07
+  competency: boot-autoconfig
+  front: "How does Spring Boot 2.5 find the auto-configuration classes?"
+  back: |
+    It reads their names from **`META-INF/spring.factories`** in the JARs on the classpath, under the key `org.springframework.boot.autoconfigure.EnableAutoConfiguration`. Not by component scanning.
+- id: boot-autoconfig-c08
+  competency: boot-autoconfig
+  front: "`@ConditionalOnClass` or `@ConditionalOnMissingBean`: what does each check?"
+  back: |
+    **`@ConditionalOnClass`**: a class is on the classpath. **`@ConditionalOnMissingBean`**: no bean of that type is defined yet, which is how an auto-configured bean backs off for yours.
+- id: boot-autoconfig-c09
+  competency: boot-autoconfig
+  front: "How do you stop one auto-configuration class from being applied?"
+  back: |
+    `@SpringBootApplication(exclude = TheAutoConfiguration.class)`, or `excludeName` with the class name, or the property `spring.autoconfigure.exclude`.

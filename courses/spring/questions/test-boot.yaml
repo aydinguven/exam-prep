@@ -1,0 +1,282 @@
+- id: test-boot-q01
+  competency: test-boot
+  difficulty: 1
+  stem: |
+    The test class of a Spring MVC application is annotated with `@SpringBootTest` and nothing else.
+    Spring MVC and the embedded Tomcat are on the classpath.
+
+    Which web environment does this test run with?
+  options:
+    - text: A real web environment with the embedded server on port 8080
+      why: "That is `DEFINED_PORT` without a configured `server.port`. It must be requested with the `webEnvironment` attribute."
+    - text: A real web environment with the embedded server on a random port
+      why: "That is `RANDOM_PORT`, which must be requested with the `webEnvironment` attribute."
+    - text: A web application context with a mock web environment and no server
+      correct: true
+      why: "The default is `MOCK`. It loads a web application context with a mock web environment and starts no embedded server."
+    - text: An application context without any web environment, mock or real
+      why: "That is `NONE`. The default still creates a web application context when Spring MVC is on the classpath."
+  explain: |
+    `@SpringBootTest` defaults to `webEnvironment = MOCK`. Only `RANDOM_PORT` and `DEFINED_PORT` start the embedded server.
+  docs:
+    - label: Testing Spring Boot applications
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications
+- id: test-boot-q02
+  competency: test-boot
+  difficulty: 2
+  stem: |
+    The class `ShopApplication` in the package `com.acme.shop` is annotated with `@SpringBootApplication`.
+    The test class `OrderServiceTests` in `com.acme.shop.order` is annotated with `@SpringBootTest`. It
+    names no classes and has no nested configuration class.
+
+    How does the test find its configuration?
+  options:
+    - text: "It searches from `com.acme.shop.order` upwards until it finds the class with `@SpringBootApplication`."
+      correct: true
+      why: "The search starts in the package of the test and works up until it finds a class annotated with `@SpringBootApplication` or `@SpringBootConfiguration`."
+    - text: "It scans the whole classpath and loads every class that is annotated with `@Configuration`."
+      why: There is no classpath-wide scan. One primary configuration class is searched for, and that class decides what is scanned.
+    - text: "It reads the name of the main class from the `Start-Class` entry of the application's manifest."
+      why: "`Start-Class` tells the launcher of an executable jar what to run. Tests do not read it."
+    - text: "It loads the configuration classes that are listed in the `META-INF/spring.factories` files."
+      why: Those files list auto-configuration classes, which are applied after the primary configuration is found. They do not name it.
+  explain: |
+    Without explicit classes or a nested `@Configuration`, Spring Boot's test annotations search upwards from the test's package for the `@SpringBootApplication` class.
+  docs:
+    - label: Detecting test configuration
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications.detecting-configuration
+- id: test-boot-q03
+  competency: test-boot
+  difficulty: 3
+  stem: |
+    `PriceService` is a `@Service` of an application that has a `@SpringBootApplication` class. This
+    test fails to start, because no bean of type `PriceService` is found.
+
+    ```java
+    @SpringBootTest
+    class PriceServiceTests {
+
+        @Configuration
+        static class ClockConfig {
+            @Bean
+            Clock clock() { return Clock.fixed(Instant.EPOCH, ZoneOffset.UTC); }
+        }
+
+        @Autowired PriceService priceService;
+    }
+    ```
+
+    Why is the bean missing?
+  options:
+    - text: "A nested configuration class is ignored until the test imports it with `@Import`."
+      why: It is not ignored. It is detected, and that is the problem. If it were ignored, the application's configuration would load and the service would be found.
+    - text: "`@SpringBootTest` registers a `@Service` bean only when the test declares it with `@MockBean`."
+      why: "`@SpringBootTest` loads the full application, including its services. `@MockBean` is only for replacing a bean."
+    - text: "The default `MOCK` web environment loads the controllers of the application and nothing else."
+      why: "`MOCK` only decides that no server is started. The whole application context is still loaded."
+    - text: "The nested `@Configuration` class is used instead of the application's primary configuration."
+      correct: true
+      why: "A nested `@Configuration` class stops the search for the `@SpringBootApplication` class, so the context holds only the `Clock`."
+  explain: |
+    A nested `@Configuration` replaces the primary configuration. A nested `@TestConfiguration` is added to it, which is what this test needs.
+  docs:
+    - label: Detecting test configuration
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications.detecting-configuration
+- id: test-boot-q04
+  competency: test-boot
+  difficulty: 2
+  stem: |
+    An integration test must send real HTTP requests to the application through an injected
+    `TestRestTemplate`. Several builds run at the same time on one build server, so a fixed port may
+    already be in use.
+
+    Which declaration fits this test?
+  options:
+    - text: "`@SpringBootTest(webEnvironment = WebEnvironment.MOCK)`"
+      why: "`MOCK` starts no server, so there is nothing to send an HTTP request to."
+    - text: "`@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)`"
+      correct: true
+      why: It starts the embedded server on a free port chosen at random, and the injected `TestRestTemplate` sends its requests there.
+    - text: "`@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT)`"
+      why: "It starts the server on `server.port` or on 8080. Two builds at the same time would compete for that port."
+    - text: "`@SpringBootTest(webEnvironment = WebEnvironment.NONE)`"
+      why: "`NONE` creates a context without any web environment."
+  explain: |
+    For tests against a running server, `RANDOM_PORT` is the recommended choice. `TestRestTemplate` and `@LocalServerPort` then know the port.
+  docs:
+    - label: Testing with a running server
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications.with-running-server
+- id: test-boot-q05
+  competency: test-boot
+  difficulty: 2
+  stem: |
+    Which two statements about `@MockBean` are true?
+  options:
+    - text: A stub that one test method sets up on the mock is still active in the next test method.
+      why: Mock beans are reset automatically after each test method.
+    - text: When the context has one bean of that type, the mock replaces this bean.
+      correct: true
+      why: An existing single bean of a matching type is replaced by the Mockito mock.
+    - text: A call that is not stubbed runs the real method of the bean that was replaced.
+      why: "That describes `@SpyBean`. A mock returns Mockito's default values for calls that are not stubbed."
+    - text: When the context has no bean of that type, the mock is added as a new bean.
+      correct: true
+      why: "`@MockBean` adds a new bean when there is no existing bean definition to replace."
+    - text: "It works only when the test class registers `MockitoExtension` with `@ExtendWith`."
+      why: "Spring Boot's test annotations enable `@MockBean` themselves. `MockitoExtension` is for plain Mockito tests without Spring."
+  explain: |
+    `@MockBean` puts a Mockito mock into the application context: in place of the existing bean of that type, or as a new bean. The mock is reset after every test.
+  docs:
+    - label: Mocking and spying beans
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications.mocking-beans
+- id: test-boot-q06
+  competency: test-boot
+  difficulty: 2
+  stem: |
+    ```java
+    @SpringBootTest
+    @AutoConfigureMockMvc
+    class AccountMvcTests {
+
+        @Autowired MockMvc mockMvc;
+
+        @Test
+        void returnsAccount() throws Exception {
+            mockMvc.perform(get("/accounts/1"))
+                .andExpect(status().isOk());
+        }
+    }
+    ```
+
+    How is the request to `/accounts/1` processed?
+  options:
+    - text: "The `DispatcherServlet` handles a mock request inside the test, and no server is started."
+      correct: true
+      why: MockMvc runs the full Spring MVC request handling through the `DispatcherServlet` with mock request and response objects.
+    - text: An HTTP request is sent to the embedded server, which listens on a random free port.
+      why: "The default web environment is `MOCK`, which starts no server, and MockMvc never uses the network."
+    - text: An HTTP request is sent to the embedded server, which listens on the default port 8080.
+      why: No server is started here. MockMvc does not open a connection at all.
+    - text: The controller method is called directly, without request mapping or message conversion.
+      why: That would be a plain unit test of the controller. MockMvc goes through mappings, data binding, conversion and exception handling.
+  explain: |
+    MockMvc performs the whole Spring MVC handling of a request, but with mock Servlet objects and without a running server.
+  docs:
+    - label: Testing with a mock environment
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications.with-mock-environment
+- id: test-boot-q07
+  competency: test-boot
+  difficulty: 2
+  stem: |
+    `AccountController` has a constructor parameter of type `AccountService`, which is a class annotated
+    with `@Service`. This test fails while the context starts, with an unsatisfied dependency.
+
+    ```java
+    @WebMvcTest(AccountController.class)
+    class AccountControllerTests {
+        @Autowired MockMvc mockMvc;
+    }
+    ```
+
+    Why does the context fail to start?
+  options:
+    - text: "`@WebMvcTest` starts no embedded server, and a controller bean cannot exist without one."
+      why: A controller is an ordinary bean and needs no server. MockMvc calls it through the `DispatcherServlet`.
+    - text: "`@WebMvcTest` needs `@AutoConfigureMockMvc` before it can create the controller."
+      why: "`@WebMvcTest` already includes `@AutoConfigureMockMvc`. `MockMvc` is not what is missing."
+    - text: "`@WebMvcTest` does not register `@Service` beans, so the controller cannot be created."
+      correct: true
+      why: "The slice scans only web components such as `@Controller` and `@ControllerAdvice`. The service is usually supplied with `@MockBean`."
+    - text: "`@WebMvcTest` creates the controller with `new`, which needs a no-argument constructor."
+      why: The controller is a normal Spring bean with constructor injection. The constructor is fine. The bean to inject is missing.
+  explain: |
+    `@WebMvcTest` loads the web layer only. Collaborators of the controller, such as `@Service` and `@Repository` beans, are not loaded and are normally declared as `@MockBean`.
+  docs:
+    - label: Auto-configured Spring MVC tests
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications.spring-mvc-tests
+- id: test-boot-q08
+  competency: test-boot
+  difficulty: 2
+  stem: |
+    Which three things does `@DataJpaTest` do by default?
+  options:
+    - text: "It scans for `@Entity` classes and configures the Spring Data JPA repositories."
+      correct: true
+      why: Entities and Spring Data JPA repositories are what this slice is for.
+    - text: "It registers the `@Service` and `@Component` beans that use the repositories."
+      why: "Regular `@Component` beans, which include `@Service` beans, are not scanned by this slice."
+    - text: "It replaces the configured `DataSource` with an embedded in-memory database."
+      correct: true
+      why: "The slice uses an embedded database in place of any explicit or auto-configured `DataSource`, unless `@AutoConfigureTestDatabase` says otherwise."
+    - text: "It auto-configures `MockMvc` for the controllers that use the repositories."
+      why: "The web layer is not part of this slice. `MockMvc` belongs to `@WebMvcTest` and `@AutoConfigureMockMvc`."
+    - text: It runs every test in a transaction that is rolled back when the test ends.
+      correct: true
+      why: "`@DataJpaTest` is annotated with `@Transactional`, and test transactions roll back by default."
+    - text: It commits the transaction of every test, so that the next test can read the data.
+      why: Each test is rolled back, so tests do not see the data of earlier tests.
+  explain: |
+    `@DataJpaTest` loads entities and repositories, swaps in an embedded database and rolls every test back. It leaves out services, controllers and other components.
+  docs:
+    - label: Auto-configured Data JPA tests
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications.autoconfigured-spring-data-jpa
+- id: test-boot-q09
+  competency: test-boot
+  difficulty: 2
+  stem: |
+    A team wants a fast test for the JSON form of the class `Money`, which has a serializer annotated
+    with `@JsonComponent`. The test should get the Jackson `ObjectMapper` with that serializer and an
+    injected `JacksonTester<Money>`. It should load no controllers, no services and no database.
+
+    Which annotation on the test class fits?
+  options:
+    - text: "`@WebMvcTest`"
+      why: "It does load `@JsonComponent` beans, but also the controllers and the Spring MVC infrastructure, and it does not set up `JacksonTester` fields."
+    - text: "`@SpringBootTest`"
+      why: It loads the whole application, including controllers, services and the database.
+    - text: "`@DataJpaTest`"
+      why: It loads entities, repositories and a database, which is the opposite of what is asked.
+    - text: "`@JsonTest`"
+      correct: true
+      why: "It configures only the JSON mapper with `@JsonComponent` beans and Jackson modules, and it initializes `JacksonTester` fields."
+  explain: |
+    `@JsonTest` is the slice for serialization and deserialization: the JSON mapper and the tester helpers, nothing else.
+  docs:
+    - label: Auto-configured JSON tests
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications.json-tests
+- id: test-boot-q10
+  competency: test-boot
+  difficulty: 3
+  stem: |
+    The controller behind `POST /orders` saves a row through a transactional service.
+
+    ```java
+    @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+    @Transactional
+    class OrderApiTests {
+
+        @Autowired TestRestTemplate rest;
+
+        @Test
+        void createsOrder() {
+            rest.postForEntity("/orders", new OrderRequest("book", 2), String.class);
+        }
+    }
+    ```
+
+    What happens to that row when the test ends?
+  options:
+    - text: "It is rolled back, because the test is `@Transactional` and test transactions roll back by default."
+      why: The rollback covers only the transaction of the test thread. The row was written by a server thread in another transaction.
+    - text: It stays, because the server handles the request in another thread and commits its own transaction.
+      correct: true
+      why: With a running server, client and server run in separate threads and separate transactions. The test's rollback does not reach the server's transaction.
+    - text: "It is rolled back, because `TestRestTemplate` passes the transaction of the test on to the server."
+      why: A transaction is bound to a thread. It does not travel with an HTTP request.
+    - text: "The test fails to start, because `@Transactional` cannot be combined with `RANDOM_PORT`."
+      why: The combination is allowed. It just does not roll back what the server does.
+  explain: |
+    With `RANDOM_PORT` or `DEFINED_PORT`, a transaction started on the server is not rolled back by `@Transactional` on the test, because it runs in another thread.
+  docs:
+    - label: Testing Spring Boot applications
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications

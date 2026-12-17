@@ -1,0 +1,51 @@
+- id: core-lifecycle-c01
+  competency: core-lifecycle
+  front: "`BeanFactoryPostProcessor` or `BeanPostProcessor`: which works on what, and when?"
+  back: |
+    `BeanFactoryPostProcessor`: on **bean definitions**, once, before any other bean is instantiated.
+    `BeanPostProcessor`: on **bean instances**, for every bean, before and after its initialization callbacks.
+- id: core-lifecycle-c02
+  competency: core-lifecycle
+  front: Why should a `@Bean` method that returns a `BeanFactoryPostProcessor` be `static`?
+  back: |
+    So Spring can call it **without creating the configuration class**. A non-static one forces that class to be created very early, and `@Autowired`, `@Value` and `@PostConstruct` on it may then not be processed.
+- id: core-lifecycle-c03
+  competency: core-lifecycle
+  front: "In which order does Spring run these for one bean: `afterPropertiesSet()`, dependency injection, `postProcessAfterInitialization`, `postProcessBeforeInitialization`?"
+  back: |
+    Dependency injection, `postProcessBeforeInitialization`, `afterPropertiesSet()` (then a custom init method), `postProcessAfterInitialization`.
+- id: core-lifecycle-c04
+  competency: core-lifecycle
+  front: At which step of the lifecycle is a bean usually wrapped in its proxy, and what follows for `@PostConstruct`?
+  back: |
+    In `postProcessAfterInitialization` of a `BeanPostProcessor`, so **after** the initialization callbacks. A `@PostConstruct` method runs on the raw bean: no advice applies to that call.
+- id: core-lifecycle-c05
+  competency: core-lifecycle
+  front: When does Spring Framework use a JDK dynamic proxy and when a CGLIB proxy by default? And Spring Boot 2.5?
+  back: |
+    **JDK dynamic proxy** when the target implements at least one interface, **CGLIB** when it implements none or `proxyTargetClass = true`.
+    Spring Boot sets `spring.aop.proxy-target-class=true`: CGLIB by default.
+- id: core-lifecycle-c06
+  competency: core-lifecycle
+  front: Which methods can a CGLIB proxy not intercept?
+  back: |
+    **`final`** methods (a subclass cannot override them) and **private** methods. Calls the target makes on `this` also bypass any proxy.
+- id: core-lifecycle-c07
+  competency: core-lifecycle
+  front: Bean A needs a side effect of bean B's initialization but does not inject B. How do you make sure B is created first?
+  back: |
+    `@DependsOn("b")` on A. `@Order` does not change the startup order of singletons.
+- id: core-lifecycle-c08
+  competency: core-lifecycle
+  front: Several beans match an `@Autowired` field of a single type. In which order does Spring try to pick one?
+  back: |
+    1. `@Qualifier` on the injection point (matches a qualifier or the bean name)
+    2. the `@Primary` bean
+    3. the bean whose name equals the field or parameter name
+
+    Otherwise `NoUniqueBeanDefinitionException`.
+- id: core-lifecycle-c09
+  competency: core-lifecycle
+  front: What do `@Autowired List<Sender>` and `@Autowired Map<String, Sender>` receive?
+  back: |
+    **Every** bean of type `Sender`. The list is sorted by `@Order` or `Ordered`; the map is keyed by **bean name**. `@Primary` does not reduce them to one.

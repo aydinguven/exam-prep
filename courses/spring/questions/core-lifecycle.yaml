@@ -1,0 +1,297 @@
+- id: core-lifecycle-q01
+  competency: core-lifecycle
+  difficulty: 2
+  stem: |
+    A team wants code that runs once while the application context starts. It must go through the bean
+    definitions and change a property value in some of them, before Spring creates any bean from those
+    definitions.
+
+    Which interface should the class implement?
+  options:
+    - text: "`BeanPostProcessor`"
+      why: "A `BeanPostProcessor` receives bean instances that already exist, one call per bean. It does not work on the definitions."
+    - text: "`BeanFactoryPostProcessor`"
+      correct: true
+      why: "It operates on the configuration metadata. Spring runs it after the bean definitions are loaded and before any other bean is instantiated."
+    - text: "`InitializingBean`"
+      why: "`afterPropertiesSet()` is the initialization callback of one bean, called after that bean's own properties are set."
+    - text: "`ApplicationContextAware`"
+      why: "This gives one bean a reference to the context during its own initialization. It is not a hook that runs before beans are created."
+  explain: |
+    A `BeanFactoryPostProcessor` changes bean definitions before the beans exist. A `BeanPostProcessor` works on the instances afterwards.
+  docs:
+    - label: Customizing configuration metadata with a BeanFactoryPostProcessor
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-extension-factory-postprocessors
+- id: core-lifecycle-q02
+  competency: core-lifecycle
+  difficulty: 2
+  stem: |
+    A code review looks at this configuration class:
+
+    ```java
+    @Configuration
+    public class InfraConfig {
+
+        @Autowired
+        private Environment env;
+
+        @Bean
+        public PropertySourcesPlaceholderConfigurer configurer() {
+            return new PropertySourcesPlaceholderConfigurer();
+        }
+    }
+    ```
+
+    The reviewer asks for `configurer()` to be declared `static`.
+
+    What is the reason?
+  options:
+    - text: "Only a static `@Bean` method produces a singleton, and a post-processor has to be a singleton."
+      why: "Every `@Bean` method produces a singleton unless `@Scope` says otherwise. The `static` keyword has nothing to do with the scope."
+    - text: "A static `@Bean` method is intercepted by the CGLIB subclass of `InfraConfig`, which post-processors need."
+      why: "It is the other way round. Calls to static `@Bean` methods are never intercepted, because CGLIB can only override non-static methods."
+    - text: "A static `@Bean` method is called lazily, so the post-processor is created when a placeholder is first used."
+      why: "Post-processors are always instantiated eagerly, at the very start. `static` does not make a bean lazy."
+    - text: "Otherwise `InfraConfig` must be created so early for this post-processor that `env` may not be injected."
+      correct: true
+      why: "A `BeanFactoryPostProcessor` is created before the post-processors that handle `@Autowired` exist. A static method can be called without an instance of `InfraConfig`."
+  explain: |
+    Declare `@Bean` methods that return a `BeanFactoryPostProcessor` (or a `BeanPostProcessor`) as `static`, so that they do not force their configuration class to be created too early.
+  docs:
+    - label: Javadoc of @Bean, BeanFactoryPostProcessor-returning @Bean methods
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/context/annotation/Bean.html
+- id: core-lifecycle-q03
+  competency: core-lifecycle
+  difficulty: 2
+  stem: |
+    A singleton bean implements `InitializingBean` and has a setter annotated with `@Autowired`. The
+    application context also contains a custom `BeanPostProcessor`.
+
+    In which order does Spring make these calls for that bean?
+  options:
+    - text: "The setter, `postProcessBeforeInitialization`, `afterPropertiesSet()`, `postProcessAfterInitialization`"
+      correct: true
+      why: "Dependencies are injected first. The post-processor is then called before and after the initialization callbacks."
+    - text: "`postProcessBeforeInitialization`, the setter, `afterPropertiesSet()`, `postProcessAfterInitialization`"
+      why: "\"Before initialization\" means before the initialization callbacks, not before injection. The bean is already populated when the post-processor sees it."
+    - text: "The setter, `afterPropertiesSet()`, `postProcessBeforeInitialization`, `postProcessAfterInitialization`"
+      why: "`afterPropertiesSet()` is an initialization callback, so it runs between the two post-processor methods."
+    - text: "`postProcessBeforeInitialization`, `postProcessAfterInitialization`, the setter, `afterPropertiesSet()`"
+      why: "A `BeanPostProcessor` works on an instance that is already injected, and its second method runs after initialization."
+  explain: |
+    For each bean: instantiate, inject dependencies, `postProcessBeforeInitialization`, initialization callbacks, `postProcessAfterInitialization`.
+  docs:
+    - label: Customizing beans by using a BeanPostProcessor
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-extension-bpp
+- id: core-lifecycle-q04
+  competency: core-lifecycle
+  difficulty: 3
+  stem: |
+    An application has this bean, and an aspect bean with `@Before` advice on the pointcut
+    `execution(public * com.acme.RateService.*(..))` that writes one log line. Aspect support is enabled.
+
+    ```java
+    package com.acme;
+
+    @Service
+    public class RateService {
+
+        @PostConstruct
+        public void load() { ... }
+
+        public BigDecimal rate(String currency) { ... }
+    }
+    ```
+
+    The context starts, and then a controller calls `rate("EUR")` once.
+
+    How many log lines has the advice written?
+  options:
+    - text: "None. `RateService` implements no interface, so Spring cannot create a proxy for it."
+      why: "Without an interface Spring creates a CGLIB proxy, a subclass of `RateService`. The call from the controller is advised."
+    - text: "Two. Both methods are public and match the pointcut, so both calls are advised."
+      why: "Both methods match, but the container calls `load()` on the raw bean. The proxy is only created after initialization."
+    - text: "One. The container calls `load()` on the raw bean, and only the call to `rate` passes the proxy."
+      correct: true
+      why: "Initialization callbacks run before a `BeanPostProcessor` wraps the bean in its proxy, so no advice applies to them."
+    - text: "None. Startup fails, because a pointcut must not match a method annotated with `@PostConstruct`."
+      why: "There is no such rule. The pointcut may match the method; the advice just does not run when the container calls it."
+  explain: |
+    A bean is fully initialized first and wrapped in its proxy afterwards. Initialization callbacks are therefore called on the raw object, without advice.
+  docs:
+    - label: Lifecycle callbacks are called on the raw bean reference
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-lifecycle-default-init-destroy-methods
+- id: core-lifecycle-q05
+  competency: core-lifecycle
+  difficulty: 2
+  stem: |
+    A Spring Framework application without Spring Boot has `@EnableAspectJAutoProxy`, with no attributes,
+    on a configuration class. An aspect advises the bean `PaymentServiceImpl`, which implements the
+    interface `PaymentService`.
+
+    What does Spring create for this bean?
+  options:
+    - text: "A JDK dynamic proxy that implements `PaymentService`"
+      correct: true
+      why: "By default Spring AOP uses a JDK dynamic proxy when the target implements at least one interface."
+    - text: "A CGLIB proxy that is a subclass of `PaymentServiceImpl`"
+      why: "That needs `proxyTargetClass = true` or a target without interfaces. Neither is the case here."
+    - text: "A JDK dynamic proxy that extends `PaymentServiceImpl`"
+      why: "A JDK dynamic proxy implements interfaces. It cannot extend the class of its target."
+    - text: "No proxy, because the AspectJ weaver changes the bytecode of the class"
+      why: "`@EnableAspectJAutoProxy` uses the AspectJ annotations with Spring AOP, which works with runtime proxies and does not weave bytecode."
+  explain: |
+    Spring Framework default: a JDK dynamic proxy when the target implements an interface, a CGLIB proxy when it does not or when `proxyTargetClass` is `true`. Spring Boot sets `spring.aop.proxy-target-class=true`.
+  docs:
+    - label: Proxying mechanisms
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-proxying
+- id: core-lifecycle-q06
+  competency: core-lifecycle
+  difficulty: 2
+  stem: |
+    Spring applies an aspect to a bean through a CGLIB proxy. The pointcut of the aspect matches every
+    method of the bean class.
+
+    Calls to which two methods of the class are still not intercepted by the proxy?
+  options:
+    - text: "A `protected` method"
+      why: "A CGLIB proxy is a subclass, so it can override protected methods. Calls to them on the proxy are intercepted."
+    - text: "A `public final` method"
+      correct: true
+      why: "The generated subclass cannot override a final method, so it cannot add behaviour to it."
+    - text: "A `public` method that returns `void`"
+      why: "The return type does not matter. A public, non-final method is overridden by the proxy class."
+    - text: "A `private` method"
+      correct: true
+      why: "A private method cannot be overridden by the subclass or called from outside, so it never passes the proxy."
+    - text: "A `public` method that declares a checked exception"
+      why: "A `throws` clause does not prevent the subclass from overriding the method."
+  explain: |
+    A CGLIB proxy is a subclass of the bean class generated at runtime. It can only intercept what a subclass can override: not `final` methods and not private ones.
+  docs:
+    - label: Proxying mechanisms
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-proxying
+- id: core-lifecycle-q07
+  competency: core-lifecycle
+  difficulty: 2
+  stem: |
+    `LicenseChecker` and `PdfExporter` are singleton `@Component` classes found by component scanning.
+    The initialization of `LicenseChecker` registers a license in a static registry of a third-party
+    library. `PdfExporter` uses that library but has no reference to `LicenseChecker`.
+
+    How do you guarantee that `LicenseChecker` is initialized before `PdfExporter`?
+  options:
+    - text: "Put `@Order(1)` on `LicenseChecker` and `@Order(2)` on `PdfExporter`."
+      why: "`@Order` sorts beans that are injected as a list or array. It does not influence the startup order of singletons."
+    - text: "Put `@Lazy` on `LicenseChecker`."
+      why: "A lazy bean is not created at startup at all, unless another bean asks for it. This makes the problem worse."
+    - text: "Put `@DependsOn(\"licenseChecker\")` on `PdfExporter`."
+      correct: true
+      why: "The beans named in `@DependsOn` are guaranteed to be created before the annotated bean, also without an injected reference."
+    - text: "Put `@Primary` on `LicenseChecker`."
+      why: "`@Primary` gives a bean preference among several injection candidates of the same type. It says nothing about creation order."
+  explain: |
+    Spring creates a bean's dependencies before the bean. When one bean only relies on a side effect of another, state that with `@DependsOn`.
+  docs:
+    - label: Using depends-on
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-dependson
+- id: core-lifecycle-q08
+  competency: core-lifecycle
+  difficulty: 2
+  stem: |
+    Component scanning finds these two classes:
+
+    ```java
+    @Component
+    @Lazy
+    public class GeoIndex {
+        public GeoIndex() { System.out.println("GeoIndex created"); }
+    }
+
+    @Service
+    public class StoreLocator {
+        public StoreLocator(GeoIndex index) { ... }
+    }
+    ```
+
+    When is "GeoIndex created" printed?
+  options:
+    - text: "When a method of `StoreLocator` first calls a method on `index`."
+      why: "That describes `@Lazy` on the constructor parameter, which injects a lazy-resolution proxy. Here the annotation is on the bean class."
+    - text: "While the context starts, because the eager singleton `StoreLocator` depends on it."
+      correct: true
+      why: "A lazy bean is still created at startup when a singleton that is not lazy needs it as a dependency."
+    - text: "When application code first calls `getBean(GeoIndex.class)`; until then `index` is `null`."
+      why: "Spring never injects `null` for a required dependency. It creates the lazy bean to satisfy the constructor."
+    - text: "Never. The context fails to start, because a lazy bean cannot be injected into an eager one."
+      why: "This is allowed. The lazy bean simply is created earlier than its annotation suggests."
+  explain: |
+    `@Lazy` on a bean delays its creation until it is first requested. A dependency of an eager singleton is requested at startup.
+  docs:
+    - label: Lazy-initialized beans
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-lazy-init
+- id: core-lifecycle-q09
+  competency: core-lifecycle
+  difficulty: 2
+  stem: |
+    `EmailSender` and `SmsSender` are components found by component scanning. Both implement `Sender`. A
+    service has the field `@Autowired private Sender sender;` and the context fails to start with a
+    `NoUniqueBeanDefinitionException`.
+
+    Which two changes each solve the problem on their own?
+  options:
+    - text: "Add `@Primary` to the `EmailSender` class."
+      correct: true
+      why: "When exactly one candidate is primary, it is injected into a single-valued dependency."
+    - text: "Change the annotation on the field to `@Autowired(required = false)`."
+      why: "`required = false` lets Spring skip the field when no candidate exists. Two candidates are still ambiguous."
+    - text: "Add `@Lazy` to the `SmsSender` class."
+      why: "A lazy bean remains an injection candidate. It is only created later."
+    - text: "Add `@Qualifier(\"smsSender\")` to the field."
+      correct: true
+      why: "The qualifier narrows the candidates. As a fallback its value is matched against the bean name, here `smsSender`."
+    - text: "Add `@DependsOn(\"emailSender\")` to the service class."
+      why: "`@DependsOn` influences the order of creation and destruction. It does not choose an injection candidate."
+  explain: |
+    Several candidates for one injection point: choose with `@Qualifier` at the injection point or mark one bean `@Primary`.
+  docs:
+    - label: Fine-tuning annotation-based autowiring with qualifiers
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-autowired-annotation-qualifiers
+    - label: Fine-tuning annotation-based autowiring with @Primary
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-autowired-annotation-primary
+- id: core-lifecycle-q10
+  competency: core-lifecycle
+  difficulty: 2
+  stem: |
+    These are the only beans of type `Exporter`, and no class uses `@Primary` or `@Qualifier`:
+
+    ```java
+    @Component
+    public class JsonExporter implements Exporter { }
+
+    @Component
+    public class CsvExporter implements Exporter { }
+
+    @Service
+    public class ReportService {
+        @Autowired
+        private Exporter csvExporter;
+    }
+    ```
+
+    What happens when the context starts?
+  options:
+    - text: "Startup fails with a `NoUniqueBeanDefinitionException`, because two beans match the type."
+      why: "That only happens when nothing separates the candidates. Here the field name matches one bean name."
+    - text: "The `JsonExporter` bean is injected, because its bean definition is registered first."
+      why: "Registration order is not used to choose a candidate for a single-valued dependency."
+    - text: "The field stays `null`, because Spring skips a dependency that it cannot resolve uniquely."
+      why: "An `@Autowired` field is required by default. Spring injects a bean or fails; it does not leave the field empty."
+    - text: "The `CsvExporter` bean is injected, because the name of the field matches its bean name."
+      correct: true
+      why: "Without a qualifier or a primary bean, Spring matches the field name against the bean names of the candidates and takes `csvExporter`."
+  explain: |
+    The last resort for several candidates of one type is the name of the field or parameter: the candidate with the same bean name is injected.
+  docs:
+    - label: Fine-tuning annotation-based autowiring with qualifiers
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-autowired-annotation-qualifiers

@@ -1,0 +1,271 @@
+- id: core-config-q01
+  competency: core-config
+  difficulty: 2
+  stem: |
+    A context is created from this configuration class with the default settings:
+
+    ```java
+    @Configuration
+    public class ClientConfig {
+        @Bean
+        public ClientService mailClients() { return new ClientService(clientDao()); }
+        @Bean
+        public ClientService phoneClients() { return new ClientService(clientDao()); }
+        @Bean
+        public ClientDao clientDao() { return new ClientDao(); }
+    }
+    ```
+
+    How many `ClientDao` objects exist after startup?
+  options:
+    - text: Two, because each `ClientService` bean triggers its own call of `clientDao()`.
+      why: The two calls do not both reach your method. The CGLIB subclass of the configuration class intercepts them and returns the bean that already exists.
+    - text: One, because calls to `clientDao()` are intercepted and return the singleton bean.
+      correct: true
+      why: Spring subclasses every `@Configuration` class with CGLIB. The overriding method checks the container first and runs your code only when the bean does not exist yet.
+    - text: Three, because Spring calls `clientDao()` once and each service calls it again.
+      why: That is what plain Java would do. In a `@Configuration` class the calls between `@Bean` methods go through the generated subclass and return the same singleton.
+    - text: None until `getBean` is called, because `@Bean` methods run on first use.
+      why: Singleton beans are created while the context starts. Creation on first use needs `@Lazy`.
+  explain: |
+    Inside a `@Configuration` class, a call to another `@Bean` method returns the bean from the container, so a singleton stays a singleton however often the method is called.
+  docs:
+    - label: Further information about how Java-based configuration works internally
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-java-further-information-java-config
+- id: core-config-q02
+  competency: core-config
+  difficulty: 1
+  stem: |
+    A configuration class contains this method, and nothing else defines an `AccountRepository`:
+
+    ```java
+    @Bean
+    public AccountRepository accounts() {
+        return new JdbcAccountRepository();
+    }
+    ```
+
+    Under which name is the bean registered in the application context?
+  options:
+    - text: "`accountRepository`, from the return type of the method"
+      why: The return type gives the bean its type, not its name.
+    - text: "`jdbcAccountRepository`, from the class of the returned object"
+      why: The class name with a lower-case first letter is the default name of a class found by component scanning, not of a `@Bean` method.
+    - text: The fully qualified class name of `JdbcAccountRepository`
+      why: A `@Bean` method never takes its bean name from the class of the object it returns.
+    - text: "`accounts`, from the name of the method"
+      correct: true
+      why: "By default the bean name is the name of the `@Bean` method. `@Bean(\"otherName\")` would replace it."
+  explain: |
+    A `@Bean` method registers a bean under the method name unless the `name` attribute (or its alias `value`) gives another one.
+  docs:
+    - label: Declaring a bean
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-java-declaring-a-bean
+- id: core-config-q03
+  competency: core-config
+  difficulty: 2
+  stem: |
+    A context holds two beans of type `PaymentGateway`, named `cardGateway` and `bankGateway`. Neither is marked
+    `@Primary`. Application code calls `ctx.getBean(PaymentGateway.class)`.
+
+    What is the result of this call?
+  options:
+    - text: The bean that was registered first is returned.
+      why: A lookup of one bean by type never falls back to the registration order.
+    - text: A `NoSuchBeanDefinitionException` is thrown.
+      why: That exception means that no bean matches. Here two beans match.
+    - text: A `NoUniqueBeanDefinitionException` is thrown.
+      correct: true
+      why: "`getBean(Class)` must find exactly one matching bean. With two candidates and nothing to choose between them, it throws this exception."
+    - text: A `BeanNotOfRequiredTypeException` is thrown.
+      why: That exception belongs to `getBean(String, Class)`, when the bean with the given name has another type.
+  explain: |
+    `getBean(Class)` returns the single bean of that type: none gives `NoSuchBeanDefinitionException`, several give `NoUniqueBeanDefinitionException`. Use `getBean(String, Class)` to pick one by name.
+  docs:
+    - label: BeanFactory (Javadoc)
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/beans/factory/BeanFactory.html
+- id: core-config-q04
+  competency: core-config
+  difficulty: 2
+  stem: |
+    Which two statements about a `@Configuration` class with default settings are true?
+  options:
+    - text: It must not be declared `final`.
+      correct: true
+      why: Spring creates a CGLIB subclass of the class at startup, and a `final` class cannot be subclassed.
+    - text: Its `@Bean` methods must be `static`, so that the container can call them.
+      why: Normal `@Bean` methods are instance methods. `static` is only advised for methods that return a `BeanFactoryPostProcessor`.
+    - text: It is a bean itself and can have dependencies injected.
+      correct: true
+      why: A configuration class is registered as a bean, so it can use constructor injection or `@Autowired` fields like any other bean.
+    - text: Component scanning skips it, so it must be listed in `@Import`.
+      why: "`@Configuration` is itself annotated with `@Component`, so a component scan finds configuration classes."
+    - text: Its `@Bean` methods must be declared `public`.
+      why: The rule is that they must not be `private` or `final`. A package-private `@Bean` method works.
+  explain: |
+    A `@Configuration` class is a bean that Spring subclasses with CGLIB: not `final`, no `final` or `private` `@Bean` methods, and found by component scanning because `@Configuration` carries `@Component`.
+  docs:
+    - label: Configuration (Javadoc)
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/context/annotation/Configuration.html
+    - label: Injecting dependencies on imported @Bean definitions
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-java-injecting-imported-beans
+- id: core-config-q05
+  competency: core-config
+  difficulty: 2
+  stem: |
+    `ReportService` is a singleton bean. `ReportBuilder` is defined with `@Scope("prototype")` and is injected into the
+    constructor of `ReportService`, which stores it in a field. During a day, `ReportService.create()` uses that field
+    500 times.
+
+    How many `ReportBuilder` instances does `ReportService` work with?
+  options:
+    - text: "One: the dependency is injected once, when the singleton is created."
+      correct: true
+      why: Dependencies are resolved when the receiving bean is instantiated. The singleton keeps the one prototype instance it was given.
+    - text: "500: the container creates a prototype bean again for every single use."
+      why: A new prototype instance is created for each request to the container, that is each `getBean` call or injection, not for each use of a reference.
+    - text: One for each thread that calls `create()` on the service.
+      why: The prototype scope has nothing to do with threads. A thread scope exists but is not registered by default.
+    - text: "None: startup fails, because a singleton cannot depend on a prototype."
+      why: The dependency is allowed. It only does not give the singleton a fresh instance on each use.
+  explain: |
+    Injection happens once per receiving bean. A singleton that needs a new prototype instance each time must ask for it, for example through an `ObjectProvider` or a scoped proxy.
+  docs:
+    - label: Singleton beans with prototype-bean dependencies
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-scopes-sing-prot-interaction
+- id: core-config-q06
+  competency: core-config
+  difficulty: 2
+  stem: |
+    Which two statements about a bean that is defined with `@Scope("prototype")` are true?
+  options:
+    - text: Every injection point that refers to it receives its own instance.
+      correct: true
+      why: A new instance is created each time the bean is requested from the container, and every injection is such a request.
+    - text: One instance is created at startup, even when nothing asks for the bean.
+      why: Only singletons are pre-instantiated. A prototype instance is created when a `getBean` call or an injection asks for one.
+    - text: Spring runs its initialization callbacks but not its destruction callbacks.
+      correct: true
+      why: The container creates, configures and initializes the instance and then keeps no record of it, so destruction callbacks are not called.
+    - text: It can be declared on a `@Bean` method only, not on a `@Component` class.
+      why: "`@Scope` works on a `@Bean` method and on a component class alike."
+    - text: It requires a web-aware `ApplicationContext`.
+      why: That is true for the `request`, `session`, `application` and `websocket` scopes. `prototype` works in every context.
+  explain: |
+    Prototype means a new instance for every request to the container. Spring initializes the instance and hands it over; cleaning up is the job of the code that uses it.
+  docs:
+    - label: The prototype scope
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-scopes-prototype
+- id: core-config-q07
+  competency: core-config
+  difficulty: 2
+  stem: |
+    Two configuration classes are loaded into the same context. `InfraConfig` defines a `DataSource` bean.
+    `RepositoryConfig` contains:
+
+    ```java
+    @Bean
+    public AccountRepository accountRepository(DataSource dataSource) {
+        return new JdbcAccountRepository(dataSource);
+    }
+    ```
+
+    How does the method get its argument?
+  options:
+    - text: It gets `null`, because the parameter is not annotated with `@Autowired`.
+      why: Parameters of a `@Bean` method are resolved by the container without any annotation.
+    - text: "It gets nothing: startup fails, because `@Bean` methods may not have parameters."
+      why: A `@Bean` method can declare any number of parameters. They describe the dependencies of the bean.
+    - text: Spring resolves the parameter by type and passes the `DataSource` bean.
+      correct: true
+      why: The parameters of a `@Bean` method are resolved like constructor arguments, from all beans of the context, whichever configuration class defines them.
+    - text: Spring passes the bean only if `RepositoryConfig` imports `InfraConfig`.
+      why: "`@Import` is one way to load a configuration class. Once both classes are in the context, their beans see each other."
+  explain: |
+    A parameter of a `@Bean` method is a dependency that Spring fills by type. This is the recommended way to use a bean from another configuration class.
+  docs:
+    - label: Bean dependencies
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-java-dependencies
+- id: core-config-q08
+  competency: core-config
+  difficulty: 1
+  stem: |
+    A team moves to Java configuration step by step. The security beans are still defined in the file
+    `security-config.xml` on the classpath, and the new `@Configuration` class must load them.
+
+    Which annotation on the configuration class does this?
+  options:
+    - text: "`@Import(\"classpath:security-config.xml\")`"
+      why: "`@Import` takes classes, such as other `@Configuration` classes, not resource locations."
+    - text: "`@ImportResource(\"classpath:security-config.xml\")`"
+      correct: true
+      why: "`@ImportResource` loads bean definitions from XML files into a context that is configured with Java classes."
+    - text: "`@PropertySource(\"classpath:security-config.xml\")`"
+      why: "`@PropertySource` adds keys and values to the `Environment`. It does not read bean definitions."
+    - text: "`@ComponentScan(\"classpath:security-config.xml\")`"
+      why: "`@ComponentScan` takes package names and looks for annotated classes."
+  explain: |
+    `@Import` is for classes, `@ImportResource` is for XML bean definition files.
+  docs:
+    - label: "@Configuration class-centric use of XML with @ImportResource"
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-java-combining-java-centric
+- id: core-config-q09
+  competency: core-config
+  difficulty: 2
+  stem: |
+    Which two statements about the `singleton` scope are true?
+  options:
+    - text: The JVM holds exactly one instance of the bean class.
+      why: The scope is per container and per bean definition. The same class can be instantiated again by another bean definition or another context.
+    - text: It applies when a bean definition does not name a scope.
+      correct: true
+      why: Singleton is the default scope. `@Scope` is only needed for another one.
+    - text: The bean is created when it is first requested, unless configured otherwise.
+      why: "It is the other way around: singletons are created at startup unless they are marked `@Lazy`."
+    - text: Two bean definitions for one class result in two instances.
+      correct: true
+      why: Each bean definition gets its own single instance. Two `@Bean` methods that return the same class make two beans.
+    - text: A singleton bean may only depend on other singleton beans.
+      why: It can depend on beans of any scope. For shorter-lived scopes it holds a scoped proxy or a provider.
+  explain: |
+    A Spring singleton is one instance per bean definition in one container, created eagerly by default. It is not the "one per class loader" singleton pattern.
+  docs:
+    - label: The singleton scope
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-scopes-singleton
+- id: core-config-q10
+  competency: core-config
+  difficulty: 3
+  stem: |
+    A web application defines these beans:
+
+    ```java
+    @Bean
+    @Scope(value = "session", proxyMode = ScopedProxyMode.TARGET_CLASS)
+    public UserPreferences userPreferences() {
+        return new UserPreferences();
+    }
+
+    @Bean
+    public UserService userService(UserPreferences preferences) {
+        return new UserService(preferences);
+    }
+    ```
+
+    What does the singleton `userService` receive as `preferences`?
+  options:
+    - text: The `UserPreferences` instance of the session that is active when `userService` is created.
+      why: The singleton is created at startup, when no HTTP session exists. It is given a proxy, not an instance of one session.
+    - text: A new `UserPreferences` instance for each method call that `userService` makes on it.
+      why: That is how a scoped proxy for a prototype bean behaves. A session-scoped proxy resolves to the one instance of the current session.
+    - text: "Nothing: startup fails, because a session-scoped bean cannot be injected into a singleton."
+      why: That problem is what `proxyMode` solves. Without a proxy the injection would fail outside a session.
+    - text: A proxy that passes each call on to the `UserPreferences` instance of the current HTTP session.
+      correct: true
+      why: With `proxyMode` set, Spring injects a proxy with the same public interface. On every call it looks up the real object in the current session and delegates to it.
+  explain: |
+    A bean of a shorter-lived scope is injected into a singleton as a scoped proxy. The singleton keeps one reference; the proxy finds the right target on each call.
+  docs:
+    - label: Scoped beans as dependencies
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-scopes-other-injection
+    - label: "@Scope and scoped-proxy"
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-java-scoped-proxy

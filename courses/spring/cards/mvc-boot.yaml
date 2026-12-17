@@ -1,0 +1,45 @@
+- id: mvc-boot-c01
+  competency: mvc-boot
+  front: What does `@RestController` add to `@Controller`?
+  back: |
+    **`@ResponseBody`** on every handler method: the return value is written to the response body by an `HttpMessageConverter`. In a plain `@Controller`, a returned `String` is a view name.
+- id: mvc-boot-c02
+  competency: mvc-boot
+  front: Which bean finds the handler method for a request, and which one invokes it?
+  back: |
+    A **`HandlerMapping`** finds it (`RequestMappingHandlerMapping` for `@RequestMapping` methods). A **`HandlerAdapter`** invokes it: it resolves the arguments and handles the return value.
+- id: mvc-boot-c03
+  competency: mvc-boot
+  front: Who turns the object returned by a `@ResponseBody` method into JSON?
+  back: |
+    An **`HttpMessageConverter`** (the Jackson one for JSON), chosen from the return type and the `Accept` header. No `ViewResolver` takes part.
+- id: mvc-boot-c04
+  competency: mvc-boot
+  front: "`@RequestMapping(\"/status\")` has no `method` attribute. Which HTTP methods does it match?"
+  back: |
+    **All of them.** `@GetMapping` is the shortcut for `@RequestMapping(method = RequestMethod.GET)`, and it also answers HEAD.
+- id: mvc-boot-c05
+  competency: mvc-boot
+  front: A handler declares `@RequestParam String q`. The request has no `q`. What does the client get?
+  back: |
+    **400 Bad Request.** A `@RequestParam` is required by default. `required = false`, a `defaultValue` or the type `Optional<String>` makes it optional.
+- id: mvc-boot-c06
+  competency: mvc-boot
+  front: "`@PathVariable` or `@RequestParam`: which one reads what?"
+  back: |
+    `@PathVariable` reads a **URI template variable** from the path (`/accounts/{id}`). `@RequestParam` reads a **query parameter or form field** (`?size=20`).
+- id: mvc-boot-c07
+  competency: mvc-boot
+  front: Which port does the embedded server use by default, and how do you get a random free port?
+  back: |
+    **8080** by default. `server.port=0` picks a random free port. `server.port=-1` opens no HTTP port at all.
+- id: mvc-boot-c08
+  competency: mvc-boot
+  front: How do you run a Spring Boot MVC application on Jetty instead of Tomcat?
+  back: |
+    Change the dependencies: **exclude `spring-boot-starter-tomcat`** from `spring-boot-starter-web` and **add `spring-boot-starter-jetty`**. There is no property for it.
+- id: mvc-boot-c09
+  competency: mvc-boot
+  front: What does a Spring Boot application need before it can be deployed as a WAR to an external servlet container?
+  back: |
+    The main class **extends `SpringBootServletInitializer`** and overrides `configure`, the packaging is `war`, and the embedded container dependency is marked `provided`.

@@ -1,0 +1,268 @@
+- id: mvc-boot-q01
+  competency: mvc-boot
+  difficulty: 2
+  stem: |
+    A Spring Boot application with `spring-boot-starter-web` contains this controller. A request to
+    `/accounts/7` does not return the account as JSON.
+
+    ```java
+    @Controller
+    public class AccountController {
+        @GetMapping("/accounts/{id}")
+        public Account one(@PathVariable long id) {
+            return repository.find(id);
+        }
+    }
+    ```
+
+    Which change makes the handler write the account to the response body as JSON?
+  options:
+    - text: "Add `produces = \"application/json\"` to the `@GetMapping` annotation."
+      why: "`produces` only narrows which requests the mapping matches. It does not make Spring MVC write the return value to the body."
+    - text: "Declare a `MappingJackson2HttpMessageConverter` bean in a `@Configuration` class."
+      why: "Spring Boot already registers the Jackson converter. Converters handle a returned `Account` only when `@ResponseBody` applies to the method."
+    - text: "Replace `@Controller` on the class with `@RestController`."
+      correct: true
+      why: "`@RestController` is `@Controller` plus `@ResponseBody`, so the return value goes through an `HttpMessageConverter` to the response body."
+    - text: "Add `@EnableWebMvc` to the class annotated with `@SpringBootApplication`."
+      why: "That switches Spring Boot's MVC auto-configuration off. The handler method still has no `@ResponseBody`."
+  explain: |
+    A returned domain object goes through a message converter only with `@ResponseBody`, on the method or through `@RestController`. Without it Spring MVC looks for a view.
+  docs:
+    - label: Annotated controllers, declaration
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-ann-controller
+- id: mvc-boot-q02
+  competency: mvc-boot
+  difficulty: 2
+  stem: |
+    A client sends `GET /accounts/42` with the header `Accept: application/json` to a Spring Boot MVC
+    application. The handler method of a `@RestController` returns an `Account` object.
+
+    Which component turns the `Account` object into the bytes of the response body?
+  options:
+    - text: "An `HttpMessageConverter`, chosen for the return type and the media type"
+      correct: true
+      why: "With `@ResponseBody` the return value is serialized by a message converter. For JSON that is the Jackson converter."
+    - text: "A `ViewResolver`, which picks a JSON view for the object that was returned"
+      why: "A `ViewResolver` turns view names into views. A `@ResponseBody` response involves no view."
+    - text: "The `HandlerMapping`, which maps the return type of the method to a media type"
+      why: "A `HandlerMapping` finds the handler for a request. It plays no part in writing the response."
+    - text: "A `HandlerInterceptor`, in its `postHandle` method after the handler has run"
+      why: "For a `@ResponseBody` method the response is written and committed before `postHandle` is called."
+  explain: |
+    In a REST response the body is written by an `HttpMessageConverter`, inside the `HandlerAdapter`. No view is resolved.
+  docs:
+    - label: "@ResponseBody"
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-ann-responsebody
+- id: mvc-boot-q03
+  competency: mvc-boot
+  difficulty: 2
+  stem: |
+    What is the task of a `HandlerAdapter` in the request processing of the `DispatcherServlet`?
+  options:
+    - text: "It selects the controller method whose mapping matches the request."
+      why: "That is the task of a `HandlerMapping`, such as `RequestMappingHandlerMapping`."
+    - text: "It resolves the view name that a controller returns to a view."
+      why: "That is the task of a `ViewResolver`."
+    - text: "It translates an exception from a controller to a status code."
+      why: "That is the task of a `HandlerExceptionResolver`."
+    - text: "It invokes the handler that was found for the request."
+      correct: true
+      why: "The `HandlerAdapter` shields the `DispatcherServlet` from how a handler is invoked. For annotated controllers that includes resolving the method arguments."
+  explain: |
+    The `HandlerMapping` finds the handler, the `HandlerAdapter` invokes it.
+  docs:
+    - label: Special bean types of the DispatcherServlet
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-servlet-special-bean-types
+- id: mvc-boot-q04
+  competency: mvc-boot
+  difficulty: 2
+  stem: |
+    A `@RestController` contains this handler method. A client sends `GET /accounts` without a query
+    string.
+
+    ```java
+    @GetMapping("/accounts")
+    public List<Account> find(@RequestParam String owner) {
+        return repository.findByOwner(owner);
+    }
+    ```
+
+    What is the result?
+  options:
+    - text: "The method runs with `owner` set to `null`."
+      why: "That happens only with `required = false`. Without it the parameter is required."
+    - text: "The client receives 400 Bad Request."
+      correct: true
+      why: "A `@RequestParam` is required by default. The missing parameter raises an exception that Spring MVC maps to 400."
+    - text: "The client receives 404 Not Found."
+      why: "The mapping matches on path and HTTP method, so the handler is found. The failure comes later, when the arguments are resolved."
+    - text: "The client receives 500 Internal Server Error."
+      why: "Spring MVC treats a missing request parameter as a client error and answers 400, not 500."
+  explain: |
+    `@RequestParam` is required by default. `required = false`, a `defaultValue` or an `Optional` argument makes it optional.
+  docs:
+    - label: "@RequestParam"
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-ann-requestparam
+- id: mvc-boot-q05
+  competency: mvc-boot
+  difficulty: 2
+  stem: |
+    An application runs on `localhost:8080` and contains this controller.
+
+    ```java
+    @RestController
+    @RequestMapping("/orders")
+    public class OrderController {
+        @GetMapping("/{id}/items")
+        public List<Item> items(@PathVariable long id,
+                                @RequestParam(defaultValue = "10") int max) {
+            return service.items(id, max);
+        }
+    }
+    ```
+
+    Which request calls `items` with `id` 7 and `max` 10?
+  options:
+    - text: "`GET /orders/items?id=7`"
+      why: "`id` is a path variable. It must stand in the path where the template has `{id}`, and this path does not match the mapping."
+    - text: "`GET /7/items?max=10`"
+      why: "The class-level `@RequestMapping(\"/orders\")` is a prefix of every mapping in the class."
+    - text: "`GET /orders/7/items`"
+      correct: true
+      why: "Class and method paths combine to `/orders/{id}/items`. `max` is absent, so its `defaultValue` of 10 is used."
+    - text: "`GET /orders/7/items/10`"
+      why: "`max` is a request parameter and comes from the query string. The extra path segment matches no mapping."
+  explain: |
+    A class-level `@RequestMapping` path is a prefix for the method-level paths. `@PathVariable` reads the path, `@RequestParam` the query string.
+  docs:
+    - label: Request mapping
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-ann-requestmapping
+- id: mvc-boot-q06
+  competency: mvc-boot
+  difficulty: 1
+  stem: |
+    One method of a `@RestController` is mapped like this.
+
+    ```java
+    @RequestMapping("/status")
+    public String status() {
+        return "UP";
+    }
+    ```
+
+    Which HTTP methods does this mapping accept?
+  options:
+    - text: "Every HTTP method, because no `method` attribute narrows it"
+      correct: true
+      why: "`@RequestMapping` matches all HTTP methods by default. The `method` attribute or a shortcut such as `@GetMapping` narrows it."
+    - text: "Only GET, because GET is the default of the `method` attribute"
+      why: "The `method` attribute is empty by default, which means no restriction."
+    - text: "Only GET and HEAD, because the handler method has no parameters"
+      why: "The parameters of the method do not decide the HTTP method. GET with implicit HEAD is what `@GetMapping` gives."
+    - text: "Only GET and POST, because those are the methods of an HTML form"
+      why: "Spring MVC does not limit a mapping to the methods a form can send."
+  explain: |
+    `@RequestMapping` without `method` matches all HTTP methods. Use `@GetMapping` and its siblings to map one.
+  docs:
+    - label: Request mapping
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-ann-requestmapping
+- id: mvc-boot-q07
+  competency: mvc-boot
+  difficulty: 2
+  stem: |
+    Which two statements about the arguments of a handler method are true?
+  options:
+    - text: "A `@RequestParam` argument with a `defaultValue` is not required."
+      correct: true
+      why: "Supplying a `defaultValue` implicitly sets `required` to `false`."
+    - text: "A `@PathVariable` argument is `null` by default when the variable is missing."
+      why: "`@PathVariable` is required by default. A missing variable raises an exception."
+    - text: "An `HttpSession` argument is `null` when the request has no session."
+      why: "Declaring an `HttpSession` argument enforces the presence of a session, so it is never `null`."
+    - text: "An `int` argument without an annotation is resolved as a request parameter."
+      correct: true
+      why: "An argument of a simple type that no other resolver handles is treated as if it had `@RequestParam`."
+    - text: "A `@RequestParam` argument reads the query string but never form data."
+      why: "In Spring MVC request parameters are query parameters and form data."
+  explain: |
+    `@RequestParam` and `@PathVariable` are required by default, a `defaultValue` lifts that for `@RequestParam`, and an unannotated simple type counts as a `@RequestParam`.
+  docs:
+    - label: Handler method arguments
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-ann-arguments
+- id: mvc-boot-q08
+  competency: mvc-boot
+  difficulty: 2
+  stem: |
+    A team has a Spring Boot MVC application that runs as an executable JAR. It must now be deployed
+    as a WAR to a Tomcat server that the operations team runs. The packaging is already changed to
+    `war`.
+
+    Which two other changes belong to this move?
+  options:
+    - text: "Annotate the main class with `@EnableWebMvc`."
+      why: "`@EnableWebMvc` switches Spring Boot's MVC auto-configuration off. It has nothing to do with the packaging."
+    - text: "Make the main class extend `SpringBootServletInitializer` and override `configure`."
+      correct: true
+      why: "The external container starts the application through this class, which uses the Servlet 3.0 initializer support."
+    - text: "Set `spring.main.web-application-type=none` in `application.properties`."
+      why: "That setting is for an application that must not start as a web application. It is no part of a WAR deployment."
+    - text: "Mark the `spring-boot-starter-tomcat` dependency as `provided`."
+      correct: true
+      why: "The embedded container must not interfere with the container that the WAR is deployed to."
+    - text: "Declare the `DispatcherServlet` and its mapping in a `web.xml` file."
+      why: "No `web.xml` is needed. Spring Boot registers the `DispatcherServlet` when the initializer starts the application."
+  explain: |
+    A deployable WAR needs three things: a `SpringBootServletInitializer` subclass, `war` packaging and the embedded container marked as `provided`.
+  docs:
+    - label: Create a deployable WAR file
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/howto.html#howto.traditional-deployment.war
+- id: mvc-boot-q09
+  competency: mvc-boot
+  difficulty: 2
+  stem: |
+    An application uses `spring-boot-starter-web` and runs on the embedded Tomcat. The team wants
+    Jetty as the embedded server.
+
+    What must the team do?
+  options:
+    - text: "Add `spring-boot-starter-jetty` and keep the rest, because Jetty wins when both are present."
+      why: "With both servers on the classpath Spring Boot still configures Tomcat. The Tomcat starter has to go."
+    - text: "Exclude `spring-boot-starter-tomcat` from the web starter and add `spring-boot-starter-jetty`."
+      correct: true
+      why: "The embedded server is chosen by what is on the classpath, so the default dependency is swapped for the Jetty starter."
+    - text: "Register a `WebServerFactoryCustomizer` bean that switches the server type to Jetty."
+      why: "A customizer changes settings of the server factory that was auto-configured, such as the port. It cannot replace the server."
+    - text: "Extend `SpringBootServletInitializer`, which lets the application pick a server at startup."
+      why: "That class is for a WAR in an external container. It does not select an embedded server."
+  explain: |
+    To change the embedded server, swap starters: exclude `spring-boot-starter-tomcat` and add `spring-boot-starter-jetty` or `spring-boot-starter-undertow`.
+  docs:
+    - label: Use another web server
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/howto.html#howto.webserver.use-another
+- id: mvc-boot-q10
+  competency: mvc-boot
+  difficulty: 2
+  stem: |
+    A new project has `spring-boot-starter-web` as its only starter, a class annotated with
+    `@SpringBootApplication` and one `@RestController`. There is no other configuration.
+
+    Which two things does Spring Boot set up when the application starts?
+  options:
+    - text: "A `DispatcherServlet` that is mapped to `/`"
+      correct: true
+      why: "Spring Boot auto-configures the `DispatcherServlet` and serves all content from the root of the application by default."
+    - text: "A `RestTemplate` bean for calls to other services"
+      why: "Spring Boot auto-configures a `RestTemplateBuilder`, not a `RestTemplate`."
+    - text: "An embedded Tomcat that listens on port 8080"
+      correct: true
+      why: "The web starter includes Tomcat as the default embedded container, and 8080 is the default of `server.port`."
+    - text: "HTTP Basic authentication for all endpoints"
+      why: "Security is only auto-configured when Spring Security is on the classpath, and the web starter does not bring it."
+    - text: "A health endpoint at `/actuator/health`"
+      why: "Actuator endpoints need `spring-boot-starter-actuator`."
+  explain: |
+    The web starter brings Spring MVC, Jackson and an embedded Tomcat on port 8080, and auto-configuration registers the `DispatcherServlet` at `/`.
+  docs:
+    - label: Spring MVC auto-configuration
+      url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.developing-web-applications.spring-mvc.auto-configuration

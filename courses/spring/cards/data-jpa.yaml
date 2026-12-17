@@ -1,0 +1,45 @@
+- id: data-jpa-c01
+  competency: data-jpa
+  front: Which key dependencies does `spring-boot-starter-data-jpa` bring?
+  back: |
+    **Hibernate** (the JPA provider), **Spring Data JPA** and **Spring ORM**. It also brings `spring-jdbc` and the HikariCP connection pool.
+- id: data-jpa-c02
+  competency: data-jpa
+  front: Which infrastructure beans does Spring Boot auto-configure for a JPA application?
+  back: |
+    A **`DataSource`**, an **`EntityManagerFactory`** and a **`JpaTransactionManager`**, plus a bean for every Spring Data repository interface it finds.
+- id: data-jpa-c03
+  competency: data-jpa
+  front: What is the default of `spring.jpa.hibernate.ddl-auto`?
+  back: |
+    **`create-drop`** with an embedded database (H2, HSQL, Derby) and no schema manager such as Flyway or Liquibase. **`none`** in every other case.
+- id: data-jpa-c04
+  competency: data-jpa
+  front: "`@EntityScan` or `@EnableJpaRepositories`. Which one for what?"
+  back: |
+    **`@EntityScan`**: where to look for `@Entity` classes. **`@EnableJpaRepositories`**: where to look for repository interfaces. Spring Boot needs neither inside the main class's package.
+- id: data-jpa-c05
+  competency: data-jpa
+  front: Name the four repository interfaces of Spring Data JPA 2.5, from the most general to the most specific.
+  back: |
+    **`Repository`** (marker) → **`CrudRepository`** (CRUD) → **`PagingAndSortingRepository`** (`Sort`, `Pageable`) → **`JpaRepository`** (`flush`, batch deletes, `List` results).
+- id: data-jpa-c06
+  competency: data-jpa
+  front: No class implements your repository interface. What gets injected?
+  back: |
+    A **proxy that Spring Data creates at runtime**. CRUD calls go to `SimpleJpaRepository`; your query methods run derived or declared queries.
+- id: data-jpa-c07
+  competency: data-jpa
+  front: How does Spring Data get the query for `findByLastNameAndCity(String lastName, String city)`?
+  back: |
+    It **derives it from the method name**: everything after `By` is the condition on the entity properties `lastName` and `city`. A property that does not exist fails at startup.
+- id: data-jpa-c08
+  competency: data-jpa
+  front: Which language does `@Query` expect, and how do you write SQL in it?
+  back: |
+    **JPQL** by default (entity and property names). For SQL set **`nativeQuery = true`**. An `update` or `delete` query also needs `@Modifying`.
+- id: data-jpa-c09
+  competency: data-jpa
+  front: When does Spring Boot 2.5 run `schema.sql` and `data.sql`?
+  back: |
+    At startup, from the root of the classpath, by default **only for an embedded database** (`spring.sql.init.mode`), and **before** Hibernate creates its schema unless `spring.jpa.defer-datasource-initialization=true`.

@@ -1,0 +1,279 @@
+- id: core-annotations-q01
+  competency: core-annotations
+  difficulty: 2
+  stem: |
+    Component scanning finds this class, and the context contains one `AccountRepository` bean:
+
+    ```java
+    @Service
+    public class TransferService {
+        private final AccountRepository accounts;
+
+        public TransferService(AccountRepository accounts) {
+            this.accounts = accounts;
+        }
+    }
+    ```
+
+    What happens when Spring creates the `TransferService` bean?
+  options:
+    - text: Creation fails, because the class has no no-argument constructor.
+      why: A no-argument constructor is not needed. Spring can create a bean through a constructor with parameters.
+    - text: Spring calls the constructor and passes the `AccountRepository` bean.
+      correct: true
+      why: When a class declares exactly one constructor, Spring uses it and autowires its parameters, even without `@Autowired`.
+    - text: Creation fails, because the constructor is not annotated with `@Autowired`.
+      why: The annotation is only needed to choose between several constructors. A single constructor is always used.
+    - text: Spring calls the constructor with `null`, because nothing marks the parameter.
+      why: Constructor parameters are resolved from the context by type. The parameter needs no marker for that.
+  explain: |
+    A class with a single constructor needs no `@Autowired`: Spring uses that constructor and injects its parameters by type.
+  docs:
+    - label: Using @Autowired
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-autowired-annotation
+- id: core-annotations-q02
+  competency: core-annotations
+  difficulty: 2
+  stem: |
+    Component scanning finds this class, and the context contains a `RateClient` bean:
+
+    ```java
+    @Component
+    public class RateCache {
+        @Autowired
+        private RateClient client;
+
+        public RateCache() {
+            client.loadRates();
+        }
+    }
+    ```
+
+    What happens when Spring creates the `RateCache` bean?
+  options:
+    - text: The rates are loaded, because fields are injected before the constructor body runs.
+      why: No field can be set before the object exists. Field injection follows the constructor call.
+    - text: Creation fails, because a class with `@Autowired` fields may not declare a constructor.
+      why: Field and constructor injection can be mixed freely. The problem here is the moment at which the field is used.
+    - text: The rates are loaded, because Spring creates the `RateClient` bean first.
+      why: The `RateClient` bean may well exist already, but it has not been put into the field when the constructor runs.
+    - text: A `NullPointerException` is thrown, because the field is injected after the constructor.
+      correct: true
+      why: Fields are injected right after construction. Inside the constructor `client` is still `null`. The call belongs in a `@PostConstruct` method.
+  explain: |
+    Injection order: constructor, then fields, then setter methods, then `@PostConstruct`. Code that needs an injected field must not run in the constructor.
+  docs:
+    - label: Autowired (Javadoc)
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/beans/factory/annotation/Autowired.html
+    - label: Using @PostConstruct and @PreDestroy
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-postconstruct-and-predestroy-annotations
+- id: core-annotations-q03
+  competency: core-annotations
+  difficulty: 2
+  stem: |
+    Which two statements about Spring's stereotype annotations are true?
+  options:
+    - text: "`@Service` and `@Repository` are themselves annotated with `@Component`."
+      correct: true
+      why: They are specializations of `@Component`, which is why component scanning treats them the same way.
+    - text: "`@Service` makes the public methods of the class transactional."
+      why: "`@Service` adds no behaviour. Transactions come from `@Transactional`."
+    - text: "`@Repository` marks a class for automatic translation of persistence exceptions."
+      correct: true
+      why: "Besides naming the role, `@Repository` is the marker that Spring's exception translation looks for."
+    - text: A stereotype alone registers the class; no scan, `@Import` or `@Bean` is needed.
+      why: The annotation only makes the class a candidate. Something must still register it, normally a component scan.
+    - text: Beans of `@Controller` classes are prototype-scoped by default.
+      why: Scanned components are singletons by default, whatever their stereotype.
+  explain: |
+    `@Service`, `@Repository` and `@Controller` are `@Component` with a role name. Of the three, `@Repository` also switches on exception translation, and `@Controller` marks a web handler.
+  docs:
+    - label: "@Component and further stereotype annotations"
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-stereotype-annotations
+- id: core-annotations-q04
+  competency: core-annotations
+  difficulty: 2
+  stem: |
+    `AppConfig` is in the package `com.shop.config` and is annotated with `@Configuration` and with `@ComponentScan`
+    without attributes. `OrderService` is in the package `com.shop.orders` and is annotated with `@Service`. The
+    context is created from `AppConfig` alone.
+
+    Is an `OrderService` bean registered?
+  options:
+    - text: Yes, because `@ComponentScan` without attributes scans the whole classpath.
+      why: Without attributes the scan is limited to the package of the annotated class and its sub-packages.
+    - text: Yes, because the scan starts one level up, at the parent package `com.shop`.
+      why: The scan starts at the package of the annotated class itself, here `com.shop.config`.
+    - text: No, because the scan covers `com.shop.config` and its sub-packages only.
+      correct: true
+      why: If no base package is given, scanning starts from the package of the class that declares `@ComponentScan`. `com.shop.orders` is outside it.
+    - text: No, because `@Service` classes are found only if `includeFilters` names them.
+      why: The default filters already detect `@Component` and all annotations that carry it, such as `@Service`.
+  explain: |
+    `@ComponentScan` without a base package scans the package of the class it is on, and below. That is why a Spring Boot application class sits in the root package.
+  docs:
+    - label: ComponentScan (Javadoc)
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/context/annotation/ComponentScan.html
+- id: core-annotations-q05
+  competency: core-annotations
+  difficulty: 2
+  stem: |
+    A context contains no bean of type `FeePolicy`. Which three declarations in a bean class let the context start
+    all the same?
+  options:
+    - text: "`@Autowired(required = false) private FeePolicy policy;`"
+      correct: true
+      why: A field that is not required is simply left alone when no bean matches.
+    - text: "`@Autowired private Optional<FeePolicy> policy;`"
+      correct: true
+      why: An `Optional` injection point is not required. It receives an empty `Optional`.
+    - text: "`@Autowired @Qualifier(\"feePolicy\") private FeePolicy policy;`"
+      why: A qualifier narrows the candidates. It does not make the dependency optional, so startup fails.
+    - text: "`@Autowired public void setPolicy(@Nullable FeePolicy policy) { ... }`"
+      correct: true
+      why: A parameter marked `@Nullable` is not required, so the missing bean is not an error.
+    - text: "`@Inject private FeePolicy policy;`"
+      why: "`@Inject` has no `required` attribute, and the dependency is required."
+    - text: "`@Autowired private FeePolicy policy;`"
+      why: "`required` is `true` by default, so a missing bean makes startup fail."
+  explain: |
+    An `@Autowired` dependency is required by default. It becomes optional with `required = false`, with `Optional<T>` or with `@Nullable`.
+  docs:
+    - label: Using @Autowired
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-autowired-annotation
+- id: core-annotations-q06
+  competency: core-annotations
+  difficulty: 3
+  stem: |
+    A bean class contains this method. The context has a `MailSender` bean but no `SmsSender` bean.
+
+    ```java
+    @Autowired(required = false)
+    public void configure(MailSender mail, SmsSender sms) {
+        this.mail = mail;
+        this.sms = sms;
+    }
+    ```
+
+    What does Spring do with this method?
+  options:
+    - text: It does not call the method at all.
+      correct: true
+      why: A non-required method is skipped completely when one of its arguments cannot be resolved. The `mail` field is not set either.
+    - text: It calls the method with the `MailSender` bean and `null`.
+      why: Spring does not fill in `null` for the missing argument. Passing `null` needs `@Nullable` on that parameter.
+    - text: It fails at startup, because `SmsSender` cannot be resolved.
+      why: That would happen with the default `required = true`. Here the method is marked as not required.
+    - text: It calls the method later, when an `SmsSender` bean is registered.
+      why: Injection happens once, while the bean is created. Spring does not come back to an injection point.
+  explain: |
+    `required = false` on a method with several parameters is all or nothing: if one argument is missing, the method is not called.
+  docs:
+    - label: Using @Autowired
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-autowired-annotation
+- id: core-annotations-q07
+  competency: core-annotations
+  difficulty: 2
+  stem: |
+    Two beans implement `PaymentGateway`: one is named `cardGateway`, the other `bankGateway`. `RefundService` must
+    always receive `bankGateway` through its constructor. Other beans receive `cardGateway` through `@Autowired`
+    fields that are named `cardGateway`, and that must not change.
+
+    What do you add?
+  options:
+    - text: "`@Primary` on the `bankGateway` bean"
+      why: "`@Primary` decides for every injection point that has no qualifier. The fields named `cardGateway` would then receive `bankGateway` too, because a primary bean is preferred to a match by name."
+    - text: "`@Qualifier(\"bankGateway\")` on the constructor parameter"
+      correct: true
+      why: A qualifier at the injection point narrows the candidates for that parameter only. The bean name counts as the default qualifier value.
+    - text: "`@Resource(name = \"bankGateway\")` on the constructor parameter"
+      why: "`@Resource` is supported on fields and on setter methods with one argument, not on constructor parameters."
+    - text: "`@Autowired(required = false)` on the constructor"
+      why: This does not choose between two candidates. It only changes what happens when a dependency cannot be satisfied.
+  explain: |
+    `@Qualifier` selects a bean for one injection point. `@Primary` sets the default for all of them.
+  docs:
+    - label: Fine-tuning annotation-based autowiring with qualifiers
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-autowired-annotation-qualifiers
+- id: core-annotations-q08
+  competency: core-annotations
+  difficulty: 2
+  stem: |
+    A bean is defined with `@Bean(initMethod = "open")`. Its class implements `InitializingBean` and looks like this:
+
+    ```java
+    public class Warehouse implements InitializingBean {
+        @PostConstruct
+        public void check() { }
+
+        public void afterPropertiesSet() { }
+
+        public void open() { }
+    }
+    ```
+
+    In which order does Spring call the three methods?
+  options:
+    - text: "`afterPropertiesSet()`, `check()`, `open()`"
+      why: The annotated method comes before the callback of the `InitializingBean` interface.
+    - text: "`open()`, `check()`, `afterPropertiesSet()`"
+      why: The custom init method named in the bean definition is the last of the three.
+    - text: "`check()`, `afterPropertiesSet()`, `open()`"
+      correct: true
+      why: "The fixed order is: the `@PostConstruct` method, then `afterPropertiesSet()`, then the custom init method."
+    - text: "`check()`, `open()`, `afterPropertiesSet()`"
+      why: "`@PostConstruct` is first, but the interface callback runs before the custom init method."
+  explain: |
+    Initialization order: `@PostConstruct`, `InitializingBean.afterPropertiesSet()`, custom init method. Destruction follows the same pattern: `@PreDestroy`, `DisposableBean.destroy()`, custom destroy method.
+  docs:
+    - label: Combining lifecycle mechanisms
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-lifecycle-combined-effects
+- id: core-annotations-q09
+  competency: core-annotations
+  difficulty: 2
+  stem: |
+    Which two are good reasons to define a bean with a `@Bean` method instead of a stereotype annotation on the class?
+  options:
+    - text: The class comes from a library, so its source cannot be annotated.
+      correct: true
+      why: A stereotype must be written on the class. A `@Bean` method creates the object from outside and leaves the class untouched.
+    - text: Only beans from `@Bean` methods can be injected with `@Autowired`.
+      why: "`@Autowired` works on every bean, however it was defined."
+    - text: Building the object takes logic, such as choosing an implementation in code.
+      correct: true
+      why: A `@Bean` method is plain Java, so it can decide and compute before it returns the object.
+    - text: Only beans from `@Bean` methods are singletons by default.
+      why: Singleton is the default scope for scanned components as well.
+    - text: A class with a stereotype annotation cannot use constructor injection.
+      why: Constructor injection is the recommended style for scanned components.
+  explain: |
+    Use stereotypes and scanning for your own classes. Use `@Bean` methods for classes you cannot annotate and for beans whose creation needs code.
+  docs:
+    - label: Annotation-based container configuration
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-annotation-config
+    - label: "Basic concepts: @Bean and @Configuration"
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-java-basic-concepts
+- id: core-annotations-q10
+  competency: core-annotations
+  difficulty: 2
+  stem: |
+    A standalone application creates an `AnnotationConfigApplicationContext` in its `main` method, does its work and
+    lets `main` return. A singleton bean has a `@PreDestroy` method that writes a summary file, but the file never
+    appears.
+
+    What is the reason?
+  options:
+    - text: "`@PreDestroy` is only honoured in web applications, where the server closes the context."
+      why: The annotation works in every context. A web context is merely closed for you when the application stops.
+    - text: "`@PreDestroy` methods are only called for prototype beans, not for singletons."
+      why: "It is the opposite: destruction callbacks run for singletons and are not called for prototype beans."
+    - text: The bean must also implement `DisposableBean` before the annotation is honoured.
+      why: The annotation and the interface are independent mechanisms. Either one alone is enough.
+    - text: "The context is never closed: no `close()` call and no shutdown hook is registered."
+      correct: true
+      why: Destroy callbacks run when the context is closed. In a non-web application you call `close()` or `registerShutdownHook()` yourself.
+  explain: |
+    `@PreDestroy` runs when the context closes. A plain Java application must close the context or register a shutdown hook; Spring Boot registers the hook for you.
+  docs:
+    - label: Shutting down the Spring IoC container gracefully in non-web applications
+      url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-shutdown

@@ -1,0 +1,1689 @@
+id: exam-a
+title: Mock exam A
+minutes: 130
+questions:
+  - id: xa-01
+    competency: data-tx
+    difficulty: 3
+    stem: |
+      Two beans declare these methods. The transaction manager has its default settings.
+
+      ```java
+      // ReportService
+      @Transactional(timeout = 60)
+      public void buildReport() {
+          statsService.refresh();
+      }
+
+      // StatsService
+      @Transactional(timeout = 5, isolation = Isolation.SERIALIZABLE)
+      public void refresh() { ... }
+      ```
+
+      `buildReport()` is called through its proxy with no transaction active.
+
+      With which timeout and isolation level does `refresh()` run?
+    options:
+      - text: "5 seconds and `SERIALIZABLE`, because the settings of the innermost method apply"
+        why: "`refresh()` uses the default propagation `REQUIRED` and joins the existing transaction, whose settings were fixed when it was started."
+      - text: "5 seconds and `SERIALIZABLE`, in a new transaction that suspends the outer one"
+        why: "A new transaction with its own settings would need `REQUIRES_NEW`. The default propagation joins the outer transaction."
+      - text: "With none: the call fails, because the settings differ from the outer transaction"
+        why: "Such a check exists only when `validateExistingTransaction` is switched on in the transaction manager. By default the difference is ignored."
+      - text: "60 seconds and the default isolation level, the settings of the outer transaction"
+        correct: true
+        why: "By default a participating transaction takes over the characteristics of the outer scope. Its own isolation level, timeout and read-only flag are silently ignored."
+    explain: |
+      `isolation`, `timeout` and `readOnly` only take effect when a transaction is started (`REQUIRED` without an existing transaction, or `REQUIRES_NEW`). A method that joins a transaction runs with the settings of that transaction.
+    docs:
+      - label: Understanding PROPAGATION_REQUIRED
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#tx-propagation-required
+  - id: xa-02
+    competency: boot-actuator
+    difficulty: 3
+    stem: |
+      The feed that this health indicator checks is unreachable, so `ping()` throws an `IOException`:
+
+      ```java
+      @Component
+      public class FeedHealthIndicator extends AbstractHealthIndicator {
+          // feedClient is injected
+
+          @Override
+          protected void doHealthCheck(Health.Builder builder) throws Exception {
+              feedClient.ping();
+              builder.up();
+          }
+      }
+      ```
+
+      Which status does the `health` endpoint report for this indicator?
+    options:
+      - text: "`UNKNOWN`, because the builder was never given a status"
+        why: "The base class catches the exception and sets the status itself, so the builder does not stay without one."
+      - text: "`UP`, because the indicator never calls `builder.down()`"
+        why: "`builder.up()` is not reached, and the base class reports the failure without an explicit `down()` call."
+      - text: "None: the exception propagates and the endpoint answers with HTTP status 500"
+        why: "`AbstractHealthIndicator.health()` catches exceptions from `doHealthCheck`. The endpoint answers normally."
+      - text: "`DOWN`, because `AbstractHealthIndicator` turns the exception into that status"
+        correct: true
+        why: "Any exception thrown from `doHealthCheck` results in a `Health` with status `DOWN` that carries the exception."
+    explain: |
+      `AbstractHealthIndicator` wraps `doHealthCheck(Health.Builder)`: an exception becomes status `DOWN`. With the plain `HealthIndicator` interface you catch exceptions yourself.
+    docs:
+      - label: AbstractHealthIndicator
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/api/org/springframework/boot/actuate/health/AbstractHealthIndicator.html
+  - id: xa-03
+    competency: data-jpa
+    difficulty: 2
+    stem: |
+      A repository for the entity `Invoice` must offer `saveAndFlush(...)`, `deleteAllInBatch()` and a
+      `findAll()` that returns a `List<Invoice>`. The developer wants to inherit these methods from a
+      Spring Data interface instead of declaring them. The application uses Spring Data JPA 2.5.
+
+      Which interface should the repository extend?
+    options:
+      - text: "`Repository<Invoice, Long>`"
+        why: It is a marker interface without methods. Every method would have to be declared in the repository itself.
+      - text: "`CrudRepository<Invoice, Long>`"
+        why: "Its `findAll()` returns an `Iterable`, and it has no flush or batch methods."
+      - text: "`PagingAndSortingRepository<Invoice, Long>`"
+        why: "It adds `findAll(Sort)` and `findAll(Pageable)` to the CRUD methods, but nothing that is specific to JPA."
+      - text: "`JpaRepository<Invoice, Long>`"
+        correct: true
+        why: "It adds the JPA-specific methods such as `flush`, `saveAndFlush` and the batch deletes, and its `findAll()` returns a `List`."
+    explain: |
+      `JpaRepository` is the JPA-specific interface: flushing, batch deletes and `List` results on top of CRUD, paging and sorting.
+    docs:
+      - label: JpaRepository (Javadoc)
+        url: https://docs.spring.io/spring-data/jpa/docs/2.5.x/api/org/springframework/data/jpa/repository/JpaRepository.html
+  - id: xa-04
+    competency: core-annotations
+    difficulty: 3
+    stem: |
+      Component scanning finds this class, and the context contains a `MailSender` bean:
+
+      ```java
+      @Component
+      public class Notifier {
+          private MailSender sender;
+
+          public Notifier() { }
+
+          public Notifier(MailSender sender) {
+              this.sender = sender;
+          }
+      }
+      ```
+
+      What is the value of `sender` in the `Notifier` bean?
+    options:
+      - text: "`null`: with several constructors and none annotated, Spring uses the no-argument one."
+        correct: true
+        why: If a class declares several constructors and none has `@Autowired`, the default constructor is used. Nothing then sets `sender`.
+      - text: "The `MailSender` bean: Spring picks the constructor with the most arguments it can satisfy."
+        why: That rule applies only among constructors annotated with `@Autowired(required = false)`. Here no constructor is annotated.
+      - text: "Undefined: startup fails, because Spring cannot choose between two constructors."
+        why: There is no ambiguity. Without an annotated constructor the no-argument constructor is the one Spring uses.
+      - text: "The `MailSender` bean: after the no-argument constructor, Spring sets the field by type."
+        why: Spring injects only into fields and methods that are annotated. The field has no `@Autowired`.
+    explain: |
+      One constructor: Spring uses it. Several constructors: Spring uses the one annotated with `@Autowired`, or the no-argument constructor when none is annotated.
+    docs:
+      - label: Using @Autowired
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-autowired-annotation
+  - id: xa-05
+    competency: boot-autoconfig
+    difficulty: 2
+    stem: |
+      Which statement about the moment at which Spring Boot applies auto-configuration classes is true?
+    options:
+      - text: "They are applied after the application's own bean definitions have been registered."
+        correct: true
+        why: "That order is what makes `@ConditionalOnMissingBean` work: the condition sees the application's definitions and the auto-configured bean backs off."
+      - text: "They are applied first, and the application's bean definitions then replace theirs by name."
+        why: "User configuration is processed first. Backing off happens through conditions, not through overriding by name."
+      - text: "They are applied in alphabetical order, mixed with the application's configuration classes."
+        why: "They are applied as a group after the user configuration, ordered among themselves by `@AutoConfigureBefore`, `@AutoConfigureAfter` and `@AutoConfigureOrder`."
+      - text: "They are applied only after all singleton beans of the application have been created."
+        why: "Conditions are evaluated on bean definitions while the context is being set up, before any singleton is instantiated."
+    explain: |
+      Auto-configuration is always applied after user-defined beans have been registered. That is why defining your own bean is enough to replace an auto-configured one.
+    docs:
+      - label: Bean conditions
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.developing-auto-configuration.condition-annotations.bean-conditions
+  - id: xa-06
+    competency: mvc-rest
+    difficulty: 3
+    stem: |
+      The handler method of `TransferController` for `POST /transfers` throws an
+      `IllegalStateException`. The controller also contains the first method below. A
+      `@RestControllerAdvice` class contains the second.
+
+      ```java
+      // in TransferController
+      @ExceptionHandler(IllegalStateException.class)
+      @ResponseStatus(HttpStatus.CONFLICT)
+      public void conflict() { }
+
+      // in the @RestControllerAdvice class
+      @ExceptionHandler(IllegalStateException.class)
+      @ResponseStatus(HttpStatus.BAD_REQUEST)
+      public void badRequest() { }
+      ```
+
+      Which status does the client receive?
+    options:
+      - text: "400 Bad Request, because controller advice takes precedence over a controller"
+        why: "It is the other way around: global handlers from controller advice are applied after the local ones."
+      - text: "500 Internal Server Error, because two handlers match the same exception"
+        why: "Two matches in different classes are no conflict. The local handler is used."
+      - text: "200 OK, because both exception handler methods return `void`"
+        why: "`void` only means no body. `@ResponseStatus` on the method that is chosen sets the status."
+      - text: "409 Conflict, because the handler in the controller is tried first"
+        correct: true
+        why: "`@ExceptionHandler` methods of the controller itself are applied before those of `@ControllerAdvice` classes."
+    explain: |
+      Local `@ExceptionHandler` methods come before global ones from `@ControllerAdvice`.
+    docs:
+      - label: Controller advice
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-ann-controller-advice
+  - id: xa-07
+    competency: core-properties
+    difficulty: 2
+    stem: |
+      A field must receive the value of the JVM system property `user.region`, and the developer wants to use a SpEL
+      expression for it.
+
+      Which annotation is correct?
+    options:
+      - text: "`@Value(\"#{systemEnvironment['user.region']}\")`"
+        why: "`systemEnvironment` holds the operating system environment variables, not the JVM system properties."
+      - text: "`@Value(\"#{user.region}\")`"
+        why: A bare name in SpEL is a bean name. This expression looks for a bean named `user`.
+      - text: "`@Value(\"#{systemProperties['user.region']}\")`"
+        correct: true
+        why: "`systemProperties` is a predefined variable of type `Map` that gives access to the JVM system properties."
+      - text: "`@Value(\"#{T(java.lang.System).user.region}\")`"
+        why: "`T(...)` refers to the class `System`, which has no static member `user`. The properties are read through `systemProperties`."
+    explain: |
+      In SpEL, `systemProperties` and `systemEnvironment` are predefined maps for JVM system properties and environment variables. `environment` is predefined too.
+    docs:
+      - label: Expressions in bean definitions
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#expressions-beandef
+  - id: xa-08
+    competency: sec-web
+    difficulty: 2
+    stem: |
+      An application has two classes that extend `WebSecurityConfigurerAdapter`. The first carries
+      `@Order(1)`, starts its configuration with `http.antMatcher("/api/**")` and enables HTTP Basic. The
+      second has no `@Order`, no matcher, and enables form login. A request for `/api/orders` arrives.
+
+      Which security filters process this request?
+    options:
+      - text: "The filters of both chains, in the order of their `@Order` values"
+        why: "`FilterChainProxy` does not combine chains. It uses a single `SecurityFilterChain` per request."
+      - text: Only the filters of the first chain, because it is the first chain that matches
+        correct: true
+        why: "Each adapter produces a `SecurityFilterChain`. The chains are tried in order, and only the first one whose matcher accepts the request is invoked."
+      - text: Only the filters of the second chain, because a chain without a matcher takes every request
+        why: "The second chain would match too, but it is considered after the chain with `@Order(1)`, which already matches `/api/orders`."
+      - text: "The filters of the chain that the `Accept` header of the request selects"
+        why: "The `Accept` header decides between form login and HTTP Basic inside Spring Boot's single default chain. It does not select a chain."
+    explain: |
+      With several `SecurityFilterChain` instances, `FilterChainProxy` invokes only the first one that matches. Put the chain with the narrower matcher first.
+    docs:
+      - label: Multiple HttpSecurity
+        url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#multiple-httpsecurity
+      - label: SecurityFilterChain
+        url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#servlet-securityfilterchain
+  - id: xa-09
+    competency: core-annotations
+    difficulty: 2
+    stem: |
+      Component scanning with the default settings finds this class in the package `com.bank.data`:
+
+      ```java
+      @Repository
+      public class JdbcAccountRepository implements AccountRepository {
+          // ...
+      }
+      ```
+
+      Which call returns the bean?
+    options:
+      - text: "`ctx.getBean(\"accountRepository\")`"
+        why: The interface plays no part in the name. The default name comes from the class that carries the annotation.
+      - text: "`ctx.getBean(\"com.bank.data.JdbcAccountRepository\")`"
+        why: The default name generator for scanned components uses the simple class name, not the fully qualified one.
+      - text: "`ctx.getBean(\"jdbcAccountRepository\")`"
+        correct: true
+        why: Without a name in the stereotype annotation, the bean name is the uncapitalized simple class name.
+      - text: "`ctx.getBean(\"repository\")`"
+        why: "The stereotype does not supply a name unless one is written in it, as in `@Repository(\"repository\")`."
+    explain: |
+      A scanned component is named after its class, with a lower-case first letter, unless the stereotype annotation gives a name.
+    docs:
+      - label: Naming autodetected components
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-scanning-name-generator
+  - id: xa-10
+    competency: boot-actuator
+    difficulty: 2
+    stem: |
+      An application with the health indicators `db`, `diskSpace`, `ping` and `stock` adds this line to
+      `application.properties`:
+
+      ```properties
+      management.endpoint.health.group.ready.include=db,stock
+      ```
+
+      What is the effect of this line?
+    options:
+      - text: "The response of `/actuator/health` itself is reduced to the `db` and `stock` indicators."
+        why: "A group does not change the main endpoint, which keeps aggregating all indicators."
+      - text: "A new endpoint with the id `ready` is exposed at `/actuator/ready` for the two indicators."
+        why: "A health group is not an endpoint of its own. It is a path below the `health` endpoint."
+      - text: "`/actuator/health/ready` reports a status that is aggregated from `db` and `stock` only."
+        correct: true
+        why: "The property defines the health group `ready` with those two indicators, reachable under the `health` endpoint."
+      - text: "The details of `db` and `stock` are shown only to users who have the role `ready`."
+        why: "Roles are set with `management.endpoint.health.roles`. The word after `group.` is the name of the group."
+    explain: |
+      `management.endpoint.health.group.<name>.include` (or `.exclude`) defines a health group, served at `/actuator/health/<name>`. The main `health` endpoint is unchanged.
+    docs:
+      - label: Health groups
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/actuator.html#actuator.endpoints.health.groups
+  - id: xa-11
+    competency: data-tx
+    difficulty: 2
+    stem: |
+      An integration test class is annotated with `@Transactional`. One of its test methods,
+      `importsReferenceData()`, must leave its rows in the database when it has finished, because a
+      manual check needs them afterwards. The test must still run in a transaction, and the other test
+      methods must keep the default behaviour.
+
+      Which two annotations, each on its own, achieve this when added to `importsReferenceData()`?
+    options:
+      - text: "`@Commit`"
+        correct: true
+        why: It tells the TestContext framework to commit the test-managed transaction of this method instead of rolling it back.
+      - text: "`@Rollback`"
+        why: "Its value defaults to `true`, so it only restates the default: the transaction is rolled back."
+      - text: "`@AfterTransaction`"
+        why: It marks a method that runs after the transaction of a test has ended. It does not change how the transaction ends.
+      - text: "`@Rollback(false)`"
+        correct: true
+        why: "With the value `false` the transaction is committed after the test. `@Commit` is the more explicit replacement for it."
+      - text: "`@DirtiesContext`"
+        why: It closes the application context after the test. The transaction is still rolled back.
+    explain: |
+      Transactional tests roll back by default. `@Commit`, or `@Rollback(false)`, on a method or class makes the test-managed transaction commit.
+    docs:
+      - label: "@Commit"
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#spring-testing-annotation-commit
+      - label: "@Rollback"
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#spring-testing-annotation-rollback
+  - id: xa-12
+    competency: test-boot
+    difficulty: 2
+    stem: |
+      A team wants MockMvc tests that run each request through the controllers, the real services and the
+      real repositories of the application. No embedded server should be started.
+
+      Which annotations on the test class fit?
+    options:
+      - text: "`@SpringBootTest` and `@AutoConfigureMockMvc`"
+        correct: true
+        why: "`@SpringBootTest` loads the full application with a mock web environment, and `@AutoConfigureMockMvc` adds the `MockMvc` bean."
+      - text: "`@WebMvcTest` and `@AutoConfigureMockMvc`"
+        why: "`@WebMvcTest` loads the web layer only. Services and repositories are not in the context, with or without the second annotation."
+      - text: "`@WebMvcTest` and `@DataJpaTest`"
+        why: Several slice annotations on one test are not supported, and the services would still be missing.
+      - text: "`@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)`"
+        why: This starts the embedded server, which is not wanted, and on its own it does not configure `MockMvc`.
+    explain: |
+      MockMvc on the full application: `@SpringBootTest` with `@AutoConfigureMockMvc`. MockMvc on the web layer only: `@WebMvcTest`.
+    docs:
+      - label: Testing with a mock environment
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications.with-mock-environment
+  - id: xa-13
+    competency: core-config
+    difficulty: 2
+    stem: |
+      Which two settings of a bean can be made with attributes of the `@Bean` annotation itself?
+    options:
+      - text: Its name and aliases
+        correct: true
+        why: "The `name` attribute (alias `value`) takes one name or several: a bean name plus aliases."
+      - text: Its scope
+        why: "`@Bean` has no scope attribute. The scope is set with the separate `@Scope` annotation."
+      - text: Its init and destroy methods
+        correct: true
+        why: "`initMethod` and `destroyMethod` name the callback methods, like `init-method` and `destroy-method` in XML."
+      - text: Its lazy initialization
+        why: Lazy initialization is declared with the separate `@Lazy` annotation.
+      - text: The profile it belongs to
+        why: A profile is assigned with the separate `@Profile` annotation.
+    explain: |
+      `@Bean` carries the name, the init method and the destroy method. Scope, laziness, profile, `@DependsOn` and `@Primary` are separate annotations placed next to it.
+    docs:
+      - label: Bean (Javadoc)
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/context/annotation/Bean.html
+  - id: xa-14
+    competency: test-spring
+    difficulty: 2
+    stem: |
+      A test class is annotated with `@SpringJUnitConfig(DataConfig.class)` and `@Transactional`. One of
+      its test methods fills a reference table, and a developer wants to look at those rows in the
+      database after the test run.
+
+      Which annotation on that test method keeps the rows in the database?
+    options:
+      - text: "`@Rollback`"
+        why: "The value of `@Rollback` defaults to `true`, so the transaction is still rolled back. `@Rollback(false)` would commit."
+      - text: "`@Commit`"
+        correct: true
+        why: "`@Commit` makes the test-managed transaction commit after the test method. It is the same as `@Rollback(false)`."
+      - text: "`@DirtiesContext`"
+        why: It closes the application context after the test. The transaction of the test is still rolled back.
+      - text: "`@AfterTransaction`"
+        why: It marks a separate method that runs after the transaction has ended. It does not change how the transaction ends.
+    explain: |
+      A transactional test rolls back by default. `@Commit`, or `@Rollback(false)`, on the method or the class makes it commit.
+    docs:
+      - label: "@Commit"
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#spring-testing-annotation-commit
+  - id: xa-15
+    competency: core-lifecycle
+    difficulty: 2
+    stem: |
+      Which two statements about a `BeanPostProcessor` in an application context are true?
+    options:
+      - text: "It runs once, before any bean is instantiated, and can change bean definitions."
+        why: "That describes a `BeanFactoryPostProcessor`. A `BeanPostProcessor` works on instances."
+      - text: "Its callbacks run for each bean instance, before and after that bean's initialization callbacks."
+        correct: true
+        why: "The two methods are called around callbacks such as `afterPropertiesSet()` or a custom init method, for every bean the container creates."
+      - text: "Its `postProcessBeforeInitialization` method runs before the dependencies of the bean are injected."
+        why: "The bean is already populated with its property values when either method is called."
+      - text: "It may return another object than the one it received, for example a proxy around the bean."
+        correct: true
+        why: "The returned object is the one the container uses from then on. This is how Spring AOP wraps beans in proxies."
+      - text: "It is applied to singleton beans only. Instances of prototype beans are not post-processed."
+        why: "It is called for each bean instance the container creates, whatever the scope."
+    explain: |
+      A `BeanPostProcessor` sees every bean instance twice, before and after its initialization callbacks, and may replace it, typically with a proxy.
+    docs:
+      - label: Customizing beans by using a BeanPostProcessor
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-extension-bpp
+  - id: xa-16
+    competency: boot-actuator
+    difficulty: 2
+    stem: |
+      Which two statements about custom metrics in a Spring Boot 2.5 application with Actuator are true?
+    options:
+      - text: "A `Counter` can be decremented when a counted event is cancelled."
+        why: "A counter only increases, by positive amounts. A value that can fall is a `Gauge`."
+      - text: "A `Timer` records how many times an event occurred and the total time it took."
+        correct: true
+        why: "A timer always reports a count and a total time, so a separate counter for the same event is not needed."
+      - text: "A `Gauge` stores every value that it was given between two reads of the metric."
+        why: "A gauge is sampled: it reports the value at the moment it is read and keeps no history."
+      - text: "Spring Boot auto-configures a `MeterRegistry` bean that application code can inject to register meters."
+        correct: true
+        why: "Actuator auto-configures a composite `MeterRegistry`. Injecting it is the documented way to register custom meters."
+      - text: "Without a `micrometer-registry-*` dependency on the classpath, no meters are recorded."
+        why: "A simple in-memory registry is used as a fallback, so the `metrics` endpoint still shows the meters."
+    explain: |
+      Register custom meters with the injected `MeterRegistry`. `Counter` only goes up, `Gauge` samples a current value, `Timer` records count and total time.
+    docs:
+      - label: Registering custom metrics
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/actuator.html#actuator.metrics.registering-custom
+  - id: xa-17
+    competency: core-aop
+    difficulty: 2
+    stem: |
+      This aspect is a bean, and aspect support is enabled:
+
+      ```java
+      @Aspect
+      public class TraceAspect {
+          @AfterReturning("execution(* com.acme.OrderService.place(..))")
+          public void returned() { System.out.println("returned"); }
+
+          @AfterThrowing("execution(* com.acme.OrderService.place(..))")
+          public void threw() { System.out.println("threw"); }
+
+          @After("execution(* com.acme.OrderService.place(..))")
+          public void finished() { System.out.println("finished"); }
+      }
+      ```
+
+      A controller calls `place` on the `OrderService` bean, and the method throws an
+      `IllegalStateException`.
+
+      Which words are printed?
+    options:
+      - text: "Only \"threw\""
+        why: "`@After` advice also runs. It is after (finally) advice, for a normal return and for an exception."
+      - text: "Only \"finished\""
+        why: "`@AfterThrowing` advice without a `throwing` attribute runs for any exception that the method throws."
+      - text: "Both \"returned\" and \"finished\""
+        why: "`@AfterReturning` advice only runs when the method returns normally. Here it throws."
+      - text: "Both \"threw\" and \"finished\""
+        correct: true
+        why: "The method exits with an exception, so the after throwing advice runs, and the after (finally) advice runs for every outcome."
+    explain: |
+      `@AfterReturning` is for a normal return, `@AfterThrowing` for an exception, and `@After` for both, like a `finally` block.
+    docs:
+      - label: After (finally) advice
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-advice-after-finally
+  - id: xa-18
+    competency: data-jpa
+    difficulty: 2
+    stem: |
+      The main class of a Spring Boot application is in the package `com.acme.billing`, and its entities
+      are in `com.acme.billing.domain`. The Spring Data JPA repository interfaces come from a library and
+      are in the package `com.acme.shared.repo`. At startup, injecting one of these repositories fails
+      because no such bean exists.
+
+      What should the developer add to a configuration class of the application?
+    options:
+      - text: "`@EntityScan(\"com.acme.shared.repo\")`"
+        why: "`@EntityScan` sets where `@Entity` classes are looked up. It does not create repository beans, and the entities here are found already."
+      - text: "`@ComponentScan(basePackages = \"com.acme.shared.repo\")`"
+        why: Component scanning does not turn repository interfaces into beans. That is the job of the Spring Data repository infrastructure.
+      - text: "`@EnableJpaRepositories(\"com.acme.shared.repo\")`"
+        correct: true
+        why: "It tells Spring Data JPA which package to scan for repository interfaces, in place of the default scan from the main class's package."
+      - text: "`@EnableTransactionManagement`"
+        why: Spring Boot already enables annotation-driven transactions, and this annotation has nothing to do with finding repositories.
+    explain: |
+      Spring Boot scans for repository interfaces from the main class's package down. For other packages, declare `@EnableJpaRepositories` with the base package.
+    docs:
+      - label: Use Spring Data repositories
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/howto.html#howto.data-access.spring-data-repositories
+  - id: xa-19
+    competency: boot-autoconfig
+    difficulty: 3
+    stem: |
+      The JAR of a Spring Boot 2.5 application contains `application.properties` with `shop.tax=19` and
+      `application-prod.properties` with `shop.tax=21`, both in the classpath root. The directory from which the
+      JAR is started contains one file, `application.properties`, with `shop.tax=7`. The application runs with
+      `--spring.profiles.active=prod`, and no other source sets the key.
+
+      Which value does `shop.tax` have?
+    options:
+      - text: "The value 19: the general file inside the JAR holds the defaults and is read last."
+        why: "The general file inside the JAR is read first and has the lowest precedence of the three files."
+      - text: "The value 21: a profile-specific file always overrides a general file, wherever the two are."
+        why: "Profile-specific beats general in the same place. A general file outside the JAR still overrides a profile-specific file inside it."
+      - text: "No value: startup fails, because files inside and outside the JAR define the same key."
+        why: "Defining a key in several files is the intended way to override it. Nothing fails."
+      - text: "The value 7: a file outside the JAR overrides the files inside it, profile-specific or not."
+        correct: true
+        why: "The order is: general file in the JAR, profile-specific file in the JAR, general file outside the JAR, profile-specific file outside the JAR. The last one present wins."
+    explain: |
+      Config data files, lowest to highest: `application.properties` in the JAR, `application-{profile}.properties` in the JAR, `application.properties` outside the JAR, `application-{profile}.properties` outside the JAR.
+    docs:
+      - label: Externalized configuration
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.external-config
+  - id: xa-20
+    competency: core-lifecycle
+    difficulty: 2
+    stem: |
+      `ConnectionPool` and `MetricsFlusher` are singleton `@Component` classes found by component scanning.
+      Each has a `@PreDestroy` method. `MetricsFlusher` does not inject the pool, but its class is annotated
+      with `@DependsOn("connectionPool")`. The application context is closed.
+
+      In which order do the two `@PreDestroy` methods run?
+    options:
+      - text: "That of `ConnectionPool` first, because beans are destroyed in the order of their creation."
+        why: "The pool is created first, but destruction goes the other way: the bean that depends on it is destroyed before it."
+      - text: "In no defined order, because `@DependsOn` only influences the order of creation."
+        why: "Between singletons a depends-on relationship is also a destruction-time dependency, so it controls the shutdown order too."
+      - text: "In the order in which component scanning has registered the two classes."
+        why: "The registration order does not decide here. The declared dependency does, at startup and at shutdown."
+      - text: "That of `MetricsFlusher` first, because the dependent bean is destroyed before its dependency."
+        correct: true
+        why: "A bean that declares `@DependsOn` is destroyed prior to the beans it names, so it can still use them in its destruction callback."
+    explain: |
+      `@DependsOn` works in both directions for singletons: the named bean is created first, and it is destroyed last.
+    docs:
+      - label: Using depends-on
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-dependson
+  - id: xa-21
+    competency: boot-autoconfig
+    difficulty: 2
+    stem: |
+      An application's JAR contains an `application.properties` file in the classpath root. The directory
+      `/etc/shop/` contains another `application.properties` file. The application is started with
+      `--spring.config.location=file:/etc/shop/`.
+
+      From which of the two files are properties loaded?
+    options:
+      - text: "From both, and the file in `/etc/shop/` overrides the file in the JAR."
+        why: "That is the behaviour of `spring.config.additional-location`, which adds a location to the default ones."
+      - text: "Only from the file in `/etc/shop/`, because `spring.config.location` replaces the default locations."
+        correct: true
+        why: "With `spring.config.location` set, the classpath root and the other default locations are no longer searched."
+      - text: "From both, and the file in the JAR overrides the file in `/etc/shop/`."
+        why: "The default locations are not searched at all. And where both are searched, external files override packaged ones."
+      - text: "Only from the file in the JAR, because a location given on the command line must be on the classpath."
+        why: "A location may use the `file:` or the `classpath:` prefix, and the property may be given on the command line."
+    explain: |
+      `spring.config.location` replaces the default search locations. `spring.config.additional-location` keeps them and adds locations that override them.
+    docs:
+      - label: External application properties
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.external-config.files
+  - id: xa-22
+    competency: test-spring
+    difficulty: 3
+    stem: |
+      `DataConfig` defines a `DataSource` and a transaction manager. The script `/customers.sql` inserts
+      two rows, and no `@SqlConfig` is used.
+
+      ```java
+      @SpringJUnitConfig(DataConfig.class)
+      @Transactional
+      class CustomerTests {
+
+          @Test
+          @Sql("/customers.sql")
+          void countsCustomers() { /* ... */ }
+      }
+      ```
+
+      What is true about the two rows?
+    options:
+      - text: The test method sees them, and they are rolled back together with the transaction of the test.
+        correct: true
+        why: By default the script runs before the test method inside the existing test-managed transaction, so its inserts are rolled back with it.
+      - text: The test method sees them, and they stay, because a script is committed in its own transaction.
+        why: "That is the behaviour of `@SqlConfig(transactionMode = ISOLATED)`. The default joins the transaction of the test."
+      - text: The test method does not see them, because a script runs after the test method by default.
+        why: "The default execution phase is `BEFORE_TEST_METHOD`."
+      - text: They stay in the database, because the script runs before the transaction of the test starts.
+        why: The transaction of the test is already active when the script runs, and the script takes part in it.
+    explain: |
+      In a transactional test, a `@Sql` script runs by default inside the test's transaction, before the test method. The test sees the data, and the rollback removes it.
+    docs:
+      - label: Executing SQL scripts declaratively with @Sql
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#testcontext-executing-sql-declaratively
+  - id: xa-23
+    competency: core-lifecycle
+    difficulty: 2
+    stem: |
+      Component scanning finds these classes:
+
+      ```java
+      @Component
+      @Primary
+      public class CardGateway implements PaymentGateway { }
+
+      @Component
+      public class InvoiceGateway implements PaymentGateway { }
+
+      @Service
+      public class CheckoutService {
+          public CheckoutService(@Qualifier("invoiceGateway") PaymentGateway gateway) { ... }
+      }
+      ```
+
+      Which bean does `CheckoutService` receive?
+    options:
+      - text: "`InvoiceGateway`, because the qualifier narrows the candidates before `@Primary` counts."
+        correct: true
+        why: "The qualifier value matches the bean name `invoiceGateway`, which leaves one candidate. `@Primary` only decides among the candidates that remain."
+      - text: "`CardGateway`, because `@Primary` takes precedence over a qualifier at the injection point."
+        why: "`@Primary` is the preference when nothing more specific is said. A qualifier at the injection point is more specific and is applied first."
+      - text: "Neither. Startup fails with a `NoUniqueBeanDefinitionException`, as the annotations conflict."
+        why: "There is no conflict. After the qualifier is applied only one candidate is left."
+      - text: "`CardGateway`, because `@Qualifier` works on fields and setters but not on constructor parameters."
+        why: "`@Qualifier` can be placed on individual constructor and method parameters."
+    explain: |
+      `@Qualifier` at the injection point narrows the type matches first. `@Primary` is only consulted when more than one candidate remains.
+    docs:
+      - label: Fine-tuning annotation-based autowiring with qualifiers
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-autowired-annotation-qualifiers
+  - id: xa-24
+    competency: mvc-rest
+    difficulty: 2
+    stem: |
+      A client calls `GET /accounts`, which returns a JSON array of accounts. The result must be a
+      `List<Account>` whose elements are `Account` objects.
+
+      Which `RestTemplate` call gives this result?
+    options:
+      - text: "`exchange` with a `ParameterizedTypeReference<List<Account>>`"
+        correct: true
+        why: "A `ParameterizedTypeReference` carries the generic type, so the converter knows that the elements are `Account` objects."
+      - text: "`getForObject` with `List.class` as the response type"
+        why: "`List.class` says nothing about the element type, so the elements are not converted to `Account` objects."
+      - text: "`getForEntity` with `Account.class` as the response type"
+        why: "A JSON array cannot be converted to one `Account`. The call fails."
+      - text: "`postForObject` with `Account[].class` as the response type"
+        why: "`postForObject` sends a POST request, not a GET."
+    explain: |
+      The `exchange` methods accept a `ParameterizedTypeReference` in place of a `Class` when the response type has generics.
+    docs:
+      - label: RestTemplate
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/integration.html#rest-resttemplate
+  - id: xa-25
+    competency: test-boot
+    difficulty: 3
+    stem: |
+      This top-level class is in `src/test/java`, in a sub-package of the `@SpringBootApplication` class.
+      The application itself defines no `Clock` bean.
+
+      ```java
+      @TestConfiguration
+      public class FixedClockConfig {
+          @Bean
+          Clock clock() { return Clock.fixed(Instant.EPOCH, ZoneOffset.UTC); }
+      }
+      ```
+
+      A `@SpringBootTest` in the same package autowires a `Clock`. What is true?
+    options:
+      - text: The bean is there without further steps, because component scanning finds the class.
+        why: "A top-level `@TestConfiguration` class is excluded from the component scan of `@SpringBootApplication`, so that it does not leak into every test."
+      - text: "The bean is there without further steps, because every `@TestConfiguration` on the test classpath is loaded."
+        why: Only a `@TestConfiguration` nested in the test class is used automatically. A top-level one is not.
+      - text: The class replaces the primary configuration of the application once a test imports it.
+        why: "`@TestConfiguration` is used in addition to the primary configuration. It never replaces it."
+      - text: "The test must import the class, for example with `@Import(FixedClockConfig.class)`."
+        correct: true
+        why: "Component scanning skips a top-level `@TestConfiguration`, so a test that wants its beans imports it explicitly."
+    explain: |
+      A nested `@TestConfiguration` is applied automatically to its test. A top-level one is skipped by component scanning and must be imported with `@Import`.
+    docs:
+      - label: Excluding test configuration
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications.excluding-configuration
+  - id: xa-26
+    competency: data-jdbc
+    difficulty: 2
+    stem: |
+      A service method is annotated with `@Transactional`, and a `DataSourceTransactionManager` is
+      configured for the application's only `DataSource`. Inside the method, two repositories each call
+      `jdbcTemplate.update(...)` on a `JdbcTemplate` that was created with that `DataSource`.
+
+      Which connection do the two updates use?
+    options:
+      - text: Two pooled connections, one for each call, each committed on its own
+        why: That is what happens without a transaction. Inside one, the template does not fetch a new connection for each call.
+      - text: "A connection that the `JdbcTemplate` opened at startup and keeps in a field"
+        why: "The template holds only the `DataSource`. It never keeps a connection of its own."
+      - text: The one connection that the transaction manager bound to the current thread
+        correct: true
+        why: "`DataSourceTransactionManager` binds a connection to the thread, and `JdbcTemplate` looks it up through `DataSourceUtils`, so both updates are in the same transaction."
+      - text: Two pooled connections that are committed together in a two-phase commit
+        why: A two-phase commit needs JTA and several resources. Here there is one resource and one connection.
+    explain: |
+      Inside a Spring-managed transaction, `JdbcTemplate` uses the thread-bound connection of that transaction. Outside one, it obtains and releases a connection for each operation.
+    docs:
+      - label: Using DataSourceTransactionManager
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#jdbc-DataSourceTransactionManager
+  - id: xa-27
+    competency: core-annotations
+    difficulty: 2
+    stem: |
+      A `@Component` class has a `PriceClient` injected into an `@Autowired` field. Once, when the bean is created, it
+      must call `client.fetchAll()` to fill a cache.
+
+      Where does this call belong?
+    options:
+      - text: In the constructor of the class
+        why: The field is injected after the constructor has finished, so `client` is still `null` there.
+      - text: In a method annotated with `@PostConstruct`
+        correct: true
+        why: A `@PostConstruct` method runs once, after all dependencies of the bean have been injected.
+      - text: In a method annotated with `@PreDestroy`
+        why: "`@PreDestroy` runs when the context is closed, which is the moment to release resources, not to load them."
+      - text: In an instance initializer block of the class
+        why: Initializer blocks run as part of object construction, before any field is injected.
+    explain: |
+      Initialization that needs injected dependencies goes into a `@PostConstruct` method, which runs after injection is complete.
+    docs:
+      - label: Using @PostConstruct and @PreDestroy
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-postconstruct-and-predestroy-annotations
+  - id: xa-28
+    competency: mvc-rest
+    difficulty: 2
+    stem: |
+      Bean Validation is on the classpath of a Spring Boot MVC application. The `Account` class has a
+      field `owner` annotated with `@NotNull`. A client posts JSON without an `owner` to this handler
+      method. The application defines no exception handler.
+
+      ```java
+      @PostMapping("/accounts")
+      public ResponseEntity<Void> create(@Valid @RequestBody Account account) {
+          ...
+      }
+      ```
+
+      What is the result?
+    options:
+      - text: "The method runs, and `account.getOwner()` returns `null`."
+        why: "The method would run only with an `Errors` or `BindingResult` argument after the validated one. Without it the validation error stops the call."
+      - text: "The client receives 500 Internal Server Error."
+        why: "The validation error is a `MethodArgumentNotValidException`, which Spring MVC resolves to 400 by default."
+      - text: "The client receives 400 Bad Request."
+        correct: true
+        why: "`@Valid` on a `@RequestBody` argument applies Bean Validation. A violation raises `MethodArgumentNotValidException`, which becomes 400."
+      - text: "The client receives 415 Unsupported Media Type."
+        why: "415 is about the `Content-Type` of the request. Here the JSON body is read and then fails validation."
+    explain: |
+      `@Valid @RequestBody` validates the converted object. Without a `BindingResult` argument, a violation gives 400 Bad Request.
+    docs:
+      - label: "@RequestBody"
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-ann-requestbody
+  - id: xa-29
+    competency: data-jdbc
+    difficulty: 2
+    stem: |
+      A nightly job exports two million rows of the `payment` table to a CSV file. Each row is written
+      to a `Writer` as soon as it has been read. The rows must not be collected in memory, and the query
+      call has nothing to return.
+
+      Which `JdbcTemplate` callback is designed for this?
+    options:
+      - text: "`RowMapper<String>`, which returns one line of text for each row"
+        why: "`query` with a `RowMapper` collects every mapped object into a `List`, so all two million lines would be held in memory."
+      - text: "`RowCallbackHandler`, which processes each row and returns nothing"
+        correct: true
+        why: "`processRow` is called once per row and returns `void`, so each row can be written out and forgotten."
+      - text: "`ResultSetExtractor<List<String>>`, which returns all lines at once"
+        why: A list of all lines is exactly the in-memory collection that the job must avoid.
+      - text: "`PreparedStatementCreator`, which creates the statement for the query"
+        why: It creates the statement. It has no part in reading the rows.
+    explain: |
+      `RowCallbackHandler` handles rows one at a time without building a result: use it to stream, count or total. `RowMapper` builds a list, `ResultSetExtractor` returns one object for the whole result set.
+    docs:
+      - label: RowCallbackHandler (Javadoc)
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/jdbc/core/RowCallbackHandler.html
+  - id: xa-30
+    competency: test-spring
+    difficulty: 2
+    stem: |
+      Which two statements about the context cache of the Spring TestContext framework are true?
+    options:
+      - text: The context is closed after each test class and loaded again for the next test class.
+        why: A context stays in the cache and is reused. It is not closed when a test class ends, unless the class marks it as dirty.
+      - text: "A class-level `@DirtiesContext` without attributes closes the context after the last test of that class."
+        correct: true
+        why: "The default class mode is `AFTER_CLASS`."
+      - text: The cache holds one context at a time, so loading a second configuration closes the first.
+        why: The cache keeps several contexts. Its default maximum size is 32, and only then is the least recently used one evicted.
+      - text: A cached context is reused by all test classes with the same context configuration in the same JVM.
+        correct: true
+        why: The context is stored under a key built from its configuration, and every test class with that configuration gets the same instance.
+      - text: "A method-level `@DirtiesContext` without attributes closes the context before that test method runs."
+        why: "The default method mode is `AFTER_METHOD`. Closing it before the method needs `methodMode = BEFORE_METHOD`."
+    explain: |
+      Contexts are cached per distinct configuration for the whole test run. `@DirtiesContext` removes one from the cache: by default after the method, or after the class.
+    docs:
+      - label: Context caching
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#testcontext-ctx-management-caching
+  - id: xa-31
+    competency: sec-method
+    difficulty: 2
+    stem: |
+      ```java
+      @RestController
+      public class ExportController {
+          @GetMapping("/export")
+          public String export() {
+              ExportJob job = new ExportJob();
+              return job.run();
+          }
+      }
+      ```
+
+      `ExportJob.run()` is annotated with `@PreAuthorize("hasRole('ADMIN')")`, and method security is
+      enabled with `prePostEnabled = true` in the default mode. The URL rules let every authenticated user
+      through. A logged-in user who holds only `ROLE_USER` requests `/export`.
+
+      What happens?
+    options:
+      - text: "The request ends with status 403, because the expression is evaluated when `run()` is called."
+        why: "Nothing evaluates the expression here. The check is made by a proxy, and an object created with `new` has none."
+      - text: The request ends with status 401, because a secured method makes the user authenticate again.
+        why: Method security never asks for a new login. A denied call would be an access-denied error, and here no check happens at all.
+      - text: "The export runs, because `job` was not created by Spring and so has no security proxy."
+        correct: true
+        why: "Annotated methods are secured only on instances that are defined as Spring beans. `new ExportJob()` returns the plain object."
+      - text: The application fails at startup, because a class with security annotations must be a bean.
+        why: "Spring Security only processes beans. It does not know about other classes that carry its annotations, so nothing fails."
+    explain: |
+      In the default proxy mode, method security works only on Spring beans, and only for calls that pass the proxy. Securing objects created with `new` needs the AspectJ mode.
+    docs:
+      - label: Method security
+        url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#ns-global-method
+  - id: xa-32
+    competency: boot-features
+    difficulty: 2
+    stem: |
+      Which two things does `spring-boot-starter-parent` give a Maven project that inherits from it?
+    options:
+      - text: "Dependency management from `spring-boot-dependencies`, so that managed dependencies need no version"
+        correct: true
+        why: "The parent inherits its dependency management section from the `spring-boot-dependencies` POM."
+      - text: "The core dependency `spring-boot-starter`, so that logging and auto-configuration need no declaration"
+        why: "The parent provides no dependencies. Every starter, including the core one, is declared by the project or comes in through another starter."
+      - text: "An execution of the `repackage` goal, so that declaring the Spring Boot Maven plugin is enough"
+        correct: true
+        why: "The parent configures the plugin's `repackage` execution. A project without the parent has to declare that execution itself."
+      - text: "A default `application.properties` file, which is merged into the resources of the project"
+        why: "The parent configures resource filtering for the project's own `application.properties`. It does not contribute such a file."
+      - text: "Component scanning of the project's root package, so that `@ComponentScan` can be left out"
+        why: "Component scanning is configured by annotations in the application, not by the build."
+    explain: |
+      The starter parent is build configuration only: dependency management, Java 1.8 and UTF-8 defaults, resource filtering and plugin configuration including the `repackage` execution. It adds no dependency.
+    docs:
+      - label: Using the plugin
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/maven-plugin/reference/htmlsingle/#using
+  - id: xa-33
+    competency: core-annotations
+    difficulty: 2
+    stem: |
+      Which two statements about `@PostConstruct` and `@PreDestroy` are true?
+    options:
+      - text: They are defined in the package `javax.annotation`, not in a Spring package.
+        correct: true
+        why: Both are JSR-250 annotations. Spring only supplies the post-processor that honours them.
+      - text: A `@PostConstruct` method runs before the dependencies of the bean are injected.
+        why: It runs after injection is complete. That is the reason to use it instead of the constructor.
+      - text: They are also honoured on a bean that is defined with a `@Bean` method.
+        correct: true
+        why: Classes of beans defined with `@Bean` support the same lifecycle callbacks, including these two annotations.
+      - text: A `@PreDestroy` method runs when the bean is garbage collected.
+        why: It runs when the application context is closed. Garbage collection plays no part.
+      - text: The class must implement `InitializingBean` for `@PostConstruct` to be detected.
+        why: The annotation is an alternative to that interface and works without it.
+    explain: |
+      `@PostConstruct` and `@PreDestroy` are standard `javax.annotation` annotations. They work on any singleton bean, scanned or defined with `@Bean`: after injection, and when the context closes.
+    docs:
+      - label: Using @PostConstruct and @PreDestroy
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-postconstruct-and-predestroy-annotations
+      - label: Receiving lifecycle callbacks
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-java-lifecycle-callbacks
+  - id: xa-34
+    competency: test-boot
+    difficulty: 2
+    stem: |
+      A `@DataJpaTest` must run against the PostgreSQL database that `spring.datasource.url` points to,
+      because the repository uses a native query. H2 is also on the test classpath, and the test keeps
+      starting an in-memory H2 database.
+
+      What must be added to the test class?
+    options:
+      - text: "`@Transactional(propagation = Propagation.NOT_SUPPORTED)`"
+        why: This switches off the transaction around each test. The `DataSource` is still replaced by the embedded database.
+      - text: "`@TestPropertySource` that sets `spring.datasource.url` once more"
+        why: The URL is not the problem. By default the slice replaces any `DataSource`, however it is configured.
+      - text: "`@AutoConfigureTestDatabase(replace = Replace.NONE)`"
+        correct: true
+        why: "`Replace.NONE` tells the slice not to replace the application's `DataSource` with an embedded database."
+      - text: "`@DataJpaTest(showSql = false)` in place of the plain annotation"
+        why: "`showSql` only switches the logging of SQL statements off."
+    explain: |
+      `@DataJpaTest` and `@JdbcTest` replace the `DataSource` with an embedded database. `@AutoConfigureTestDatabase(replace = Replace.NONE)` keeps the configured one.
+    docs:
+      - label: Auto-configured Data JPA tests
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications.autoconfigured-spring-data-jpa
+  - id: xa-35
+    competency: core-aop
+    difficulty: 2
+    stem: |
+      A Spring Boot 2.5 application has `spring-boot-starter-aop` among its dependencies. A class in a
+      scanned package is annotated with `@Aspect` and `@Component` and contains `@Before` advice. No class
+      has `@EnableAspectJAutoProxy`, and no `spring.aop` property is set.
+
+      Which statement about this application is true?
+    options:
+      - text: "The advice is applied. Spring Boot's AOP auto-configuration has the effect of `@EnableAspectJAutoProxy`."
+        correct: true
+        why: "`AopAutoConfiguration` is equivalent to `@EnableAspectJAutoProxy` and is active unless `spring.aop.auto` is set to `false`."
+      - text: "The advice is not applied until a configuration class is annotated with `@EnableAspectJAutoProxy`."
+        why: "That is needed in a plain Spring Framework application. Spring Boot enables aspect support through auto-configuration."
+      - text: "The advice is not applied until `spring.aop.auto=true` is added to `application.properties`."
+        why: "`true` is the default value of `spring.aop.auto`, so the property does not have to be set."
+      - text: "The advice is applied, but only to beans that implement an interface, as Boot uses JDK dynamic proxies."
+        why: "Spring Boot sets `spring.aop.proxy-target-class` to `true` by default, so it creates CGLIB proxies, which need no interface."
+    explain: |
+      With `spring-boot-starter-aop`, Spring Boot enables `@Aspect` support itself and uses class-based (CGLIB) proxies by default.
+    docs:
+      - label: AopAutoConfiguration
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/api/org/springframework/boot/autoconfigure/aop/AopAutoConfiguration.html
+  - id: xa-36
+    competency: test-spring
+    difficulty: 2
+    stem: |
+      ```java
+      @SpringJUnitConfig
+      class OrderServiceTests {
+
+          @Configuration
+          static class Config {
+              @Bean
+              OrderService orderService() { return new OrderService(); }
+          }
+
+          @Autowired OrderService orderService;
+      }
+      ```
+
+      The annotation names no classes and no locations, and there is no XML file for this test.
+      Where is the application context of this test loaded from?
+    options:
+      - text: From a component scan of the package that contains the test class.
+        why: Nothing is scanned unless a configuration class asks for it. The framework looks for default configuration, not for components.
+      - text: "From the class annotated with `@SpringBootApplication` in a parent package."
+        why: "That search belongs to Spring Boot's `@SpringBootTest`. The plain TestContext framework does not do it."
+      - text: "From nowhere, because `@SpringJUnitConfig` requires `classes` or `locations`."
+        why: Both attributes are optional. Without them the framework tries to detect default configuration.
+      - text: "From the `static` nested `Config` class, which is detected as the default."
+        correct: true
+        why: "Without explicit classes, the `static` nested `@Configuration` classes of the test class are used as its configuration."
+    explain: |
+      When a test names no configuration, the TestContext framework uses the `static` nested `@Configuration` classes of the test class (or a default XML file named after the class).
+    docs:
+      - label: Context configuration with component classes
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/testing.html#testcontext-ctx-management-javaconfig
+  - id: xa-37
+    competency: core-config
+    difficulty: 2
+    stem: |
+      A `@Configuration` class has a `@Bean` method that builds a `ReportEngine`, an object that takes several seconds
+      to construct. The method carries no other annotation, and no other bean depends on the `ReportEngine`.
+
+      When is the `ReportEngine` object created?
+    options:
+      - text: While the application context starts.
+        correct: true
+        why: The bean is a singleton by default, and an `ApplicationContext` creates all singletons that are not lazy during startup, whether or not anything uses them.
+      - text: On the first `getBean` call or injection that asks for it.
+        why: That is the behaviour of a bean marked `@Lazy`. The default is eager creation.
+      - text: When the JVM loads the configuration class.
+        why: Loading the class does not run its `@Bean` methods. The container calls them while it starts.
+      - text: Never, because no other bean depends on it.
+        why: Spring does not check whether a singleton is used. Every singleton that is not lazy is created.
+    explain: |
+      Singleton beans are pre-instantiated at startup, so that configuration errors show up immediately. `@Lazy` postpones the creation to the first request.
+    docs:
+      - label: Lazy-initialized beans
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-factory-lazy-init
+  - id: xa-38
+    competency: data-jpa
+    difficulty: 3
+    stem: |
+      `email` is a property of the `Customer` entity. A repository declares:
+
+      ```java
+      public interface CustomerRepository extends CrudRepository<Customer, Long> {
+
+          Customer findByEmail(String email);
+      }
+      ```
+
+      A service calls `findByEmail("nobody@example.org")`, and no customer has that address.
+
+      What is the result of the call?
+    options:
+      - text: "It returns `null`, and no exception is thrown."
+        correct: true
+        why: "A query method that returns the entity type without a wrapper indicates the absence of a result by returning `null`."
+      - text: "It returns an empty `Optional<Customer>`."
+        why: "That happens when the method is declared with the return type `Optional<Customer>`, as `findById` is. This method returns `Customer`."
+      - text: "It throws an `EmptyResultDataAccessException`."
+        why: "That is how `JdbcTemplate.queryForObject` reports a result without rows. A derived query method does not."
+      - text: "It throws a `javax.persistence.NoResultException`."
+        why: "That is the behaviour of the JPA method `getSingleResult()`. The repository does not pass it on to the caller."
+    explain: |
+      The declared return type decides: an entity type gives `null`, `Optional` gives an empty `Optional`, and collections are returned empty, never `null`.
+    docs:
+      - label: Null handling of repository methods
+        url: https://docs.spring.io/spring-data/jpa/docs/2.5.x/reference/html/#repositories.nullability
+  - id: xa-39
+    competency: core-aop
+    difficulty: 3
+    stem: |
+      Two aspect beans advise the same method. `TxAspect` is written like `SecurityAspect` below, but has
+      `@Order(2)` and prints "T-in" and "T-out".
+
+      ```java
+      @Aspect
+      @Component
+      @Order(1)
+      public class SecurityAspect {
+          @Before("execution(* com.acme.PayService.pay(..))")
+          public void in() { System.out.println("S-in"); }
+
+          @AfterReturning("execution(* com.acme.PayService.pay(..))")
+          public void out() { System.out.println("S-out"); }
+      }
+      ```
+
+      A caller invokes `pay` on the `PayService` bean, and the method returns normally.
+
+      In which order are the lines printed?
+    options:
+      - text: "S-in, T-in, S-out, T-out"
+        why: "The order on the way in is right. On the way out the aspect with the highest precedence runs last, not first."
+      - text: "S-in, T-in, T-out, S-out"
+        correct: true
+        why: "The lower order value has the higher precedence. That aspect runs first before the method and last after it, so it encloses the other aspect."
+      - text: "T-in, S-in, S-out, T-out"
+        why: "This would be the order if the higher value had the higher precedence. The lower value has it."
+      - text: "T-in, S-in, T-out, S-out"
+        why: "The aspect with `@Order(1)` has the higher precedence, so its before advice runs first, and the after advice runs in the opposite order."
+    explain: |
+      Lower `@Order` value, higher precedence. The aspect with the highest precedence runs first on the way in and last on the way out.
+    docs:
+      - label: Advice ordering
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#aop-ataspectj-advice-ordering
+  - id: xa-40
+    competency: boot-features
+    difficulty: 2
+    stem: |
+      This application is started with `java -jar report.jar --debug daily.csv`:
+
+      ```java
+      @SpringBootApplication
+      public class ReportApplication {
+
+          public static void main(String[] args) {
+              SpringApplication.run(ReportApplication.class, args);
+          }
+
+          @Bean
+          ApplicationRunner report() {
+              return args -> System.out.println(args.getNonOptionArgs());
+          }
+      }
+      ```
+
+      What does the runner print?
+    options:
+      - text: "`[daily.csv]`"
+        correct: true
+        why: "`ApplicationArguments` separates option arguments, which start with `--`, from the rest. `daily.csv` is the only non-option argument."
+      - text: "`[--debug, daily.csv]`"
+        why: "That is the raw argument array, which `getSourceArgs()` returns and which a `CommandLineRunner` receives."
+      - text: "`[debug]`"
+        why: "`debug` is an option name. `getOptionNames()` would return it, not `getNonOptionArgs()`."
+      - text: "`[]`"
+        why: "`daily.csv` does not start with `--`, so it is a non-option argument and is in the list."
+    explain: |
+      An `ApplicationRunner` gets `ApplicationArguments` with the arguments already parsed: options (`--name` or `--name=value`) and non-option arguments. A `CommandLineRunner` gets the raw strings.
+    docs:
+      - label: Accessing application arguments
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.spring-application.application-arguments
+  - id: xa-41
+    competency: core-config
+    difficulty: 3
+    stem: |
+      Component scanning finds this class:
+
+      ```java
+      @Component
+      public class ClientBeans {
+          @Bean
+          public ClientService clientService() {
+              return new ClientService(clientDao());
+          }
+          @Bean
+          public ClientDao clientDao() {
+              return new ClientDao();
+          }
+      }
+      ```
+
+      Which `ClientDao` does the `clientService` bean hold?
+    options:
+      - text: The `clientDao` bean, because Spring intercepts calls between `@Bean` methods.
+        why: Interception needs the CGLIB subclass, which Spring only creates for `@Configuration` classes. In a `@Component` class the methods run in lite mode.
+      - text: "None: startup fails, because `@Bean` methods are only allowed in `@Configuration` classes."
+        why: "`@Bean` methods are allowed in any component class. They are then processed in lite mode."
+      - text: An object from a plain call of `clientDao()`, which is not the `clientDao` bean.
+        correct: true
+        why: In lite mode a call from one `@Bean` method to another is a standard Java call. It builds a second `ClientDao` that the container does not manage.
+      - text: The `clientDao` bean, because the container injects it when it creates `clientService`.
+        why: "Nothing is injected here: the method has no parameter. A `ClientDao` parameter would make Spring pass the bean."
+    explain: |
+      Calls between `@Bean` methods return the container's bean only in a `@Configuration` class. In a `@Component` class, declare the other bean as a method parameter.
+    docs:
+      - label: "Basic concepts: @Bean and @Configuration"
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-java-basic-concepts
+  - id: xa-42
+    competency: test-boot
+    difficulty: 2
+    stem: |
+      A `@SpringBootTest` must verify that `OrderService` calls `auditLog.record(...)` exactly once.
+      `AuditLog` is a bean of the application, and its real `record` method must still run, because later
+      steps of the test read what it wrote.
+
+      Which annotation on the `AuditLog` field of the test class fits?
+    options:
+      - text: "`@MockBean`"
+        why: It replaces the bean with a mock, so the real `record` method would not run any more.
+      - text: "`@SpyBean`"
+        correct: true
+        why: It wraps the existing bean in a Mockito spy. The real method runs, and the call can be verified.
+      - text: "`@Autowired`"
+        why: It injects the real bean, but Mockito can only verify calls on a mock or a spy.
+      - text: "`@InjectMocks`"
+        why: "This Mockito annotation creates an object and injects mocks into it. It does not touch the bean in the application context."
+    explain: |
+      `@MockBean` replaces a bean with a mock. `@SpyBean` keeps the real bean and wraps it, so real behaviour stays and calls can be verified or stubbed one by one.
+    docs:
+      - label: Mocking and spying beans
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications.mocking-beans
+  - id: xa-43
+    competency: sec-web
+    difficulty: 3
+    stem: |
+      The style sheets under `/css/**` must be readable without a login. A security review also demands
+      that the responses for these files keep the HTTP response headers that Spring Security writes by
+      default, such as `X-Content-Type-Options`. The configuration class extends
+      `WebSecurityConfigurerAdapter`.
+
+      Which configuration meets both requirements?
+    options:
+      - text: "`web.ignoring().antMatchers(\"/css/**\")` in `configure(WebSecurity web)`"
+        why: Ignored requests bypass the security filters completely. The files are readable, but Spring Security writes no headers for them.
+      - text: "`.antMatchers(\"/css/**\").permitAll()` in `authorizeRequests()`, together with `http.headers().disable()`"
+        why: "`headers().disable()` removes the default security headers, which the review wants to keep."
+      - text: "`.antMatchers(\"/css/**\").permitAll()` in `authorizeRequests()`, declared after `.anyRequest().authenticated()`"
+        why: "The first matching rule decides, so nothing declared after `anyRequest()` can apply. Spring Security 5.5 rejects such a configuration."
+      - text: "`.antMatchers(\"/css/**\").permitAll()` in `authorizeRequests()`, declared before `.anyRequest().authenticated()`"
+        correct: true
+        why: "`permitAll()` opens the rule to everyone, while the request still passes the security filters, including the one that writes the headers."
+    explain: |
+      `permitAll()` is an authorization rule inside the filter chain. `web.ignoring()` takes the request out of Spring Security altogether, so it loses the headers and the other protections.
+    docs:
+      - label: WebSecurityConfigurerAdapter (Javadoc)
+        url: https://docs.spring.io/spring-security/site/docs/5.5.x/api/org/springframework/security/config/annotation/web/configuration/WebSecurityConfigurerAdapter.html
+  - id: xa-44
+    competency: core-properties
+    difficulty: 3
+    stem: |
+      A context is created from `DevConfig` only, and the profile `prod` is the only active profile. `SeedDataConfig`
+      is a `@Configuration` class without `@Profile`.
+
+      ```java
+      @Configuration
+      @Profile("dev")
+      @Import(SeedDataConfig.class)
+      public class DevConfig {
+          @Bean
+          public DataSource dataSource() { /* ... */ }
+      }
+      ```
+
+      Which bean definitions does this code contribute to the context?
+    options:
+      - text: Only those of `SeedDataConfig`, because that class itself has no `@Profile`.
+        why: "`SeedDataConfig` is only reached through the `@Import` on `DevConfig`, and that import is skipped together with the class."
+      - text: Only `dataSource`, because a `@Profile` on a class does not apply to its `@Bean` methods.
+        why: A `@Profile` on a configuration class applies to all of its `@Bean` methods.
+      - text: All of them, because `@Profile` on a class only filters classes found by a component scan.
+        why: The condition is checked however the class is registered, also when it is passed to the context directly.
+      - text: None, because the `@Bean` methods and the `@Import` of `DevConfig` are both skipped.
+        correct: true
+        why: When the profile of a `@Configuration` class is not active, all of its `@Bean` methods and `@Import` annotations are bypassed.
+    explain: |
+      `@Profile` on a `@Configuration` class switches the whole class: its `@Bean` methods and everything it imports.
+    docs:
+      - label: Profile (Javadoc)
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/context/annotation/Profile.html
+  - id: xa-45
+    competency: sec-web
+    difficulty: 2
+    stem: |
+      A REST client calls an application that uses HTTP Basic and otherwise keeps Spring Security's
+      defaults. The only authorization rule is `anyRequest().authenticated()`. With the same valid
+      credentials, `GET /orders` returns 200 and `POST /orders` returns 403.
+
+      Which two changes, each on its own, make the `POST` succeed?
+    options:
+      - text: "Call `http.csrf().disable()` in the security configuration."
+        correct: true
+        why: "The `POST` is refused by the cross-site request forgery (CSRF) protection, which is on by default. Disabling it removes the check, which is acceptable for a service that only non-browser clients use."
+      - text: "Add the rule `antMatchers(HttpMethod.POST, \"/orders\").permitAll()` before `anyRequest()`."
+        why: "The CSRF check is separate from the authorization rules. A request to a public URL is still refused when the token is missing."
+      - text: "Give the user the role `ADMIN`."
+        why: "No rule asks for a role. The user already passes `authenticated()`, as the successful `GET` shows."
+      - text: "Send a valid CSRF token with the `POST`."
+        correct: true
+        why: "By default every request except `GET`, `HEAD`, `TRACE` and `OPTIONS` must carry the CSRF token. With the token the request passes the check."
+      - text: "Replace `httpBasic()` with `formLogin()`."
+        why: The way the user authenticates does not change the CSRF check. The credentials were accepted anyway.
+    explain: |
+      A 403 on a state-changing request from a user who passes the authorization rules points to the missing CSRF token. Send the token, or disable CSRF protection when the service is not used from browsers.
+    docs:
+      - label: Configure CSRF protection
+        url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#servlet-csrf-configure
+      - label: Cross site request forgery protection with Spring Boot
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.security.actuator.csrf
+  - id: xa-46
+    competency: core-lifecycle
+    difficulty: 3
+    stem: |
+      Component scanning finds these classes, and they are the only beans of type `Check`:
+
+      ```java
+      @Component @Order(2)
+      public class StockCheck implements Check { }
+
+      @Component @Order(1)
+      public class FraudCheck implements Check { }
+
+      @Component @Primary
+      public class LimitCheck implements Check { }
+
+      @Service
+      public class OrderValidator {
+          public OrderValidator(List<Check> checks) { ... }
+      }
+      ```
+
+      What does the list `checks` contain?
+    options:
+      - text: "Only `LimitCheck`, because the `@Primary` bean is preferred over the other candidates."
+        why: "`@Primary` decides for a single-valued dependency. A list receives every bean of the element type."
+      - text: "`StockCheck`, `FraudCheck`, `LimitCheck`: all three, the highest `@Order` value first."
+        why: "All three is right, but a lower order value sorts earlier, so `FraudCheck` comes before `StockCheck`."
+      - text: "`FraudCheck`, `StockCheck`, `LimitCheck`: all three, the lowest `@Order` value first."
+        correct: true
+        why: "A list gets all beans of the type, sorted by `@Order`. A bean without an order value counts as lowest precedence and ends up last."
+      - text: "`FraudCheck` and `StockCheck` only, because a list is filled from the beans that carry `@Order`."
+        why: "`@Order` only sorts the list. A bean without it is still injected, at the end."
+    explain: |
+      A `List` (or array) injection point receives all beans of the type, sorted by `@Order` or `Ordered` with the lowest value first. `@Primary` plays no part for collections.
+    docs:
+      - label: Using @Autowired, arrays and typed collections
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-autowired-annotation
+      - label: Javadoc of OrderComparator
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/javadoc-api/org/springframework/core/OrderComparator.html
+  - id: xa-47
+    competency: boot-actuator
+    difficulty: 2
+    stem: |
+      A Spring Boot 2.5 web application has `spring-boot-starter-actuator` and `spring-boot-starter-security`
+      on its classpath. It defines no security configuration of its own and sets
+      `management.endpoints.web.exposure.include=health,metrics`.
+
+      How do `/actuator/health` and `/actuator/metrics` answer a request without credentials?
+    options:
+      - text: "Both answer without authentication, because exposing an endpoint over HTTP makes it public."
+        why: "Exposure only decides whether an endpoint is mapped. Spring Boot's default security still protects it."
+      - text: "`health` answers without authentication, and `metrics` requires authentication."
+        correct: true
+        why: "With Spring Security present and no security configuration of your own, Spring Boot secures every Actuator endpoint other than `health`."
+      - text: "Both require authentication, because the default configuration protects every path."
+        why: "The default for Actuator makes one exception: `health` is permitted without authentication."
+      - text: "`metrics` answers without authentication, and `health` requires it because it can show details."
+        why: "It is the other way round. Health details are governed by `show-details`, not by blocking the endpoint."
+    explain: |
+      With Spring Security on the classpath and no custom security configuration, all Actuator endpoints except `health` require authentication. A custom `WebSecurityConfigurerAdapter` or `SecurityFilterChain` replaces that default.
+    docs:
+      - label: Actuator security
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.security.actuator
+  - id: xa-48
+    competency: data-jdbc
+    difficulty: 3
+    stem: |
+      A class `JdbcOrderDao` does all its database work through an injected `JdbcTemplate`. The class is
+      registered with a `@Bean` method and carries no stereotype annotation. A colleague says that,
+      without `@Repository`, callers of the class will receive raw `SQLException`s.
+
+      Which answer is correct?
+    options:
+      - text: "The colleague is right: only beans annotated with `@Repository` get exception translation."
+        why: "`@Repository` enables translation for code that uses a persistence API such as JPA directly. `JdbcTemplate` does not depend on it."
+      - text: "The colleague is right, unless a `PersistenceExceptionTranslationPostProcessor` bean is added."
+        why: "That post-processor advises `@Repository` beans only, and code that uses `JdbcTemplate` does not need it."
+      - text: "The colleague is wrong: callers receive the `SQLException` inside an `UndeclaredThrowableException`."
+        why: "No `SQLException` leaves the template in any form other than as the cause of a `DataAccessException`."
+      - text: "The colleague is wrong: `JdbcTemplate` itself translates every `SQLException` it catches."
+        correct: true
+        why: "The template catches JDBC exceptions and translates them into the `DataAccessException` hierarchy with its `SQLExceptionTranslator`."
+    explain: |
+      Exception translation is built into `JdbcTemplate`. `@Repository` adds translation for repositories that use JPA or Hibernate APIs directly.
+    docs:
+      - label: Using JdbcTemplate
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#jdbc-JdbcTemplate
+      - label: Annotations used to configure DAO or repository classes
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#dao-annotations
+  - id: xa-49
+    competency: sec-web
+    difficulty: 2
+    stem: |
+      A controller method is mapped with `@GetMapping("/admin")`, and Spring MVC also routes `/admin/` to
+      it. The security configuration is:
+
+      ```java
+      http.authorizeRequests()
+          .antMatchers("/admin").hasRole("ADMIN")
+          .anyRequest().permitAll();
+      ```
+
+      A tester reaches the method through `/admin/` without logging in. Which change makes the rule cover
+      every URL that Spring MVC maps to this controller method?
+    options:
+      - text: "Replace `hasRole(\"ADMIN\")` with `hasAuthority(\"ROLE_ADMIN\")`"
+        why: Both check the same authority. The problem is the pattern, which still matches `/admin` only.
+      - text: "Replace `antMatchers(\"/admin\")` with `regexMatchers(\"/admin\")`"
+        why: "The regular expression `/admin` also matches that one path only, so `/admin/` still falls through to `permitAll()`."
+      - text: "Replace `antMatchers(\"/admin\")` with `mvcMatchers(\"/admin\")`"
+        correct: true
+        why: "An MVC matcher uses the same matching rules as Spring MVC, so the rule protects the same URLs that MVC routes to the handler."
+      - text: "Move `anyRequest().permitAll()` above the `/admin` rule"
+        why: "`anyRequest()` matches everything and must stay last. Placed first it would leave no request for the `/admin` rule."
+    explain: |
+      `antMatchers("/admin")` protects exactly that path. `mvcMatchers("/admin")` lets Spring MVC do the matching, so the rule follows the controller mapping.
+    docs:
+      - label: MvcRequestMatcher
+        url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#mvc-requestmatcher
+  - id: xa-50
+    competency: mvc-boot
+    difficulty: 3
+    stem: |
+      A client sends `GET /rates/EUR` to an application whose `@RestController` contains this handler
+      method.
+
+      ```java
+      @GetMapping("/rates/{code}")
+      public Rate rate(@PathVariable("code") String currency,
+                       @RequestParam Optional<String> date) {
+          return service.rate(currency, date);
+      }
+      ```
+
+      What happens?
+    options:
+      - text: "The client receives 400 Bad Request, because the request has no `date` parameter."
+        why: "An `Optional` argument is equivalent to `required = false`, so the missing parameter is no error."
+      - text: "The method runs with `currency` set to `EUR` and an empty `Optional` as `date`."
+        correct: true
+        why: "The explicit name binds `{code}` to `currency`, and a missing parameter for an `Optional` argument gives an empty `Optional`."
+      - text: "The method runs with `currency` set to `null`, because the variable is called `code`."
+        why: "`@PathVariable(\"code\")` names the URI variable, so the parameter may have any name."
+      - text: "The client receives 500, because `{code}` does not match the parameter name `currency`."
+        why: "Names must match only when the annotation gives no name. Here it names the variable."
+    explain: |
+      `@PathVariable("name")` binds a URI variable to a parameter with another name. `Optional` as argument type makes a `@RequestParam` optional.
+    docs:
+      - label: Handler method arguments
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/web.html#mvc-ann-arguments
+  - id: xa-51
+    competency: sec-method
+    difficulty: 3
+    stem: |
+      A service method may be called only by users who hold both `ROLE_AUDITOR` and `ROLE_MANAGER`. A user
+      with just one of the two must be refused. All kinds of method security annotation are enabled.
+
+      Which annotation enforces this?
+    options:
+      - text: "`@PreAuthorize(\"hasRole('AUDITOR') and hasRole('MANAGER')\")`"
+        correct: true
+        why: "Only an expression can combine conditions with `and`. Each `hasRole` adds the `ROLE_` prefix, so both authorities are required."
+      - text: "`@Secured({\"ROLE_AUDITOR\", \"ROLE_MANAGER\"})`"
+        why: "With several values, `@Secured` grants access when the user holds any one of them."
+      - text: "`@RolesAllowed({\"AUDITOR\", \"MANAGER\"})`"
+        why: "`@RolesAllowed` lists the roles that are allowed. A user with one of them may call the method."
+      - text: "`@PreAuthorize(\"hasAnyRole('AUDITOR', 'MANAGER')\")`"
+        why: "`hasAnyRole` is true when the user has at least one of the listed roles."
+    explain: |
+      A list in `@Secured` or `@RolesAllowed` means "any of these". Requiring several authorities at once takes a `@PreAuthorize` expression with `and`.
+    docs:
+      - label: Common built-in expressions
+        url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#el-common-built-in
+      - label: RoleVoter
+        url: https://docs.spring.io/spring-security/site/docs/5.5.x/reference/html5/#authz-role-voter
+  - id: xa-52
+    competency: test-boot
+    difficulty: 2
+    stem: |
+      Which two statements are true for a test class annotated with
+      `@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)`?
+    options:
+      - text: "A field annotated with `@Value(\"${server.port}\")` receives the port on which the server listens."
+        why: "`RANDOM_PORT` sets `server.port` to 0, so this field receives 0 and not the port in use."
+      - text: "A field annotated with `@LocalServerPort` receives the port on which the server listens."
+        correct: true
+        why: "`@LocalServerPort` injects the port that was allocated at runtime. It is short for `@Value(\"${local.server.port}\")`."
+      - text: "An injected `TestRestTemplate` throws an exception when the response has status 404."
+        why: "`TestRestTemplate` is fault tolerant. It returns the response, and the test checks the status code."
+      - text: "The server listens on port 8080, unless `server.port` is set in `application.properties`."
+        why: "That describes `DEFINED_PORT`. `RANDOM_PORT` picks a free port each time the test runs."
+      - text: "An injected `TestRestTemplate` sends a relative URL such as `/orders` to the embedded server."
+        correct: true
+        why: URLs without host and port are resolved against the embedded server automatically.
+    explain: |
+      `RANDOM_PORT` starts the server on a free port. `@LocalServerPort` injects that port, and the injected `TestRestTemplate` already points at the server.
+    docs:
+      - label: Testing with a running server
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.spring-boot-applications.with-running-server
+      - label: TestRestTemplate
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.testing.utilities.test-rest-template
+  - id: xa-53
+    competency: data-tx
+    difficulty: 2
+    stem: |
+      A `@Transactional` batch method imports 500 records and calls `importOne(record)` on another bean
+      for each of them. When one record fails, only the changes of that record must be undone. The batch
+      method catches the exception and goes on, and at the end everything else is committed in the same
+      physical transaction. The application uses a `DataSourceTransactionManager`.
+
+      Which propagation should `importOne` declare?
+    options:
+      - text: "`Propagation.REQUIRED`"
+        why: A failure in the joined scope marks the whole transaction rollback-only, so no record at all would be committed.
+      - text: "`Propagation.NESTED`"
+        correct: true
+        why: Each call sets a savepoint in the existing transaction. A failing record is rolled back to its savepoint, and the outer transaction continues.
+      - text: "`Propagation.REQUIRES_NEW`"
+        why: Each record would get an independent transaction that commits on its own, not as part of the batch's transaction.
+      - text: "`Propagation.SUPPORTS`"
+        why: "With an existing transaction it joins it, exactly like `REQUIRED`, with the same result."
+    explain: |
+      `NESTED` uses savepoints within one physical transaction, which allows a partial rollback. It works with JDBC resource transactions, for example with `DataSourceTransactionManager`.
+    docs:
+      - label: Understanding PROPAGATION_NESTED
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/data-access.html#tx-propagation-nested
+  - id: xa-54
+    competency: boot-autoconfig
+    difficulty: 2
+    stem: |
+      `PoolSettings` is a class from a third-party library with a default constructor and the setter
+      `setMaxSize(int)`. An application declares it like this, and `application.properties` contains
+      `shop.pool.max-size=20`:
+
+      ```java
+      @Bean
+      @ConfigurationProperties(prefix = "shop.pool")
+      public PoolSettings poolSettings() {
+          return new PoolSettings();
+      }
+      ```
+
+      What is the state of the `poolSettings` bean?
+    options:
+      - text: "Unchanged, because `@ConfigurationProperties` takes effect on classes and is ignored on a `@Bean` method."
+        why: "The annotation is allowed on `@Bean` methods, exactly for classes that you cannot annotate yourself."
+      - text: "Unchanged, because the key `max-size` does not match the property name `maxSize`."
+        why: "Relaxed binding maps the kebab-case key `max-size` to the JavaBean property `maxSize`."
+      - text: "Its `maxSize` is 20, because the properties under the prefix are bound to the returned object."
+        correct: true
+        why: "`@ConfigurationProperties` on a `@Bean` method binds the `Environment` properties with that prefix onto the bean the method returns."
+      - text: "Undefined: startup fails until `@EnableConfigurationProperties(PoolSettings.class)` is added."
+        why: "That annotation registers a class as a bean. Here the bean already exists through the `@Bean` method."
+    explain: |
+      To bind properties onto a third-party class, put `@ConfigurationProperties` on the `@Bean` method that creates it. Relaxed binding matches `max-size` to `maxSize`.
+    docs:
+      - label: Third-party configuration
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.external-config.typesafe-configuration-properties.third-party-configuration
+  - id: xa-55
+    competency: core-config
+    difficulty: 2
+    stem: |
+      An application starts its context like this:
+
+      ```java
+      @Configuration
+      @Import(DataConfig.class)
+      public class AppConfig { }
+
+      // in main:
+      ApplicationContext ctx = new AnnotationConfigApplicationContext(AppConfig.class);
+      ```
+
+      `DataConfig` is a `@Configuration` class in another package and defines a `DataSource` bean. No component scanning
+      is configured.
+
+      Is the `DataSource` bean available in `ctx`?
+    options:
+      - text: No. `DataConfig` must also be passed to the constructor of the context.
+        why: Passing it would work too, but it is not needed. `@Import` exists so that only one class has to be given to the context.
+      - text: Yes. `@Import` loads the bean definitions of `DataConfig` along with `AppConfig`.
+        correct: true
+        why: "`@Import` loads the `@Bean` definitions of the named configuration class, wherever that class is located."
+      - text: No. `@Import` only reaches classes in the package of `AppConfig`.
+        why: "`@Import` names classes directly. Packages only matter for component scanning."
+      - text: Yes, but only after `ctx.register(DataConfig.class)` and `ctx.refresh()`.
+        why: "`register` and `refresh` belong to a context that was created with the no-argument constructor. Here the constructor has already done the work."
+    explain: |
+      `@Import` on a configuration class pulls other configuration classes in, so the context needs to be given only one class.
+    docs:
+      - label: Using the @Import annotation
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-java-using-import
+  - id: xa-56
+    competency: boot-features
+    difficulty: 3
+    stem: |
+      A Spring Boot 2.5 application is packaged by the Spring Boot Maven plugin and started with
+      `java -jar shop.jar`.
+
+      How does the JVM get from the JAR to the application's `main` method and its dependencies?
+    options:
+      - text: "`Main-Class` in the manifest is the application class, and `Class-Path` lists every JAR in `BOOT-INF/lib`."
+        why: "Java cannot load nested JARs through a `Class-Path` entry, and the plugin writes none. The classpath is built by the launcher."
+      - text: "`Main-Class` in the manifest is Spring Boot's `JarLauncher`, which loads the nested JARs and calls the `Start-Class`."
+        correct: true
+        why: "The plugin sets `Main-Class` to the launcher and `Start-Class` to the application class. The launcher creates a class loader over `BOOT-INF/classes` and `BOOT-INF/lib`."
+      - text: "`Main-Class` in the manifest is `SpringApplication`, which scans the JAR for a `@SpringBootApplication` class."
+        why: "The `Main-Class` is the launcher. Nothing searches the JAR for an annotated class at run time: the plugin writes the name of the application class into `Start-Class` when it builds the archive."
+      - text: "`Main-Class` in the manifest is the application class, and the plugin has unpacked all dependencies into the JAR root."
+        why: "That would be a shaded JAR. Spring Boot keeps the dependencies as nested JARs and starts through its launcher."
+    explain: |
+      In the executable JAR, `Main-Class` is `org.springframework.boot.loader.JarLauncher` and `Start-Class` is your main class. The launcher makes the nested JARs in `BOOT-INF/lib` loadable.
+    docs:
+      - label: Launching executable jars
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/executable-jar.html#appendix.executable-jar.launching
+  - id: xa-57
+    competency: mvc-boot
+    difficulty: 2
+    stem: |
+      A Spring Boot MVC application runs on its embedded server with these properties. A
+      `@RestController` maps one method with `@GetMapping("/accounts")`.
+
+      ```properties
+      server.port=9090
+      server.servlet.context-path=/bank
+      spring.mvc.servlet.path=/api
+      ```
+
+      Under which path on port 9090 does the handler method answer?
+    options:
+      - text: "`/api/bank/accounts`"
+        why: "The context path of the application comes before the path of the `DispatcherServlet`, not after it."
+      - text: "`/bank/accounts`"
+        why: "The `DispatcherServlet` is mapped under `/api` inside the context, so that part belongs in the path."
+      - text: "`/api/accounts`"
+        why: "The context path `/bank` is a prefix of every path of the application."
+      - text: "`/bank/api/accounts`"
+        correct: true
+        why: "The path is built from the context path, then the path of the `DispatcherServlet`, then the mapping of the handler."
+    explain: |
+      `server.servlet.context-path` is the prefix of the whole application, `spring.mvc.servlet.path` is the path of the `DispatcherServlet` inside it, and the handler mapping comes last.
+    docs:
+      - label: Server properties
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/application-properties.html#appendix.application-properties.server
+  - id: xa-58
+    competency: boot-features
+    difficulty: 2
+    stem: |
+      A batch application has `spring-boot-starter` as its only starter: neither Spring MVC nor Spring WebFlux is
+      on the classpath. It defines one `CommandLineRunner` bean, and its `main` method calls
+      `SpringApplication.run(...)`.
+
+      What happens when the application is started?
+    options:
+      - text: "An embedded Tomcat starts on port 8080, because `SpringApplication` always creates a web application context."
+        why: "The type of context follows the classpath. Tomcat and a servlet web context come with Spring MVC, for example through `spring-boot-starter-web`."
+      - text: "Startup fails, because no `ServletWebServerFactory` bean is available."
+        why: "That bean is only needed by a servlet web context, which is not created here."
+      - text: "A non-web application context is created, the runner is called, and no embedded server starts."
+        correct: true
+        why: "Without Spring MVC and Spring WebFlux, `SpringApplication` creates a plain `AnnotationConfigApplicationContext`. Runners are called in every kind of application."
+      - text: "The context starts, but the runner is skipped, because runners need a web application context."
+        why: "Runners do not depend on the web. They are a common way to do the work of a command-line application."
+    explain: |
+      `SpringApplication` chooses the context from the classpath: Spring MVC gives a servlet web context, only Spring WebFlux a reactive one, neither a non-web context without a server.
+    docs:
+      - label: Web environment
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.spring-application.web-environment
+  - id: xa-59
+    competency: mvc-boot
+    difficulty: 2
+    stem: |
+      A developer wants to add a `HandlerInterceptor` to a Spring Boot MVC application and writes a
+      `@Configuration` class that implements `WebMvcConfigurer`. The developer also puts
+      `@EnableWebMvc` on that class.
+
+      What is the effect of `@EnableWebMvc` in this application?
+    options:
+      - text: "Spring Boot's auto-configuration of Spring MVC backs off, and the application takes full control."
+        correct: true
+        why: "A configuration class with `@EnableWebMvc` takes complete control of Spring MVC. Spring Boot's MVC customizations are no longer applied."
+      - text: "It has no effect, because Spring Boot ignores the annotation when Spring MVC is already set up."
+        why: "The annotation is not ignored. Spring Boot's MVC auto-configuration is conditional and steps aside when it is present."
+      - text: "It is required, because Spring Boot does not detect a `WebMvcConfigurer` without the annotation."
+        why: "A `WebMvcConfigurer` without `@EnableWebMvc` is the documented way to add interceptors and keep Spring Boot's defaults."
+      - text: "The application fails to start, because the context then holds two `DispatcherServlet` beans."
+        why: "`@EnableWebMvc` imports the MVC configuration. It does not define a `DispatcherServlet`."
+    explain: |
+      To keep Spring Boot's MVC auto-configuration and add to it, implement `WebMvcConfigurer` without `@EnableWebMvc`. With the annotation you configure Spring MVC yourself.
+    docs:
+      - label: Spring MVC auto-configuration
+        url: https://docs.spring.io/spring-boot/docs/2.5.x/reference/html/features.html#features.developing-web-applications.spring-mvc.auto-configuration
+  - id: xa-60
+    competency: core-properties
+    difficulty: 2
+    stem: |
+      A property source contains the line `app.regions=eu,us,asia`. A bean declares:
+
+      ```java
+      @Value("${app.regions}")
+      private String[] regions;
+      ```
+
+      What does the field hold after injection?
+    options:
+      - text: An array with the three elements `eu`, `us` and `asia`.
+        correct: true
+        why: "Spring's built-in conversion turns a comma-separated value into a `String` array without extra configuration."
+      - text: An array with the single element `eu,us,asia`.
+        why: The value is not kept as one string. The built-in conversion splits it at the commas.
+      - text: "Nothing: startup fails, because splitting a value requires a SpEL expression."
+        why: No SpEL is needed. A comma-separated property value is converted to a `String` array automatically.
+      - text: "`null`, because `@Value` can only fill fields of simple types such as `String` and `int`."
+        why: "`@Value` supports type conversion to many types, including arrays."
+    explain: |
+      `@Value` converts the resolved text to the type of the injection point. A comma-separated value becomes a `String[]`.
+    docs:
+      - label: Using @Value
+        url: https://docs.spring.io/spring-framework/docs/5.3.x/reference/html/core.html#beans-value-annotations

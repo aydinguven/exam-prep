@@ -1,0 +1,45 @@
+- id: boot-actuator-c01
+  competency: boot-actuator
+  front: "An Actuator endpoint is enabled. Is it reachable?"
+  back: |
+    Only if it is also **exposed** over HTTP or JMX. Enabled (`management.endpoint.<id>.enabled`) means the endpoint exists. All are enabled by default except `shutdown`.
+- id: boot-actuator-c02
+  competency: boot-actuator
+  front: "Which endpoints does Spring Boot 2.5 expose by default over HTTP, and which over JMX?"
+  back: |
+    HTTP: only **`health`**. JMX: **all** (`*`), but JMX is off unless `spring.jmx.enabled=true`.
+- id: boot-actuator-c03
+  competency: boot-actuator
+  front: "`management.endpoints.web.exposure.include=*` and `exclude=env`. Is `env` exposed?"
+  back: |
+    **No.** `exclude` takes precedence over `include`. Every other enabled endpoint is exposed.
+- id: boot-actuator-c04
+  competency: boot-actuator
+  front: "Which properties change the path prefix and the port of the Actuator endpoints?"
+  back: |
+    `management.endpoints.web.base-path` (default `/actuator`) and `management.server.port` (default: the application's port, `-1` switches the HTTP endpoints off).
+- id: boot-actuator-c05
+  competency: boot-actuator
+  front: "How do you match Actuator endpoints in a Spring Security configuration without hard-coding paths?"
+  back: |
+    With **`EndpointRequest`**: `toAnyEndpoint()` for all, `to("health")` or `to(HealthEndpoint.class)` for some. The matchers follow the configured base path.
+- id: boot-actuator-c06
+  competency: boot-actuator
+  front: "What are the values of `management.endpoint.health.show-details`, and which is the default?"
+  back: |
+    **`never`** (default: only the overall status), **`when-authorized`** (authenticated users, or the roles in `management.endpoint.health.roles`), **`always`**.
+- id: boot-actuator-c07
+  competency: boot-actuator
+  front: "In which order are health statuses aggregated, and which give HTTP 503?"
+  back: |
+    **`DOWN`, `OUT_OF_SERVICE`, `UP`, `UNKNOWN`**: the first one present is the overall status. `DOWN` and `OUT_OF_SERVICE` answer 503, the others 200.
+- id: boot-actuator-c08
+  competency: boot-actuator
+  front: "How do you add your own check to `/actuator/health`?"
+  back: |
+    Declare a bean that implements **`HealthIndicator`** and returns `Health.up().build()` or `Health.down().build()`. A bean named `stockHealthIndicator` shows up as `stock`.
+- id: boot-actuator-c09
+  competency: boot-actuator
+  front: "`Counter`, `Gauge` or `Timer`: which meter for orders placed, for the current queue size, for the duration of a remote call?"
+  back: |
+    **`Counter`** for orders placed (only goes up), **`Gauge`** for the queue size (goes up and down), **`Timer`** for the call (count and total time). All are registered with a `MeterRegistry`.
