@@ -95,9 +95,14 @@ export function makeAwsExec({ env = process.env, signal } = {}) {
       const child = spawn('aws', args, {
         shell: false,
         windowsHide: true,
-        stdio: [answer ? 'pipe' : 'ignore', 'pipe', 'pipe'],
+        stdio: ['pipe', 'pipe', 'pipe'],
         env: { ...env, AWS_PAGER: '', AWS_CLI_AUTO_PROMPT: 'off' },
       });
+      // Nobody types here, and a closed pipe says so on every system. The null device ('ignore')
+      // does not: on Windows it counts as a terminal, so `aws login` asked for the profile's Region
+      // after the browser step, in a console no one sees, and never wrote the profile.
+      child.stdin.on('error', () => {});
+      if (!answer) child.stdin.end();
       const finish = (code) => {
         if (settled) return;
         settled = true;
@@ -120,9 +125,8 @@ export function makeAwsExec({ env = process.env, signal } = {}) {
       const maybeAnswer = () => {
         if (!answer || answered || !answer.when.test(`${stdout}\n${stderr}`)) return;
         answered = true;
-        child.stdin?.end(answer.text);
+        child.stdin.end(answer.text);
       };
-      child.stdin?.on('error', () => {});
       child.stdout.on('data', (d) => {
         stdout += d.toString();
         onChunk?.('stdout', d.toString());

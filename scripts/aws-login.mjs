@@ -124,6 +124,10 @@ export function explainSignInError(stderr) {
   const text = String(stderr).trim();
   if (/SignInLocalDevelopmentAccess|not authorized|AccessDenied/i.test(text))
     return `${text}\nThe user you signed in as may not sign in for the AWS CLI. An administrator may, and so may a user with the AWS managed policy SignInLocalDevelopmentAccess.`;
+  // After the browser step the CLI itself calls AWS. The browser may get there through a proxy
+  // that the CLI knows nothing about.
+  if (/Could not connect to the endpoint URL|Connect timeout on endpoint URL|Read timeout on endpoint URL|Failed to connect to proxy URL|SSL validation failed/i.test(text))
+    return `${text}\nThe AWS CLI could not reach AWS from this PC, although your browser could. On a network that goes out through a proxy, the CLI needs to be told: close the app, set HTTPS_PROXY (and AWS_CA_BUNDLE if the network inspects HTTPS) and start the app from that same window. Your network administrator knows the values, and whether AWS may be reached at all.`;
   if (/invalid choice/i.test(text)) return `${text}\nThis AWS CLI has no "aws login" command. Update it to ${LOGIN_MIN_VERSION.join('.')} or newer.`;
   return text;
 }

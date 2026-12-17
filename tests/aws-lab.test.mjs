@@ -3,14 +3,14 @@
 // rules. tests/aws-e2e.mjs runs the real tasks against an emulator.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { loadAwsCourses } from '../scripts/courses.mjs';
-import { checkTitlesOf, createLab, listAwsTaskIds, loadAwsTask, runAwsTaskAction, validateAwsSettings, validateRegions } from '../scripts/aws-lab.mjs';
+import { checkTitlesOf, createLab, listAwsTaskIds, loadAwsTask, makeAwsExec, runAwsTaskAction, validateAwsSettings, validateRegions } from '../scripts/aws-lab.mjs';
 import { policyDecision, wildcard, zipBuffer } from '../scripts/aws-lab-helpers.mjs';
 import { SWEEPERS, scanAws, scanLine, SCAN_TAG, validEmail } from '../scripts/aws-lab-cleanup.mjs';
-import { cliVersion, runAwsLogin } from '../scripts/aws-login.mjs';
+import { cliVersion, explainSignInError, runAwsLogin } from '../scripts/aws-login.mjs';
 
 const ACCOUNT = '123456789012';
 const settings = { profile: 'study', region: 'eu-west-1', account: ACCOUNT };
@@ -319,6 +319,19 @@ describe('AWS sign-in from the app', () => {
     assert.ok(calls.includes('login --profile study --region eu-west-1'));
   });
 
+  it('names the proxy when the CLI cannot reach AWS after the browser step', () => {
+    for (const said of [
+      'Could not connect to the endpoint URL: "https://eu-central-1.signin.aws.amazon.com/v1/token"',
+      'Connect timeout on endpoint URL: "https://us-east-1.signin.aws.amazon.com/v1/token"',
+      'SSL validation failed for https://sts.eu-central-1.amazonaws.com/ [SSL: CERTIFICATE_VERIFY_FAILED]',
+    ]) {
+      const text = explainSignInError(`aws: [ERROR]: ${said}`);
+      assert.ok(text.startsWith(`aws: [ERROR]: ${said}`));
+      assert.match(text, /HTTPS_PROXY/);
+    }
+    assert.doesNotMatch(explainSignInError('aws: [ERROR]: Failed to retrieve an authorization code.'), /HTTPS_PROXY/);
+  });
+
   it('says so when the CLI is too old for aws login', async () => {
     const { res, calls } = await login({ version: '2.31.9' });
     assert.equal(res.ok, false);
@@ -347,5 +360,32 @@ describe('AWS sign-in from the app', () => {
     const { res, answers } = await login({ session: true }, { profile: 'study', region: 'eu-west-1', replace: true });
     assert.equal(res.ok, true);
     assert.deepEqual(answers, ['y\n']);
+  });
+});
+
+describe('running the AWS CLI', () => {
+  // A stand-in for aws that reports what it was given as its input. Windows starts only a real
+  // aws.exe, so this runs on the other systems; the rule it guards matters most on Windows, where
+  // the null device counts as a terminal and the CLI then asks questions nobody can answer.
+  it('gives the CLI a closed pipe as input, never a device it could take for a terminal', { skip: process.platform === 'win32' }, async () => {
+    const bin = mkdtempSync(join(tmpdir(), 'awslab-bin-'));
+    const fake = join(bin, 'aws');
+    writeFileSync(
+      fake,
+      [
+        '#!/usr/bin/env node',
+        "const fs = require('node:fs');",
+        'const stat = fs.fstatSync(0);',
+        "let input = '';",
+        "process.stdin.on('data', (d) => (input += d));",
+        "process.stdin.on('end', () => console.log(JSON.stringify({ device: stat.isCharacterDevice(), tty: process.stdin.isTTY === true, input })));",
+      ].join('\n'),
+    );
+    chmodSync(fake, 0o755);
+    const exec = makeAwsExec({ env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}` } });
+
+    const plain = await exec(['sts', 'get-caller-identity'], { timeoutMs: 10_000 });
+    assert.equal(plain.code, 0, plain.stderr);
+    assert.deepEqual(JSON.parse(plain.stdout), { device: false, tty: false, input: '' });
   });
 });
